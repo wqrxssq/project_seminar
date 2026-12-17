@@ -16,7 +16,7 @@ Expo SDK 58, Expo Router, TypeScript strict, pnpm. Правила — `.cursor/r
 pnpm expo install <pkg>   # добавить зависимость: подбирает версию под SDK
 pnpm web                  # dev-сервер, web на http://localhost:8081
 pnpm check                # typecheck, lint, format:check, test — перед каждым коммитом
-pnpm doctor               # expo-doctor — перед PR
+pnpm doctor:expo          # expo-doctor перед PR (`pnpm doctor` — встроенная команда pnpm)
 pnpm export:web           # смоук-сборка web-бандла
 ```
 

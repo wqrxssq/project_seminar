@@ -104,7 +104,7 @@ jobs:
           cache-dependency-path: mobile/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm doctor
+      - run: pnpm doctor:expo
       - name: web bundle builds
         run: pnpm export:web
 

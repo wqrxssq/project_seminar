@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
-    "doctor": "expo-doctor",
+    "doctor:expo": "expo-doctor",
     "export:web": "expo export --platform web",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test --ci"
   },
