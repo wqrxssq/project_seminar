@@ -2,7 +2,7 @@
 
 - Ветка: `feat/mobile-scaffold`
 - Шаг roadmap: M0
-- Статус: in progress (ждёт verifier)
+- Статус: done (ждёт push и PR с разрешения пользователя)
 - Требования: NFR-12 (одинаково на iOS и Android), ADR 0004, правила `30-mobile.mdc`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -28,7 +28,7 @@
 - [x] 3. Токены, i18n (типизированные ключи, `intl-pluralrules`), `shared/ui`, экраны в `features/`. Проверка: 11 тестов. Без `_many` падают 3 теста, опечатка в ключе ломает `tsc`. Скриншоты Expo web 390×844.
 - [x] 4. CI-job `mobile`, Dependabot npm (без пакетов SDK), lefthook. Проверка: actionlint; хуки на файле с плохим форматом; CI-сценарий в чистом клоне.
 - [x] 5. Документация: ADR 0007, `architecture.md`, `testing.md`, `workflow.md`, `notes.md`, README, AGENTS.
-- [ ] 6. verifier + `make -C backend check` + `pnpm -C mobile check`.
+- [x] 6. verifier + `make -C backend check` + `pnpm -C mobile check`. Вердикт PASS, замечания исправлены (см. Outcomes).
 
 ## Приёмка
 
@@ -44,6 +44,7 @@
 - [x] 2026-12-18 01:45 — шаг 3, коммит `feat(mobile): add theme tokens, russian i18n and home screen`.
 - [x] 2026-12-18 01:55 — шаг 4, коммиты `ci(mobile): ...` и `fix(mobile): run expo-doctor instead of pnpm's builtin doctor`.
 - [x] 2026-12-18 02:05 — шаг 5, документация.
+- [x] 2026-12-18 02:30 — verifier: PASS. Исправлены его замечания, коммит `fix(mobile): ...`.
 
 ## Surprises & Discoveries
 
@@ -70,4 +71,18 @@
 
 ## Outcomes & Retrospective
 
-<После verifier.>
+Каркас готов. Зелёные: `pnpm check` (12 тестов), expo-doctor 20/20, web-export в чистом клоне, `make -C backend check`, vuln, integration и e2e (19 passed) на новых портах, actionlint.
+
+Verifier прошёл с вердиктом PASS. По его замечаниям сделано:
+
+- тест полифила: без `intl-pluralrules` теперь падает с «5 квартиры»;
+- Dependabot: SDK-пакеты перечислены явно, чтобы `expo-doctor` обновлялся; мажорные версии jest и `@types/jest` закреплены;
+- ESLint: hex ловится и в template literal; `react/jsx-no-literals` запрещает текст прямо в JSX;
+- у ссылки на 404 появился `minWidth` 44.
+
+Осталось сознательно:
+
+- `t()` с `defaultValue` обходит типизацию (записано в notes);
+- hex в `app.json` дублирует токен: JSON не умеет импортировать, `app.config.ts` пока не нужен.
+
+Что улучшить: имитацию CI в чистом клоне стоит делать до первого коммита CI — она нашла конфликт `pnpm doctor`.

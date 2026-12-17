@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-18 — **`t('key', 'fallback')` обходит типизацию ключей i18next**: срабатывает перегрузка с `defaultValue`. Значения по умолчанию не передавай, все строки держи в `ru.json`.
+- 2026-12-18 — **В Node есть полный `Intl`**, поэтому обычные jest-тесты не заметят пропажу полифила Hermes. Тест plural-форм удаляет `Intl.PluralRules` и грузит i18n через `jest.isolateModules`. Динамический `import()` jest-expo не транспилирует, нужен `require`.
 - 2026-12-18 — **`pnpm doctor` — встроенная команда pnpm 12**, она перекрывает одноимённый скрипт. expo-doctor запускай через `pnpm doctor:expo`. Встроенные команды: `pnpm help`.
 - 2026-12-18 — **pnpm 12 пишет env-документ в lockfile**, если задан `packageManager`. GitHub dependency graph читает только первый документ и не видит зависимостей. Поэтому `pmOnFail: ignore` в `mobile/pnpm-workspace.yaml`. Если lockfile уже двухдокументный, восстанови его из git и сделай `pnpm install`: без изменений pnpm его не перепишет.
 - 2026-12-18 — **pnpm 12 падает на неодобренных build-скриптах** (`ERR_PNPM_IGNORED_BUILDS`). Решение записывай в `allowBuilds` в `pnpm-workspace.yaml` (`pnpm approve-builds '!<pkg>'`), а не через интерактивный режим.

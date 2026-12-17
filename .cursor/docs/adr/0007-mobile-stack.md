@@ -49,7 +49,8 @@ ADR 0004 выбрал Expo, но оставил открытыми конкре�
 
 - CI-job `mobile`: `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm doctor:expo` (expo-doctor), `pnpm export:web`.
 - lefthook: prettier, eslint и typecheck на pre-commit, `pnpm check` на pre-push.
-- `tsc` падает на неизвестном ключе перевода, ESLint — на `any` и hex-цветах.
+- `tsc` падает на неизвестном ключе перевода. ESLint падает на `any`, на hex-цветах (в том числе в template literal) и на тексте прямо в JSX (`react/jsx-no-literals`).
+- Тест `plurals.test.ts` удаляет `Intl.PluralRules`, как на Hermes, и проверяет формы `few` и `many` через полифил.
 
 ## Источники
 

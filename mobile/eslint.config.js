@@ -10,15 +10,30 @@ module.exports = defineConfig([
     ignores: ['dist/*', 'coverage/*', 'src/api/generated/*'],
   },
   {
+    files: ['**/*.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-explicit-any': 'error' },
+  },
+  {
     rules: {
-      '@typescript-eslint/no-explicit-any': 'error',
       'no-restricted-syntax': [
         'error',
         {
           selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
           message: 'Use colors from src/shared/theme/tokens.ts.',
         },
+        {
+          selector: 'TemplateElement[value.raw=/^#[0-9a-fA-F]{3,8}$/]',
+          message: 'Use colors from src/shared/theme/tokens.ts.',
+        },
       ],
+    },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['**/__tests__/**'],
+    rules: {
+      // UI text goes through i18n (src/shared/i18n/ru.json).
+      'react/jsx-no-literals': 'error',
     },
   },
   {

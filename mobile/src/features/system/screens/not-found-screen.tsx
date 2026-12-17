@@ -30,6 +30,7 @@ export function NotFoundScreen() {
 const styles = StyleSheet.create({
   link: {
     minHeight: minTouchTarget,
+    minWidth: minTouchTarget,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
