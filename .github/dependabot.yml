@@ -16,6 +16,31 @@ updates:
         patterns: ["*"]
     commit-message: { prefix: test, include: scope }
 
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule: { interval: weekly }
+    ignore:
+      # The Expo SDK pins these; bump them together with `pnpm expo install --fix`.
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "jest-expo"
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@types/react"
+      - dependency-name: "typescript"
+      # eslint-config-expo plugins do not support ESLint 10 yet.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+    groups:
+      mobile:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message: { prefix: build, include: scope }
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
