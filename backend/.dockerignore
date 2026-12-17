@@ -1,1 +1,7 @@
 bin
+tests
+**/*_test.go
+*.md
+coverage*.out
+.golangci.yml
+.go-arch-lint.yml
