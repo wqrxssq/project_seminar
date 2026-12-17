@@ -1,0 +1,73 @@
+# Course assignments are kept locally, not in the product repo.
+assignments/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Secrets and local overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.local.*
+docker-compose.override.yml
+
+# Cursor: rules, agents, docs and plans are shared; machine state is not.
+.cursor/*
+!.cursor/rules/
+!.cursor/agents/
+!.cursor/docs/
+!.cursor/plans/
+!.cursor/README.md
+
+# Go
+bin/
+*.test
+*.out
+coverage*.html
+go.work
+go.work.sum
+__debug_bin*
+
+# Python (e2e)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.schemathesis/
+junit*.xml
+
+# Node / Expo (mobile)
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.tsbuildinfo
+.metro-health-check*
+npm-debug.*
+yarn-error.*
+.pnpm-store/
+mobile/ios/
+mobile/android/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.keystore
+!debug.keystore
+
+# Logs and scratch
+*.log
+tmp/
+.tmp/
