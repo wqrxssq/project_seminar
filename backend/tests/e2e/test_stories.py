@@ -31,4 +31,4 @@ def test_unknown_story_is_404_with_error_body(content: httpx.Client) -> None:
 def test_stories_are_read_only(content: httpx.Client) -> None:
     resp = content.post("/v1/stories", json={"id": "taxes"})
 
-    assert resp.status_code in (404, 405)
+    assert resp.status_code == 405

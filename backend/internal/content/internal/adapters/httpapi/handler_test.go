@@ -69,17 +69,19 @@ func TestGetStory(t *testing.T) {
 	tests := []struct {
 		path     string
 		wantCode int
-		wantKey  string
+		wantBody map[string]any
 	}{
-		{"/v1/stories/insurance", http.StatusOK, "title"},
-		{"/v1/stories/taxes", http.StatusNotFound, "error"},
+		{"/v1/stories/insurance", http.StatusOK, map[string]any{"id": "insurance", "title": "t", "body": "b"}},
+		{"/v1/stories/taxes", http.StatusNotFound, map[string]any{
+			"error": map[string]any{"code": "story_not_found", "message": "no such story"},
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
 			t.Parallel()
 			rec, body := do(t, h, tt.path)
 			assert.Equal(t, tt.wantCode, rec.Code)
-			assert.Contains(t, body, tt.wantKey)
+			assert.Equal(t, tt.wantBody, body)
 		})
 	}
 }
