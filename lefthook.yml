@@ -1,0 +1,38 @@
+# Install once per clone: `lefthook install`.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: go-fmt
+      root: backend/
+      glob: "*.go"
+      run: golangci-lint fmt {staged_files}
+      stage_fixed: true
+    - name: go-lint
+      root: backend/
+      glob: "*.go"
+      run: golangci-lint run --new-from-rev=HEAD ./...
+    - name: go-arch
+      root: backend/
+      glob: "*.go"
+      run: make arch
+    - name: e2e-ruff
+      root: backend/tests/e2e/
+      glob: "*.py"
+      run: uv run ruff format {staged_files} && uv run ruff check {staged_files}
+      stage_fixed: true
+    - name: actionlint
+      glob: ".github/workflows/*.yml"
+      run: actionlint
+
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      run: >-
+        head -n1 {1} | grep -qE '^(feat|fix|refactor|perf|test|docs|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [a-z].*[^.]$'
+        || { echo "Use Conventional Commits: 'feat(content): add stories endpoint'"; exit 1; }
+
+pre-push:
+  jobs:
+    - name: backend-check
+      root: backend/
+      run: make check
