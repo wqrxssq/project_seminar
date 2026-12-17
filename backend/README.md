@@ -1,56 +1,53 @@
 # Backend
 
-Draft Go services for Квартирник. Domain boundaries are in [`../docs/c4.md`](../docs/c4.md).
+Go services for Квартирник. Domain boundaries are in [`../docs/c4.md`](../docs/c4.md). Code layout and recipes are in [`../.cursor/docs/architecture.md`](../.cursor/docs/architecture.md), and the rules are in [`../AGENTS.md`](../AGENTS.md).
 
-Each process is its own binary and, except `api-gateway`, its own Postgres. The phone talks only to `api-gateway`. This tree does not implement that routing yet.
+Each process is its own binary and, except `api-gateway`, its own Postgres. The phone talks only to `api-gateway`. That routing is not implemented yet. `content` is the reference service: it serves `GET /v1/stories` and `GET /v1/stories/{storyId}` directly.
 
-Module path: `github.com/wqrxssq/project_seminar/backend`. The module asks for Go 1.22 or newer. Images build with Go 1.27.1.
+Module path: `github.com/wqrxssq/project_seminar/backend`, Go 1.27.
 
 ## Layout
 
 ```
 backend/
-  api/openapi.yaml          draft external HTTP contract
-  cmd/<service>/            one main and one Dockerfile per process
-  deploy/nats.conf          JetStream cluster config shared by the three nodes
-  internal/httpserver/      GET /ping and graceful shutdown
-  migrations/<service>/     first golang-migrate revision, app_meta only
-  docker-compose.yml        project name kvartirnik
-  Makefile
+  api/openapi.yaml                  external HTTP contract (source for server and client codegen)
+  cmd/<service>/main.go             one line: process.Main(...)
+  internal/platform/                httpserver, process, postgres, testkit
+  internal/<service>/               composition root + internal/{domain,app,adapters}
+  migrations/<service>/             golang-migrate up/down pairs
+  tests/e2e/                        pytest + schemathesis against the compose stack (uv)
+  Dockerfile                        one image recipe, --build-arg SERVICE=<name>
+  docker-compose.yml                project name kvartirnik
+  sqlc.yaml .golangci.yml .go-arch-lint.yml
 ```
 
 Processes: `api-gateway`, `identity`, `billing`, `membership`, `passport`, `metering`, `payments`, `documents`, `calendar`, `history`, `media`, `notification`, `content`.
 
-## Run
+## Tools
+
+```bash
+brew install golangci-lint sqlc uv lefthook actionlint
+lefthook install   # from the repo root, once per clone
+```
+
+Docker is required for integration tests, the stack, and e2e.
+
+## Commands
 
 From this directory:
 
 ```bash
-make build    # compile every binary into bin/
-make up       # build images and start the stack in the background
-make migrate  # apply SQL to each domain database (stack must be up)
-make ping     # curl every GET /ping
-make logs     # follow compose logs
-make down     # stop and remove containers; volumes stay
-```
-
-`make build` needs a local Go toolchain and does not need Docker. `make up`, `make migrate`, and `make down` need Docker.
-
-`make migrate` runs `migrate/migrate:v4.18.2` on the compose network `kvartirnik`. The host does not need the migrate CLI. Postgres ports are not published.
-
-Wipe draft data with:
-
-```bash
-docker compose -p kvartirnik down -v
+make check             # generate, fmt-check, lint, arch, unit tests: before every commit
+make test-integration  # + testcontainers Postgres
+make up migrate ping   # build images, start the stack (--wait), apply migrations, ping all
+make e2e               # pytest + schemathesis against the running stack
+make check-all         # all of the above: before a PR
+make down              # stop; wipe data with: docker compose -p kvartirnik down -v
 ```
 
 ### What answers
 
-`GET /ping` returns `200` and `{"service":"<name>","status":"ok"}`. The listen address is `LISTEN_ADDR`, default `:8080`. SIGINT and SIGTERM shut the process down.
-
-The binaries record whether `DATABASE_URL`, `NATS_URL`, and `S3_ENDPOINT` are present. They do not open those connections.
-
-Host ports below are for this draft so `make ping` can reach every process. The product ingress is `api-gateway`.
+Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. `content` also serves the stories from its Postgres.
 
 | Process | Host port |
 |---|---|
@@ -68,26 +65,21 @@ Host ports below are for this draft so `make ping` can reach every process. The 
 | notification | 8091 |
 | content | 8092 |
 
-MinIO, the draft stand-in for private S3, is on `localhost:9000` (API) and `localhost:9001` (console). Root user `kvartirnik`, password `kvartirnik-draft`. The bucket name the media service expects is `media`. Compose does not create that bucket.
+RustFS stands in for private S3 (MinIO no longer publishes images). It listens on `localhost:9000` (API) and `localhost:9001` (console), with access key `kvartirnik` and secret `kvartirnik-draft`. The compose service is called `s3`. The `media` bucket is not created yet.
 
-NATS JetStream is three nodes (`nats-1`, `nats-2`, `nats-3`) on the compose network. Client and route ports are not published on the host. The draft cluster has no auth.
+NATS JetStream is three nodes (`nats-1..3`) on the compose network, without auth, and its ports are not published.
 
-Each domain database is its own Postgres 16 container. User, password, and database name are the service name, and the password is `<service>-draft` (for example `identity` / `identity-draft`). Those values are local draft credentials.
-
-`api-gateway` has no database and no `DATABASE_URL`. `content` has Postgres. NATS is wired for the services that publish or consume the facts in the architecture note: `identity`, `passport`, `metering`, `payments`, `documents`, `calendar`, `history`, `media`, `notification`.
-
-## OpenAPI
-
-[`api/openapi.yaml`](api/openapi.yaml) is a draft of the external HTTP API: passport, readings, payments, documents, invites, premium, pushes, and stories. Handlers for those paths are not registered. The file points back at `docs/c4.md`, `docs/PRD.md`, and `docs/SRS.md`.
+Each domain database is its own Postgres 16 container with user and database `<service>` and password `<service>-draft`. These are local draft credentials only.
 
 ## Left for a later pass
 
-- Domain HTTP handlers and the gRPC calls between gateway and domains
-- JWT checks and `Idempotency-Key` handling
-- River workers, outbox, and inbox (the queue stays in each domain Postgres when it exists)
-- Domain tables beyond the `app_meta` marker
-- PgBouncer, a Postgres standby, and Kubernetes
-- SMS, APNs, FCM, App Store, and Google Play clients
-- Presigned upload and creating the `media` bucket
-- NATS authentication and TLS
-- RabbitMQ and Redis
+See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
+
+- gateway routing;
+- gRPC;
+- JWT and `Idempotency-Key`;
+- River with outbox and inbox;
+- the domain tables;
+- NATS auth;
+- presigned upload;
+- store, push, and SMS clients.

@@ -1,0 +1,28 @@
+---
+description: How the agent verifies UI itself - browser, iOS simulator, screen control. Use when a change touches screens, layout or any visible behaviour.
+alwaysApply: false
+---
+
+# Проверка UI своими глазами
+
+Изменение UI не готово без скриншота. Пользователя просить «посмотреть» не нужно.
+
+## Порядок, от дешёвого к дорогому
+
+1. **Expo web в браузере IDE** (`cursor-ide-browser`):
+   - `pnpm -C mobile expo start --web` (в фоне) → `browser_navigate` на `http://localhost:8081`;
+   - `browser_snapshot` для структуры и refs, `browser_click`/`browser_fill` для сценария;
+   - `browser_take_screenshot` — доказательство; для мобильного размера `Emulation.setDeviceMetricsOverride` (390×844) через `browser_cdp`, потом сбросить.
+2. **iOS-симулятор** (нативные модули: камера, пуши, покупки):
+   - `xcrun simctl boot "iPhone 17"`, `pnpm -C mobile expo run:ios` или dev build;
+   - скриншот: `xcrun simctl io booted screenshot /tmp/shot.png`, затем Read картинки;
+   - сценарии — Maestro (`maestro test .maestro/<flow>.yaml`).
+3. **Управление экраном** (`cursor-computer-use`), когда нужно взаимодействие с симулятором или нативным окном:
+   - режим приложения: `computer_apps` → `computer_screenshot`/`computer_click` с `scope: app`;
+   - `computer_start_control` только если иначе нельзя, после — `computer_release_control`.
+
+## Правила
+
+- Не повторяй одно и то же неудачное действие больше двух раз без новой информации (свежий snapshot или скриншот).
+- Блокеры (логин, капча, разрешения macOS) — остановись и попроси пользователя сделать один конкретный шаг.
+- В отчёте вставляй скриншот `![...](путь)` и перечисляй, что проверено.

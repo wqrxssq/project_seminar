@@ -1,0 +1,43 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  # deepScan reports a port implementation injected into app as app -> adapters.
+  # That is the point of ports and adapters, so only imports are checked.
+  deepScan: false
+
+excludeFiles:
+  - "^.*_test\\.go$"
+
+components:
+  cmd:          { in: cmd/** }
+  service-root: { in: internal/* }
+  domain:       { in: internal/*/internal/domain/** }
+  app:          { in: internal/*/internal/app/** }
+  adapters:     { in: internal/*/internal/adapters/** }
+  platform:     { in: internal/platform/** }
+
+vendors:
+  env:      { in: github.com/caarlos0/env/** }
+  pgx:      { in: github.com/jackc/pgx/** }
+  oapi:     { in: github.com/oapi-codegen/** }
+  migrate:  { in: github.com/golang-migrate/migrate/** }
+  testing:  { in: [github.com/stretchr/testify/**, github.com/testcontainers/**] }
+
+deps:
+  cmd:
+    mayDependOn: [service-root, platform]
+  service-root:
+    mayDependOn: [domain, app, adapters, platform]
+    canUse: [env]
+  domain:
+    mayDependOn: [domain]
+  app:
+    mayDependOn: [domain, app]
+  adapters:
+    mayDependOn: [domain, app, adapters, platform]
+    canUse: [pgx, oapi]
+  platform:
+    mayDependOn: [platform]
+    canUse: [pgx, migrate, testing]

@@ -1,0 +1,52 @@
+---
+description: Git workflow, branches, commits, push policy
+alwaysApply: true
+---
+
+# Git
+
+Модель: trunk-based, squash merge, линейная история. Подробности — в `.cursor/docs/adr/0003-git-workflow.md`.
+
+## Ветки
+
+- `master` — trunk, всегда зелёный. Напрямую в него не коммить.
+- Ветка на одну задачу живёт от нескольких часов до пары дней: `<type>/<scope>-<slug>`, латиница, kebab-case. Например: `feat/identity-login-code`, `fix/content-empty-deck`, `chore/ci-cache`.
+- Перед началом работы: `git switch master && git pull --ff-only` (pull можно без вопросов), потом `git switch -c <branch>`.
+
+## Коммиты — Conventional Commits на английском
+
+```
+<type>(<scope>): <imperative lowercase subject, no period>
+
+<body: why, not what; wrap at 72>
+```
+
+- type: `feat` `fix` `refactor` `perf` `test` `docs` `build` `ci` `chore` `revert`.
+- scope: имя сервиса (`content`, `identity`, …) или область: `platform`, `api`, `compose`, `e2e`, `ci`, `deps`, `mobile`, `rules`.
+- Breaking change: `feat(api)!: ...` и строка `BREAKING CHANGE:` в теле.
+- Один коммит — одно логическое изменение, которое собирается и проходит тесты.
+
+```
+# ❌ Update files / Добавить штуки / fix
+# ✅ feat(content): serve stories from postgres
+# ✅ fix(platform): stop http server on sigterm
+```
+
+## Перед каждым коммитом
+
+1. `make -C backend check` зелёный.
+2. `git status` — нет мусора, секретов и бинарников. Новый мусор сначала добавь в `.gitignore`.
+3. lefthook (`lefthook install`) проверяет формат и сообщение. `--no-verify` не используй.
+
+## Push и merge — только с разрешения
+
+- Без вопросов: `commit`, `switch -c`, `rebase` своей неопубликованной ветки, `stash`, `fetch`, `pull --ff-only`.
+- Только после явного «да» пользователя: `push`, создание PR, merge на GitHub, удаление remote-веток, push тегов.
+- Никогда: `push --force` в `master`, переписывание опубликованной истории, коммит секретов.
+- Готовую ветку предлагай так: «ветка `X`, N коммитов, check-all зелёный — пушить и открывать PR?».
+
+## PR и merge
+
+- Заголовок PR — будущий коммит в master (Conventional Commits, проверяет `pr-title.yml`).
+- Merge только squash, после зелёного CI. Ветку после merge удалить.
+- Релизы — аннотированные теги `vX.Y.Z` на master (SemVer).

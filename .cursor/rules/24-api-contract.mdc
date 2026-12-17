@@ -1,0 +1,16 @@
+---
+description: OpenAPI contract-first rules
+globs: backend/api/**,backend/**/oapi-codegen.yaml
+alwaysApply: false
+---
+
+# Контракт API (contract-first)
+
+- `backend/api/openapi.yaml` — единственный источник правды для внешнего HTTP API: и сервер (oapi-codegen), и мобильный клиент генерируются из него.
+- Порядок работы: правка спецификации → `make -C backend generate` → реализация `StrictServerInterface` → тесты.
+- Сервис генерирует только свой тег (`output-options.include-tags` в `adapters/httpapi/oapi-codegen.yaml`).
+- У реализованной операции стоит `x-implemented: true`, а из `description` убрано «Not implemented».
+- Ошибки отдаются схемой `Error` с машинным `code` в snake_case (`story_not_found`, `premium_required`).
+- `operationId` пишется в camelCase и уникален, теги совпадают с доменами из `docs/c4.md`.
+- Ломающие изменения (удалить поле, сделать необязательное обязательным, сменить тип) — только через новую версию пути или deprecated-период. Отметь их в PR.
+- Проверка: `docker run --rm -v "$PWD/backend/api:/spec" redocly/cli:2.95.1 lint /spec/openapi.yaml`, плюс schemathesis в e2e.

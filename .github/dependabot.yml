@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule: { interval: weekly }
+    groups:
+      go:
+        update-types: [minor, patch]
+    commit-message: { prefix: build, include: scope }
+
+  - package-ecosystem: uv
+    directory: /backend/tests/e2e
+    schedule: { interval: weekly }
+    groups:
+      e2e:
+        patterns: ["*"]
+    commit-message: { prefix: test, include: scope }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message: { prefix: ci, include: scope }
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly }
+    commit-message: { prefix: build, include: scope }
+
+  - package-ecosystem: docker-compose
+    directory: /backend
+    schedule: { interval: weekly }
+    commit-message: { prefix: build, include: scope }
