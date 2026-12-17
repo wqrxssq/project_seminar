@@ -9,6 +9,7 @@ MIGRATE_IMAGE := migrate/migrate:v4.18.2
 NETWORK := kvartirnik
 COMPOSE := docker compose -p kvartirnik
 ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 SQLC ?= sqlc
 E2E := cd tests/e2e && uv run
 
@@ -27,12 +28,12 @@ PING_TARGETS := \
 	notification:8091 \
 	content:8092
 
-.PHONY: help build fmt fmt-check lint arch generate generate-check test test-integration \
+.PHONY: help build fmt fmt-check lint arch vuln generate generate-check test test-integration \
 	cover e2e e2e-lint check check-all up down logs migrate ping
 
 help:
 	@echo "check       generate + fmt-check + lint + arch + unit tests (before every commit)"
-	@echo "check-all   check + integration tests + docker stack + e2e (before a PR)"
+	@echo "check-all   check + govulncheck + integration tests + docker stack + e2e (before a PR)"
 	@echo "up/migrate/ping/down/logs  local docker stack"
 
 build:
@@ -55,6 +56,9 @@ lint:
 
 arch:
 	$(ARCH_LINT) check
+
+vuln:
+	$(GOVULNCHECK) ./...
 
 generate:
 	go generate ./...
@@ -83,7 +87,7 @@ e2e:
 
 check: generate fmt-check lint arch test
 
-check-all: check test-integration e2e-lint
+check-all: check vuln test-integration e2e-lint
 	$(MAKE) up
 	$(MAKE) migrate
 	$(MAKE) ping
