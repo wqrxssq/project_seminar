@@ -16,6 +16,7 @@ internal/content/content.go                     Config (env), Run: собира�
 internal/content/internal/domain/story.go       StoryID, Story, Deck (инвариант «ровно 4»), ErrXxx
 internal/content/internal/app/ports.go          StoryRepository
 internal/content/internal/app/list_stories.go   use case: Handle(ctx)
+internal/content/internal/app/get_story.go      use case: Handle(ctx, rawID), неизвестный id -> ErrStoryNotFound
 internal/content/internal/adapters/postgres/    queries/*.sql -> sqlcgen/ (sqlc), Repository
 internal/content/internal/adapters/httpapi/     oapi-codegen.yaml -> api.gen.go, Server (StrictServerInterface)
 migrations/content/000002_stories.up.sql        таблица + CHECK-и инварианта + сид

@@ -10,7 +10,7 @@ ADR: `.cursor/docs/adr/0001-hexagonal-architecture.md`. Рецепты — в `.
 
 ```
 backend/
-  cmd/<svc>/main.go                 # one line: process.Main(<svc>.Name, <svc>.Run)
+  cmd/<svc>/main.go                 # process.Main(<svc>.Name, <svc>.Run); stub: process.PingOnly("<svc>")
   internal/
     platform/                       # shared infra, no domain knowledge
       httpserver/ process/ postgres/ testkit/pgtest/

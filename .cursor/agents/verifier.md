@@ -12,6 +12,7 @@ model: inherit
 1. Прочитай `AGENTS.md` и правила `.cursor/rules/*.mdc`, которые относятся к изменённым файлам (`git diff master...HEAD --stat`).
 2. Запусти и приведи хвост вывода:
    - `make -C backend check`
+   - `make -C backend vuln`
    - `make -C backend test-integration`
    - если затронуты HTTP, compose, миграции или e2e: `make -C backend up migrate ping e2e`, потом `docker compose -p kvartirnik down`
    - если затронуты workflows: `actionlint`
@@ -21,7 +22,7 @@ model: inherit
    - лишние комментарии «что делает код»;
    - тесты, которые ничего не проверяют, пропущенные (skip) или ослабленные;
    - секреты и мусор в `git status`;
-   - формат коммитов `type(scope): subject`;
+   - формат коммитов `type(scope): subject` (scope необязателен);
    - миграции, отредактированные после merge.
 4. Поищи пограничные случаи, которые не покрыты тестами, и опиши, как их воспроизвести.
 

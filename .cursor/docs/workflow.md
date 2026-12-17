@@ -34,7 +34,7 @@ master ──┬─────────────────────�
   - включить «Automatically delete head branches».
 - **Settings → Rules → Rulesets → New ruleset** для `master`:
   - Require a pull request before merging;
-  - Require status checks: `lint`, `unit`, `integration`, `e2e`, `openapi`, `workflows`, `conventional`;
+  - Require status checks: `lint`, `unit`, `integration`, `vuln`, `e2e`, `openapi`, `workflows`, `conventional`;
   - Require linear history;
   - Block force pushes;
   - Restrict deletions.
