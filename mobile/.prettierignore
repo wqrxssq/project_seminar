@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+dist/
+coverage/
+.expo/
+src/api/generated/
+assets/
