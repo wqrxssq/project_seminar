@@ -4,7 +4,7 @@
 |---|---|
 | `rules/*.mdc` | Правила Cursor. `00-core` и `10-git` применяются всегда, остальные — по маске файлов или по описанию |
 | `agents/` | Сабагенты: `verifier` (проверка), `researcher` (ресёрч) |
-| `docs/architecture.md` | Как устроен бэкенд и как добавить сервис или use case |
+| `docs/architecture.md` | Как устроены бэкенд и клиент, как добавить сервис, use case или экран |
 | `docs/testing.md` | Пирамида тестов и команды |
 | `docs/workflow.md` | Git, CI, настройки GitHub |
 | `docs/notes.md` | Грабли и неочевидные факты |

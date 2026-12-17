@@ -1,4 +1,4 @@
-# Архитектура бэкенда — как устроен код
+# Архитектура — как устроен код
 
 Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001 и 0005.
 
@@ -42,6 +42,31 @@ migrations/content/000002_stories.up.sql        таблица + CHECK-и инв
 3. В `cmd/<svc>/main.go` замени `process.PingOnly(...)` на `process.Main(<svc>.Name, <svc>.Run)`.
 4. Новая миграция в `migrations/<svc>/` и новый блок в `sqlc.yaml`.
 5. Внешней библиотеке нужен свой vendor в `.go-arch-lint.yml`, иначе `make arch` упадёт.
+
+## Мобильный клиент (`mobile/`)
+
+ADR 0004 и 0007, правила `30-mobile.mdc`. Отдельный pnpm-проект, с бэкендом связан только через `openapi.yaml`.
+
+```
+src/app/_layout.tsx                        корневой Stack; первым импортирует shared/i18n
+src/app/index.tsx, +not-found.tsx          тонкие роуты: export default экрана из features
+src/features/<f>/screens/*-screen.tsx      экраны фичи
+src/features/<f>/__tests__/                RNTL: ищем по роли и подписи
+src/shared/theme/tokens.ts                 цвета, отступы, типографика, minTouchTarget
+src/shared/i18n/{index.ts,ru.json}         i18next-инстанс, ключи типизированы через i18next.d.ts
+src/shared/ui/{screen,text,card}.tsx       примитивы поверх токенов
+src/__tests__/navigation.test.tsx          renderRouter с настоящим _layout
+```
+
+Рецепт нового экрана:
+
+1. Строки добавь в `ru.json`; plural-формы — `_one`, `_few`, `_many`, `_other`.
+2. Экран положи в `features/<f>/screens/`, собирай его из `shared/ui` и токенов.
+3. Роут в `src/app/` — одна строка `export default`.
+4. Тест: render, затем `getByRole` и `getByText`. Для переходов — `renderRouter` в `src/__tests__/`.
+5. Прогони `pnpm check`, сними скриншот Expo web 390×844 (`40-ui-verification.mdc`).
+
+Порты: Metro и Expo web слушают 8081, gateway — 8080, доменные сервисы — 18081–18092.
 
 ## Что ещё не построено
 
