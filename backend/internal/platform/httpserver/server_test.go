@@ -1,4 +1,4 @@
-package httpserver
+package httpserver_test
 
 import (
 	"context"
@@ -12,12 +12,20 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
 )
+
+func get(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, path, http.NoBody))
+	return rec
+}
 
 func TestPing(t *testing.T) {
 	t.Parallel()
-	rec := httptest.NewRecorder()
-	NewMux("passport", nil).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ping", http.NoBody))
+	rec := get(t, httpserver.NewMux("passport", nil), http.MethodGet, "/ping")
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "application/json; charset=utf-8", rec.Header().Get("Content-Type"))
@@ -29,7 +37,7 @@ func TestPing(t *testing.T) {
 
 func TestNoOtherRoutesWithoutHandler(t *testing.T) {
 	t.Parallel()
-	h := NewMux("media", nil)
+	h := httpserver.NewMux("media", nil)
 	tests := []struct {
 		method string
 		path   string
@@ -43,9 +51,7 @@ func TestNoOtherRoutesWithoutHandler(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
 			t.Parallel()
-			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), tt.method, tt.path, http.NoBody))
-			assert.Equal(t, tt.want, rec.Code)
+			assert.Equal(t, tt.want, get(t, h, tt.method, tt.path).Code)
 		})
 	}
 }
@@ -55,22 +61,17 @@ func TestRoutesAreMounted(t *testing.T) {
 	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusTeapot)
 	})
-	h := NewMux("content", routes)
+	h := httpserver.NewMux("content", routes)
 
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/stories", http.NoBody))
-	assert.Equal(t, http.StatusTeapot, rec.Code)
-
-	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ping", http.NoBody))
-	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, http.StatusTeapot, get(t, h, http.MethodGet, "/v1/stories").Code)
+	assert.Equal(t, http.StatusOK, get(t, h, http.MethodGet, "/ping").Code)
 }
 
 func TestListenAddr(t *testing.T) {
 	t.Setenv("LISTEN_ADDR", "")
-	assert.Equal(t, ":8080", ListenAddr())
+	assert.Equal(t, ":8080", httpserver.ListenAddr())
 	t.Setenv("LISTEN_ADDR", "127.0.0.1:9090")
-	assert.Equal(t, "127.0.0.1:9090", ListenAddr())
+	assert.Equal(t, "127.0.0.1:9090", httpserver.ListenAddr())
 }
 
 func TestRunServesAndProbeSucceeds(t *testing.T) {
@@ -79,10 +80,10 @@ func TestRunServesAndProbeSucceeds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(ctx, slog.New(slog.DiscardHandler), Config{Service: "identity", Addr: addr})
+		done <- httpserver.Run(ctx, slog.New(slog.DiscardHandler), httpserver.Config{Service: "identity", Addr: addr})
 	}()
 
-	require.Eventually(t, func() bool { return Probe(t.Context(), addr) == nil }, 5*time.Second, 20*time.Millisecond)
+	require.Eventually(t, func() bool { return httpserver.Probe(t.Context(), addr) == nil }, 5*time.Second, 20*time.Millisecond)
 
 	cancel()
 	select {
@@ -91,7 +92,45 @@ func TestRunServesAndProbeSucceeds(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("server did not stop")
 	}
-	assert.Error(t, Probe(t.Context(), addr))
+	assert.Error(t, httpserver.Probe(t.Context(), addr))
+}
+
+func TestShutdownLetsInFlightRequestFinish(t *testing.T) {
+	t.Parallel()
+	addr := freeAddr(t)
+	started := make(chan struct{})
+	routes := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		select {
+		case <-time.After(300 * time.Millisecond):
+			w.WriteHeader(http.StatusNoContent)
+		case <-r.Context().Done():
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	})
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- httpserver.Run(ctx, slog.New(slog.DiscardHandler), httpserver.Config{Service: "content", Addr: addr, Routes: routes})
+	}()
+	require.Eventually(t, func() bool { return httpserver.Probe(t.Context(), addr) == nil }, 5*time.Second, 20*time.Millisecond)
+
+	status := make(chan int, 1)
+	go func() {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/slow", http.NoBody)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			status <- 0
+			return
+		}
+		_ = resp.Body.Close()
+		status <- resp.StatusCode
+	}()
+	<-started
+	cancel()
+
+	assert.Equal(t, http.StatusNoContent, <-status)
+	require.NoError(t, <-done)
 }
 
 func freeAddr(t *testing.T) string {
