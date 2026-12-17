@@ -1,0 +1,37 @@
+---
+description: Expo / React Native client rules
+globs: mobile/**
+alwaysApply: false
+---
+
+# Мобильный клиент (Expo)
+
+ADR: `.cursor/docs/adr/0004-mobile-expo.md`. Стек: Expo SDK (последний stable), Expo Router, TypeScript strict, pnpm, EAS.
+
+## Структура `mobile/`
+
+```
+src/app/            # Expo Router: только маршруты, тонкие файлы, импортируют экран из features
+src/features/<f>/   # screens/ components/ api.ts schemas.ts __tests__/
+src/api/generated/  # openapi-typescript из backend/api/openapi.yaml — НЕ РЕДАКТИРОВАТЬ
+src/api/client.ts   # openapi-fetch + query-keys
+src/services/       # push, purchases (RevenueCat), media: за интерфейсом, со stub для web/jest
+src/stores/         # zustand: только клиентское состояние (сессия, настройки)
+src/shared/         # ui/, theme/tokens.ts, i18n/ru.json, lib/
+.maestro/           # e2e-флоу критичных сценариев
+```
+
+## Правила
+
+- `tsconfig`: `strict`, `noUncheckedIndexedAccess`. `any` не используй: на границе бери `unknown` и проверяй через zod.
+- Для линта и формата: ESLint flat config (`eslint-config-expo`) и Prettier. CI запускает `tsc --noEmit`, `expo lint` и тесты.
+- Серверные данные берутся только через TanStack Query. Zustand не хранит копии ответов сервера.
+- Формы: react-hook-form и zod. Схема лежит рядом с фичей.
+- API-клиент генерируй через `pnpm gen:api`. CI падает, если сгенерированный клиент отличается от закоммиченного.
+- Стили берутся только из `shared/theme/tokens.ts`: без «сырых» hex и магических чисел.
+- Строки интерфейса на русском, через i18next и `ru.json`, с русскими plural-формами. Даты и деньги форматируй через `Intl` с локалью `ru-RU`.
+- Доступность: у нажимаемых элементов есть `accessibilityRole` и `accessibilityLabel`, зона касания не меньше 44pt. Тесты ищут элементы по роли и подписи.
+- Токены хранятся в `expo-secure-store`. Персональные данные и фото документов не логируй.
+- Зависимости ставь через `pnpm expo install`, перед PR запускай `npx expo-doctor`.
+- Тесты: jest-expo и React Native Testing Library для логики и компонентов, Maestro для входа, сдачи показания с фото и paywall.
+- UI проверяй сам и прикладывай скриншот (`40-ui-verification.mdc`).

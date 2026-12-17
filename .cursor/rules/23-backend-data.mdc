@@ -1,0 +1,16 @@
+---
+description: Postgres migrations and sqlc queries
+globs: backend/migrations/**,backend/**/queries/*.sql,backend/sqlc.yaml
+alwaysApply: false
+---
+
+# Данные
+
+- У каждого сервиса своя база и свои миграции `migrations/<svc>/`. Чужую базу читать нельзя.
+- Миграции golang-migrate идут парами: `NNNNNN_<name>.up.sql` и `.down.sql`, номер на единицу больше последнего.
+- Миграцию, которая уже попала в `master`, не редактируй: пиши новую.
+- Ломающие изменения делай через expand → migrate → contract: добавить колонку, заполнить, переключить код, удалить старую. Тип колонки «на месте» не меняй.
+- Ключевые инварианты домена дублируй в схеме (`CHECK`, `UNIQUE`, `NOT NULL`): это вторая линия защиты.
+- Запросы пиши в `internal/<svc>/internal/adapters/postgres/queries/*.sql` с аннотациями sqlc `-- name: GetStory :one`. Новый сервис — новый блок в `backend/sqlc.yaml`.
+- После правки SQL запусти `make -C backend generate` и интеграционный тест репозитория.
+- Локально: `make -C backend migrate` применяет все миграции к поднятому стеку.

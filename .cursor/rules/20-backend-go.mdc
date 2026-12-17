@@ -1,0 +1,50 @@
+---
+description: Go code style for the backend
+globs: backend/**/*.go
+alwaysApply: false
+---
+
+# Go-код
+
+Go 1.27, один модуль `backend/go.mod`. Формат и линт: `golangci-lint fmt` и `run` (`backend/.golangci.yml`), допустимый результат — 0 issues.
+`//nolint` ставь только с линтером и причиной: `//nolint:gosec // path is a constant`.
+
+## Комментарии — на английском, мало, только «почему»
+
+```go
+// ❌ Loop over rows and append stories.
+// ❌ Fixed bug from review.
+// ✅ The parent ctx is already cancelled; shutdown needs its own deadline.
+// ✅ Images are FROM scratch, so the healthcheck runs the binary itself.
+```
+
+Пиши doc comment у пакета и у экспортируемого, если имя не объясняет поведение. Комментарий начинается с имени и заканчивается точкой. Объяснения устройства системы держи в `.cursor/docs/`, а не в коде.
+
+## Ошибки
+
+- Оборачивай с контекстом: `fmt.Errorf("load story %q: %w", id, err)`. Сравнивай через `errors.Is` и `errors.As`.
+- Доменные ошибки — переменные `ErrXxx` в `domain`. Адаптеры переводят в них чужие ошибки: `pgx.ErrNoRows` превращается в `domain.ErrStoryNotFound`.
+- Обработай ошибку один раз: либо залогируй, либо верни. `panic` и `os.Exit` допустимы только в `main` и `platform/process`.
+- Текст внутренних ошибок клиенту не отдавай: HTTP-адаптер логирует его и отвечает `internal`.
+
+## Контекст, конкурентность, ресурсы
+
+- `ctx context.Context` — первый параметр. Не храни его в структурах. У каждого внешнего вызова есть таймаут.
+- У каждой горутины есть владелец и способ остановиться (ctx или errgroup).
+- Мутабельных глобальных переменных и `init()` нет. Зависимости передаются через конструкторы `NewXxx`.
+
+## Интерфейсы и типы
+
+- Интерфейс объявляет потребитель (`app/ports.go`), а не реализация. Интерфейсов «про запас» не заводи.
+- Проверяй реализацию при компиляции: `var _ app.StoryRepository = (*Repository)(nil)`.
+- Срезы и мапы на границе агрегата копируй (`Deck.Stories()`).
+
+## Логи и конфиг
+
+- `*slog.Logger` передаётся явно, ключи в snake_case. Глобальный `slog.Info` запрещён (sloglint).
+- Не логируй персональные данные: телефон, токены, коды входа, содержимое документов.
+- Конфиг — переменные окружения через `caarlos0/env` в `Config` корня сервиса. Значения по умолчанию задаются только для локальной разработки.
+
+## Сгенерированный код не трогать
+
+`*.gen.go` (oapi-codegen) и `sqlcgen/` (sqlc) не правь руками. Меняй `api/openapi.yaml` или `queries/*.sql`, запускай `make -C backend generate` и коммить вместе с источником.

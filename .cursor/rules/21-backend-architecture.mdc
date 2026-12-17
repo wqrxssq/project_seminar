@@ -1,0 +1,47 @@
+---
+description: Hexagonal service layout and dependency rules
+globs: backend/internal/**,backend/cmd/**,backend/.go-arch-lint.yml
+alwaysApply: false
+---
+
+# Архитектура сервиса: гексагональная, DDD-lite
+
+ADR: `.cursor/docs/adr/0001-hexagonal-architecture.md`. Рецепты — в `.cursor/docs/architecture.md`. Эталонная реализация — `internal/content`.
+
+```
+backend/
+  cmd/<svc>/main.go                 # one line: process.Main(<svc>.Name, <svc>.Run)
+  internal/
+    platform/                       # shared infra, no domain knowledge
+      httpserver/ process/ postgres/ testkit/pgtest/
+    <svc>/
+      <svc>.go                      # composition root: Config, Run(ctx, logger); the only exported API
+      internal/                     # Go forbids imports from other services
+        domain/                     # entities, invariants, ErrXxx; stdlib only
+        app/                        # ports.go + one file per use case (list_stories.go)
+        adapters/
+          postgres/                 # repository; queries/*.sql -> sqlcgen/ (generated)
+          httpapi/                  # strict server over api.gen.go (generated)
+          grpcserver/ natsx/ ...    # later: gRPC, events, external clients
+  migrations/<svc>/                 # golang-migrate, the service's own DB
+```
+
+## Направление зависимостей
+
+| Слой | Может импортировать | Нельзя |
+|---|---|---|
+| `domain` | stdlib | всё остальное |
+| `app` | `domain` | драйверы, HTTP, pgx, adapters |
+| `adapters` | `app`, `domain`, `platform`, свои сгенерированные пакеты, pgx, oapi | другие сервисы |
+| корень `<svc>` | всё своё + `platform`, `env` | другие сервисы |
+| `platform` | `platform`, инфраструктурные библиотеки | любой сервис |
+| `cmd` | корень сервиса, `platform` | `internal/<svc>/internal/...` |
+
+Правила проверяют компилятор (вложенный `internal/`) и `make -C backend arch` (go-arch-lint). Новую внешнюю библиотеку добавь в `vendors` и `canUse` в `.go-arch-lint.yml` только тому слою, которому она нужна.
+
+## Правила слоёв
+
+- **domain**: инвариант живёт в конструкторе (`NewDeck`) и в методах. Невалидный агрегат создать нельзя. Нет тегов `json` и `db`.
+- **app**: use case — структура с `Handle(ctx, ...)`. Порты описывают то, что нужно use case, а не таблицы. Транзакции — через порт `TxManager` (появится вместе с outbox).
+- **adapters**: только перевод (DTO ↔ domain, ошибки драйвера ↔ `ErrXxx`, ответ ↔ HTTP-код). Бизнес-правил здесь нет.
+- **Межсервисное общение**: синхронно — gRPC через gateway, асинхронно — NATS JetStream через outbox и inbox. Таблицы другого домена не читай (`docs/c4.md`).

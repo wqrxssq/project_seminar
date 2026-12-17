@@ -1,0 +1,39 @@
+---
+description: Unit, integration and e2e testing rules
+globs: backend/**/*_test.go,backend/tests/**,backend/internal/platform/testkit/**
+alwaysApply: false
+---
+
+# Тесты
+
+ADR: `.cursor/docs/adr/0002-testing-strategy.md`. Без теста работа не готова.
+
+| Уровень | Где | Чем | Команда |
+|---|---|---|---|
+| Unit | рядом с кодом, `domain/`, `app/`, `adapters/httpapi` | Go `testing`, testify, ручные fakes | `make test` |
+| Integration | `*_integration_test.go` с `//go:build integration` | testcontainers-go, `pgtest.New(t, "<svc>")` | `make test-integration` |
+| E2E и контракт | `backend/tests/e2e/` | pytest, httpx, schemathesis против compose | `make up migrate e2e` |
+
+## Unit
+
+- Пакет `xxx_test` (чёрный ящик), table-driven с `t.Run`, `t.Parallel()` везде, где нет `t.Setenv`.
+- `require` останавливает тест при поломке, `assert` используется для остальных проверок. Сравнивай объекты целиком.
+- Fakes пиши вручную в `_test.go`. mockery подключай, только если интерфейс большой.
+- Docker в unit-тестах не нужен. `t.Context()` вместо `context.Background()`, `httptest.NewRequestWithContext`.
+
+## Integration
+
+- Только настоящая инфраструктура: Postgres с миграциями сервиса (`pgtest`), позже NATS и S3 из `platform/testkit`.
+- Проверяй и то, что гарантирует схема (CHECK, UNIQUE), а не только счастливый путь.
+
+## E2E (Python, `backend/tests/e2e`)
+
+- Проект под `uv`, линт — `ruff` (`make e2e-lint`). Адреса сервисов задаются в `conftest.py`.
+- Реализовал тег OpenAPI — добавь его в `IMPLEMENTED` в `test_contract.py` и напиши сценарии `test_<tag>.py`.
+- Тест не должен зависеть от порядка запуска. Если тест меняет данные, он их восстанавливает.
+
+## Запреты
+
+- Не пропускай тест (`t.Skip`, `pytest.skip`), не удаляй проверки и не ослабляй их, чтобы стало зелёно. Чини причину.
+- Исправление бага начинается с теста, который этот баг воспроизводит.
+- Не тестируй константы и сгенерированный код.

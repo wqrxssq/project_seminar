@@ -22,4 +22,11 @@ open one_pager/one-pager.html
 
 ## Backend
 
-Черновик Go-бэкенда — в [`backend/`](backend/README.md). Сейчас сервисы отвечают только на `GET /ping`. Домены и границы описаны в [`docs/c4.md`](docs/c4.md).
+Go-бэкенд — в [`backend/`](backend/README.md). Домены и границы описаны в [`docs/c4.md`](docs/c4.md). Все сервисы отвечают на `GET /ping`. Эталонный сервис `content` отдаёт сторис из своей Postgres.
+
+## Разработка
+
+- Правила для людей и агентов — в [`AGENTS.md`](AGENTS.md). Подробные правила Cursor — в [`.cursor/rules/`](.cursor/rules/).
+- Архитектурные решения — в [`.cursor/docs/adr/`](.cursor/docs/adr/), план работ — в [`.cursor/plans/roadmap.md`](.cursor/plans/roadmap.md).
+- Git: trunk-based разработка, короткие ветки от `master`, squash merge, Conventional Commits.
+- Проверка перед коммитом: `make -C backend check`, перед PR: `make -C backend check-all`.

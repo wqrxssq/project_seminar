@@ -1,0 +1,65 @@
+# Roadmap — Квартирник
+
+Общий план по этапам. Каждый шаг перед началом превращается в ExecPlan (`TEMPLATE.md`) и закрывается PR. Отметка ставится после merge.
+Требования: `docs/SRS.md` (FR и NFR), архитектура: `docs/c4.md`.
+
+## R0. Фундамент — `chore/dev-rules`
+
+- [x] Правила агента, ADR, документация в `.cursor/`, `AGENTS.md`
+- [x] Линт (golangci-lint v2, go-arch-lint), Makefile `check`/`check-all`, lefthook
+- [x] CI: lint, unit, integration, vuln, openapi, workflows, e2e, pr-title. Dependabot
+- [x] Эталонный срез `content`: domain → app → postgres (sqlc) → httpapi (oapi-codegen), unit, integration и e2e тесты (FR-20)
+- [x] Один Dockerfile, healthcheck, RustFS вместо MinIO
+- [ ] Владелец: push ветки, PR, настройки GitHub из `.cursor/docs/workflow.md`, удалить `main` на remote
+
+## R1. Платформа
+
+- [ ] R1.1 `platform/grpcx` + `buf`: proto `content.v1`; gateway ходит в content по gRPC; HTTP домена скрыт за gateway
+- [ ] R1.2 api-gateway: strict server по всему `openapi.yaml`, маршрутизация по тегам, единая ошибка, request id
+- [ ] R1.3 JWT: выпуск в identity (заглушка ключей), проверка на gateway, e2e без токена → 401 (снять обход security в `test_contract.py` для gateway)
+- [ ] R1.4 `platform/pgx` TxManager, `platform/outbox`/`inbox`, River, `platform/natsx`, testkit NATS. Пример события на content или passport
+- [ ] R1.5 Наблюдаемость: OpenTelemetry (трейсы HTTP, gRPC, pgx), `slog` с trace id
+- [ ] R1.6 Idempotency-Key на gateway (NFR и c4: безопасные повторы)
+
+## R2. Вход — identity (FR-13, частично NFR)
+
+- [ ] Одноразовый код по телефону (SMS-адаптер за портом, в dev — лог), сессии, refresh, устройства
+
+## R3. Квартира и доступ — membership + passport (FR-1…FR-8)
+
+- [ ] Создание квартиры (`ClaimOwner`), `Authorize`, стороны, owner
+- [ ] Приглашения на 7 дней (FR-4), совместный доступ при Premium (FR-5), передача owner (FR-6)
+- [ ] Закрытие стороны нанимателя и поколение (FR-7)
+- [ ] Комнаты и техника (FR-8)
+
+## R4. Тариф — billing (FR-18, FR-19)
+
+- [ ] Entitlement, лимиты 1 и 5 квартир, проверка чека (адаптеры App Store и Google Play за портом, в dev — fake)
+
+## R5. Учёт и файлы — metering + media (FR-9, FR-10)
+
+- [ ] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed`
+
+## R6. Календарь и пуши — calendar + notification (FR-11, FR-13, FR-15)
+
+- [ ] Задачи месяца из событий, день срока, `task.due`, доставка (APNs и FCM за портом)
+
+## R7. Платежи, документы, история (FR-12, FR-14, FR-16)
+
+- [ ] payments, documents (видимость и поколение), history (лента Premium)
+
+## R8. Режим арендодателя — gateway (FR-17)
+
+- [ ] Склейка экрана из membership, metering и payments
+
+## M. Мобильный клиент (параллельно с R1+)
+
+- [ ] M0 Каркас Expo: pnpm, TS strict, ESLint и Prettier, Expo Router, i18n ru, theme tokens, CI для `mobile/`
+- [ ] M1 Генерация клиента из `openapi.yaml`, TanStack Query, первый экран «Сторис» поверх content (проверка через Expo web и скриншот)
+- [ ] M2 Вход по коду (после R2)
+- [ ] M3 Паспорт, техника, документы, показания с фото, календарь, платежи — по мере R3–R7
+- [ ] M4 Пуши, Premium (RevenueCat), Maestro e2e
+
+## H. Надёжность (перед релизом)
+
+- [ ] Нагрузочный тест k6, security review (сабагент), бэкапы Postgres, NATS auth/TLS, Kubernetes-манифесты
