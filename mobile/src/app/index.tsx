@@ -1,9 +1,3 @@
-import { Text, View } from 'react-native';
+import { HomeScreen } from '@/features/home/screens/home-screen';
 
-export default function Index() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>Квартирник</Text>
-    </View>
-  );
-}
+export default HomeScreen;
