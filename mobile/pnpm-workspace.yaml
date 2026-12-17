@@ -1,0 +1,8 @@
+allowBuilds:
+  # Ships prebuilt binaries; the install script only rebuilds from source.
+  '@parcel/watcher': false
+
+overrides:
+  # react-native-worklets peers on '*', which resolves to a newer React Native
+  # line than the SDK pins. Keep it in lockstep with `react-native`.
+  '@react-native/metro-config': 0.88.2
