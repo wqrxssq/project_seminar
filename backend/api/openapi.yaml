@@ -8,8 +8,9 @@ info:
     apps. They talk only to api-gateway. Domain services speak gRPC behind
     that gateway; those calls are not described here.
 
-    Status of this repository: GET /ping is the only implemented route.
-    Every other path below is a contract sketch. Field lists name what the
+    Status of this repository: operations marked x-implemented are served
+    (GET /ping everywhere, stories by content). Every other path below is a
+    contract sketch. Field lists name what the
     SRS and the domain note already require. They are not a finished schema.
 
     Product sources: ../docs/c4.md, ../docs/PRD.md, ../docs/SRS.md.
@@ -22,7 +23,7 @@ info:
 
 servers:
   - url: http://localhost:8080
-    description: Local api-gateway. Only GET /ping is served.
+    description: Local api-gateway. Only GET /ping is served yet.
 
 tags:
   - name: operational
@@ -1140,13 +1141,14 @@ paths:
       tags: [content]
       operationId: listStories
       summary: List the four stories
+      x-implemented: true
       description: |
-        Not implemented. Exactly four cards. utilities, electricity modes,
+        Exactly four cards in display order: utilities, electricity modes,
         insurance, registration. There is no write API. Callers do not edit
-        the text. The card copy itself is not part of this draft.
+        the text. The card copy is draft text.
       responses:
         "200":
-          description: Not implemented. The array length is four.
+          description: The array length is four.
           content:
             application/json:
               schema:
@@ -1167,12 +1169,13 @@ paths:
       tags: [content]
       operationId: getStory
       summary: Open one story
-      description: Not implemented. Returns the fixed text of that topic.
+      x-implemented: true
+      description: Returns the fixed text of that topic.
       parameters:
         - $ref: "#/components/parameters/StoryId"
       responses:
         "200":
-          description: Not implemented.
+          description: The story.
           content:
             application/json:
               schema:

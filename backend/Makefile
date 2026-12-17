@@ -7,6 +7,10 @@ SERVICES := api-gateway identity billing membership passport metering payments d
 DB_SERVICES := identity billing membership passport metering payments documents calendar history media notification content
 MIGRATE_IMAGE := migrate/migrate:v4.18.2
 NETWORK := kvartirnik
+COMPOSE := docker compose -p kvartirnik
+ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
+SQLC ?= sqlc
+E2E := cd tests/e2e && uv run
 
 PING_TARGETS := \
 	api-gateway:8080 \
@@ -23,29 +27,79 @@ PING_TARGETS := \
 	notification:8091 \
 	content:8092
 
-.PHONY: build up down logs migrate ping
+.PHONY: help build fmt fmt-check lint arch generate generate-check test test-integration \
+	cover e2e e2e-lint check check-all up down logs migrate ping
+
+help:
+	@echo "check       generate + fmt-check + lint + arch + unit tests (before every commit)"
+	@echo "check-all   check + integration tests + docker stack + e2e (before a PR)"
+	@echo "up/migrate/ping/down/logs  local docker stack"
 
 build:
 	@set -eu; \
-	test -f go.mod; \
 	mkdir -p bin; \
 	for s in $(SERVICES); do \
 		echo "==> $$s"; \
 		go build -o "bin/$$s" "./cmd/$$s"; \
 	done
 
+fmt:
+	golangci-lint fmt
+	$(E2E) ruff format .
+
+fmt-check:
+	golangci-lint fmt --diff
+
+lint:
+	golangci-lint run ./...
+
+arch:
+	$(ARCH_LINT) check
+
+generate:
+	go generate ./...
+	$(SQLC) generate
+
+# CI only: on a clean checkout any change after generate means stale code.
+generate-check: generate
+	@test -z "$$(git status --porcelain -- .)" || { git status --porcelain -- .; echo "generated code is stale: run make generate and commit"; exit 1; }
+
+test:
+	go test -race -shuffle=on -count=1 ./...
+
+test-integration:
+	go test -tags=integration -race -count=1 -timeout=15m ./...
+
+cover:
+	go test -tags=integration -count=1 -coverprofile=coverage.out ./...
+	go tool cover -func=coverage.out | tail -n 1
+
+e2e-lint:
+	$(E2E) ruff check .
+	$(E2E) ruff format --check .
+
+e2e:
+	$(E2E) pytest
+
+check: generate fmt-check lint arch test
+
+check-all: check test-integration e2e-lint
+	$(MAKE) up
+	$(MAKE) migrate
+	$(MAKE) ping
+	$(MAKE) e2e
+
 up:
-	docker compose -p kvartirnik up --build -d
+	$(COMPOSE) up --build -d --wait --wait-timeout 300
 
 down:
-	docker compose -p kvartirnik down
+	$(COMPOSE) down
 
 logs:
-	docker compose -p kvartirnik logs -f --tail=200
+	$(COMPOSE) logs -f --tail=200
 
 migrate:
 	@set -eu; \
-	test -f go.mod; \
 	for s in $(DB_SERVICES); do \
 		echo "==> migrate $$s"; \
 		docker run --rm --network $(NETWORK) \
