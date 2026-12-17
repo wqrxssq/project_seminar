@@ -46,7 +46,7 @@ services:
       context: .
       args: { SERVICE: identity }
     ports:
-      - "8081:8080"
+      - "18081:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://identity:identity-draft@identity-db:5432/identity?sslmode=disable"
@@ -62,7 +62,7 @@ services:
       context: .
       args: { SERVICE: billing }
     ports:
-      - "8082:8080"
+      - "18082:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://billing:billing-draft@billing-db:5432/billing?sslmode=disable"
@@ -77,7 +77,7 @@ services:
       context: .
       args: { SERVICE: membership }
     ports:
-      - "8083:8080"
+      - "18083:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://membership:membership-draft@membership-db:5432/membership?sslmode=disable"
@@ -92,7 +92,7 @@ services:
       context: .
       args: { SERVICE: passport }
     ports:
-      - "8084:8080"
+      - "18084:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://passport:passport-draft@passport-db:5432/passport?sslmode=disable"
@@ -108,7 +108,7 @@ services:
       context: .
       args: { SERVICE: metering }
     ports:
-      - "8085:8080"
+      - "18085:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://metering:metering-draft@metering-db:5432/metering?sslmode=disable"
@@ -124,7 +124,7 @@ services:
       context: .
       args: { SERVICE: payments }
     ports:
-      - "8086:8080"
+      - "18086:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://payments:payments-draft@payments-db:5432/payments?sslmode=disable"
@@ -140,7 +140,7 @@ services:
       context: .
       args: { SERVICE: documents }
     ports:
-      - "8087:8080"
+      - "18087:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://documents:documents-draft@documents-db:5432/documents?sslmode=disable"
@@ -156,7 +156,7 @@ services:
       context: .
       args: { SERVICE: calendar }
     ports:
-      - "8088:8080"
+      - "18088:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://calendar:calendar-draft@calendar-db:5432/calendar?sslmode=disable"
@@ -172,7 +172,7 @@ services:
       context: .
       args: { SERVICE: history }
     ports:
-      - "8089:8080"
+      - "18089:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://history:history-draft@history-db:5432/history?sslmode=disable"
@@ -188,7 +188,7 @@ services:
       context: .
       args: { SERVICE: media }
     ports:
-      - "8090:8080"
+      - "18090:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://media:media-draft@media-db:5432/media?sslmode=disable"
@@ -210,7 +210,7 @@ services:
       context: .
       args: { SERVICE: notification }
     ports:
-      - "8091:8080"
+      - "18091:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://notification:notification-draft@notification-db:5432/notification?sslmode=disable"
@@ -226,7 +226,7 @@ services:
       context: .
       args: { SERVICE: content }
     ports:
-      - "8092:8080"
+      - "18092:8080"
     environment:
       LISTEN_ADDR: ":8080"
       DATABASE_URL: "postgres://content:content-draft@content-db:5432/content?sslmode=disable"
