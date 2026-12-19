@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1360" viewBox="0 0 1760 1360">
+  <title>C4 Container — Квартирник</title>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1b4f72"/>
+    </marker>
+  </defs>
+
+  <text x="36" y="40" font-family="Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="700" fill="#1b1b1b" text-anchor="start">C4 Container · Квартирник</text>
+  <text x="36" y="66" font-family="Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="400" fill="#444444" text-anchor="start">Контейнеры для S1 (сдать показание) и S2 (подтвердить платёж). У каждого доменного сервиса своя Postgres.</text>
+  <rect x="680" y="88" width="400" height="86" rx="8" fill="#d6eaf8" stroke="#1b4f72" stroke-width="2"/>
+  <text x="880.0" y="114" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Мобильное приложение</text>
+  <text x="880.0" y="136" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Expo, React Native · iOS и Android</text>
+  <line x1="880" y1="174" x2="880" y2="214" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1088" y="196" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">HTTPS / JSON, JWT, Idempotency-Key · S1, S2</text>
+  <rect x="620" y="214" width="520" height="86" rx="8" fill="#1b4f72" stroke="#12344c" stroke-width="2"/>
+  <text x="880.0" y="240" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">api-gateway</text>
+  <text x="880.0" y="262" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#d4e6f1" text-anchor="middle">Go · единственный HTTPS-вход, проверка JWT, своей базы нет</text>
+  <line x1="880" y1="300" x2="880" y2="348" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="880" y="328" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">gRPC к домену маршрута · S1, S2</text>
+  <line x1="170" y1="348" x2="1570" y2="348" stroke="#1b4f72" stroke-width="2"/>
+  <line x1="170" y1="348" x2="170" y2="372" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="450" y1="348" x2="450" y2="372" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="730" y1="348" x2="730" y2="372" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1010" y1="348" x2="1010" y2="372" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1290" y1="348" x2="1290" y2="372" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1570" y1="348" x2="1570" y2="372" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="40" y="372" width="260" height="80" rx="8" fill="#d4e6f1" stroke="#1b4f72" stroke-width="2"/>
+  <text x="170.0" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">identity</text>
+  <text x="170.0" y="420" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Go · вход и сессии</text>
+  <line x1="170" y1="452" x2="170" y2="484" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="208" y="472" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">SQL</text>
+  <rect x="40" y="484" width="260" height="80" rx="8" fill="#fdebd0" stroke="#b9770e" stroke-width="2"/>
+  <text x="170.0" y="510" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Postgres identity</text>
+  <text x="170.0" y="532" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">пользователи, сессии,</text>
+  <text x="170.0" y="550" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">устройства</text>
+  <rect x="320" y="372" width="260" height="80" rx="8" fill="#d4e6f1" stroke="#1b4f72" stroke-width="2"/>
+  <text x="450.0" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">membership</text>
+  <text x="450.0" y="420" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Go · стороны и Authorize</text>
+  <line x1="450" y1="452" x2="450" y2="484" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="488" y="472" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">SQL</text>
+  <rect x="320" y="484" width="260" height="80" rx="8" fill="#fdebd0" stroke="#b9770e" stroke-width="2"/>
+  <text x="450.0" y="510" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Postgres membership</text>
+  <text x="450.0" y="532" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">стороны, участия,</text>
+  <text x="450.0" y="550" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">приглашения</text>
+  <rect x="600" y="372" width="260" height="80" rx="8" fill="#d4e6f1" stroke="#1b4f72" stroke-width="2"/>
+  <text x="730.0" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">metering</text>
+  <text x="730.0" y="420" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Go · счётчики и показания</text>
+  <line x1="730" y1="452" x2="730" y2="484" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="768" y="472" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">SQL</text>
+  <rect x="600" y="484" width="260" height="80" rx="8" fill="#fdebd0" stroke="#b9770e" stroke-width="2"/>
+  <text x="730.0" y="510" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Postgres metering</text>
+  <text x="730.0" y="532" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">показания месяца,</text>
+  <text x="730.0" y="550" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">outbox</text>
+  <rect x="880" y="372" width="260" height="80" rx="8" fill="#d4e6f1" stroke="#1b4f72" stroke-width="2"/>
+  <text x="1010.0" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">payments</text>
+  <text x="1010.0" y="420" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Go · отметка платежа</text>
+  <line x1="1010" y1="452" x2="1010" y2="484" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1048" y="472" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">SQL</text>
+  <rect x="880" y="484" width="260" height="80" rx="8" fill="#fdebd0" stroke="#b9770e" stroke-width="2"/>
+  <text x="1010.0" y="510" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Postgres payments</text>
+  <text x="1010.0" y="532" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">платёж месяца,</text>
+  <text x="1010.0" y="550" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">outbox</text>
+  <rect x="1160" y="372" width="260" height="80" rx="8" fill="#d4e6f1" stroke="#1b4f72" stroke-width="2"/>
+  <text x="1290.0" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">calendar</text>
+  <text x="1290.0" y="420" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Go · задачи месяца</text>
+  <line x1="1290" y1="452" x2="1290" y2="484" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1328" y="472" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">SQL</text>
+  <rect x="1160" y="484" width="260" height="80" rx="8" fill="#fdebd0" stroke="#b9770e" stroke-width="2"/>
+  <text x="1290.0" y="510" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Postgres calendar</text>
+  <text x="1290.0" y="532" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">задачи показаний</text>
+  <text x="1290.0" y="550" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">и платежа, inbox</text>
+  <rect x="1440" y="372" width="260" height="80" rx="8" fill="#d4e6f1" stroke="#1b4f72" stroke-width="2"/>
+  <text x="1570.0" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">media</text>
+  <text x="1570.0" y="420" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Go · файлы и проверка байтов</text>
+  <line x1="1570" y1="452" x2="1570" y2="484" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1608" y="472" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">SQL</text>
+  <rect x="1440" y="484" width="260" height="80" rx="8" fill="#fdebd0" stroke="#b9770e" stroke-width="2"/>
+  <text x="1570.0" y="510" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Postgres media</text>
+  <text x="1570.0" y="532" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">объекты, резервы,</text>
+  <text x="1570.0" y="550" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">статусы</text>
+  <rect x="200" y="590" width="360" height="80" rx="8" fill="#e8daef" stroke="#6c3483" stroke-width="2"/>
+  <text x="380.0" y="616" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">NATS JetStream</text>
+  <text x="380.0" y="638" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">3 узла · факты между доменами</text>
+  <rect x="700" y="590" width="320" height="80" rx="8" fill="#e8daef" stroke="#6c3483" stroke-width="2"/>
+  <text x="860.0" y="616" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">S3</text>
+  <text x="860.0" y="638" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">приватный бакет · фото и чеки</text>
+  <rect x="1160" y="590" width="320" height="80" rx="8" fill="#ececec" stroke="#666666" stroke-width="2"/>
+  <text x="1320.0" y="616" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">SMS-шлюз</text>
+  <text x="1320.0" y="638" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">внешняя система · код входа</text>
+  <text x="36" y="710" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="start">Связи между контейнерами</text>
+  <rect x="36" y="726" width="1688" height="530" rx="8" fill="#f8fbfe" stroke="#1b4f72" stroke-width="1.5"/>
+  <text x="56" y="752" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#1b4f72" text-anchor="start">Источник</text>
+  <text x="430" y="752" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#1b4f72" text-anchor="start">Получатель и назначение</text>
+  <text x="1280" y="752" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#1b4f72" text-anchor="start">Протокол / формат</text>
+  <text x="1600" y="752" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#1b4f72" text-anchor="start">Сценарий</text>
+  <text x="56" y="778" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">metering</text>
+  <text x="430" y="778" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">membership · проверка права сдать показание</text>
+  <text x="1280" y="778" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">gRPC</text>
+  <text x="1600" y="778" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1</text>
+  <text x="56" y="814" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">payments</text>
+  <text x="430" y="814" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">membership · проверка права подтвердить платёж</text>
+  <text x="1280" y="814" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">gRPC</text>
+  <text x="1600" y="814" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S2</text>
+  <text x="56" y="850" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">media</text>
+  <text x="430" y="850" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">membership · повторная проверка права на файл</text>
+  <text x="1280" y="850" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">gRPC</text>
+  <text x="1600" y="850" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1</text>
+  <text x="56" y="886" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">metering</text>
+  <text x="430" y="886" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">media · резерв объекта фото</text>
+  <text x="1280" y="886" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">gRPC</text>
+  <text x="1600" y="886" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1</text>
+  <text x="56" y="922" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">payments</text>
+  <text x="430" y="922" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">media · резерв чека, если файл приложен</text>
+  <text x="1280" y="922" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">gRPC</text>
+  <text x="1600" y="922" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S2</text>
+  <text x="56" y="958" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">metering</text>
+  <text x="430" y="958" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">NATS JetStream · reading.committed</text>
+  <text x="1280" y="958" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">событие после коммита</text>
+  <text x="1600" y="958" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1</text>
+  <text x="56" y="994" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">payments</text>
+  <text x="430" y="994" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">NATS JetStream · payment.settled</text>
+  <text x="1280" y="994" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">событие после коммита</text>
+  <text x="1600" y="994" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S2</text>
+  <text x="56" y="1030" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">NATS JetStream</text>
+  <text x="430" y="1030" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">calendar · закрыть задачу месяца</text>
+  <text x="1280" y="1030" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">inbox / событие</text>
+  <text x="1600" y="1030" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1, S2</text>
+  <text x="56" y="1066" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">media</text>
+  <text x="430" y="1066" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S3 · запись и чтение байтов</text>
+  <text x="1280" y="1066" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S3 API</text>
+  <text x="1600" y="1066" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1</text>
+  <text x="56" y="1102" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">Мобильное приложение</text>
+  <text x="430" y="1102" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S3 · загрузка фото показания</text>
+  <text x="1280" y="1102" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">HTTPS PUT, presigned URL</text>
+  <text x="1600" y="1102" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1</text>
+  <text x="56" y="1138" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">identity</text>
+  <text x="430" y="1138" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">SMS-шлюз · доставка кода входа</text>
+  <text x="1280" y="1138" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">HTTPS</text>
+  <text x="1600" y="1138" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">вход</text>
+  <text x="56" y="1174" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">api-gateway</text>
+  <text x="430" y="1174" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">identity, membership, metering, payments, calendar, media</text>
+  <text x="1280" y="1174" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">gRPC</text>
+  <text x="1600" y="1174" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#1b1b1b" text-anchor="start">S1, S2</text>
+  <text x="36" y="1288" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#444444" text-anchor="start">Сплошной вызов ждёт ответа. Событие уходит после коммита Postgres источника. Клиент не ходит в доменные сервисы, базы и JetStream.</text>
+  <text x="36" y="1312" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#444444" text-anchor="start">Домены passport, documents, billing, history, notification и content на схеме не показаны: выбранные сценарии их не требуют.</text>
+  </svg>
