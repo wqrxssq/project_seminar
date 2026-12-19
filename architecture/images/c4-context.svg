@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860">
+  <title>C4 Context — Квартирник</title>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1b4f72"/>
+    </marker>
+  </defs>
+
+  <text x="40" y="42" font-family="Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="700" fill="#1b1b1b" text-anchor="start">C4 Context · Квартирник</text>
+  <text x="40" y="68" font-family="Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="400" fill="#444444" text-anchor="start">Система как один блок, пользователи, внешние системы и граница ответственности команды.</text>
+  <rect x="80" y="100" width="340" height="100" rx="8" fill="#d6eaf8" stroke="#1b4f72" stroke-width="2"/>
+  <text x="250.0" y="126" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Арендодатель</text>
+  <text x="250.0" y="148" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Ведёт сдачу: показания,</text>
+  <text x="250.0" y="166" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">платёж, документы</text>
+  <rect x="530" y="100" width="340" height="100" rx="8" fill="#d6eaf8" stroke="#1b4f72" stroke-width="2"/>
+  <text x="700.0" y="126" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Наниматель</text>
+  <text x="700.0" y="148" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Сдаёт показания</text>
+  <text x="700.0" y="166" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">и отмечает платёж</text>
+  <rect x="980" y="100" width="340" height="100" rx="8" fill="#d6eaf8" stroke="#1b4f72" stroke-width="2"/>
+  <text x="1150.0" y="126" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">Жилец-владелец</text>
+  <text x="1150.0" y="148" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Ведёт квартиру,</text>
+  <text x="1150.0" y="166" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">в которой живёт сам</text>
+  <line x1="250" y1="200" x2="520" y2="348" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="700" y1="200" x2="700" y2="348" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1150" y1="200" x2="880" y2="348" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="250" y="248" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Открывает паспорт,</text>
+  <text x="250" y="263" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">подтверждает платёж</text>
+  <text x="700" y="248" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Сдаёт показания,</text>
+  <text x="700" y="263" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">прикладывает чек</text>
+  <text x="1150" y="248" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Ведёт паспорт</text>
+  <text x="1150" y="263" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">без второй стороны</text>
+  <rect x="160" y="300" width="1080" height="250" rx="12" fill="#f8fbfe" stroke="#1b4f72" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="180" y="326" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#1b4f72" text-anchor="start">Граница ответственности команды: мобильное приложение и бэкенд Квартирника</text>
+  <rect x="390" y="348" width="620" height="120" rx="8" fill="#1b4f72" stroke="#12344c" stroke-width="2"/>
+  <text x="700.0" y="374" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Квартирник</text>
+  <text x="700.0" y="396" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#d4e6f1" text-anchor="middle">Цифровой паспорт квартиры: техника, документы,</text>
+  <text x="700.0" y="414" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#d4e6f1" text-anchor="middle">показания, платежи и сроки</text>
+  <text x="700" y="500" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Пользователь работает с системой по HTTPS через приложение</text>
+  <line x1="500" y1="468" x2="210" y2="640" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="620" y1="468" x2="510" y2="640" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="780" y1="468" x2="810" y2="640" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="900" y1="468" x2="1190" y2="640" stroke="#1b4f72" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="230" y="575" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Запрашивает</text>
+  <text x="230" y="590" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">доставку кода входа</text>
+  <text x="500" y="575" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Отправляет пуш</text>
+  <text x="500" y="590" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">на iOS</text>
+  <text x="860" y="575" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Отправляет пуш</text>
+  <text x="860" y="590" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">на Android</text>
+  <text x="1180" y="575" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Проверяет чек</text>
+  <text x="1180" y="590" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#1b4f72" text-anchor="middle">Premium</text>
+  <rect x="70" y="640" width="280" height="100" rx="8" fill="#ececec" stroke="#666666" stroke-width="2"/>
+  <text x="210.0" y="666" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">SMS-шлюз</text>
+  <text x="210.0" y="688" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Доставляет одноразовый</text>
+  <text x="210.0" y="706" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">код входа</text>
+  <rect x="370" y="640" width="280" height="100" rx="8" fill="#ececec" stroke="#666666" stroke-width="2"/>
+  <text x="510.0" y="666" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">APNs</text>
+  <text x="510.0" y="688" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Пуш на iOS</text>
+  <text x="510.0" y="706" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">в день срока</text>
+  <rect x="670" y="640" width="280" height="100" rx="8" fill="#ececec" stroke="#666666" stroke-width="2"/>
+  <text x="810.0" y="666" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">FCM</text>
+  <text x="810.0" y="688" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Пуш на Android</text>
+  <text x="810.0" y="706" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">в день срока</text>
+  <rect x="970" y="640" width="280" height="100" rx="8" fill="#ececec" stroke="#666666" stroke-width="2"/>
+  <text x="1110.0" y="666" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700" fill="#1b1b1b" text-anchor="middle">App Store / Google Play</text>
+  <text x="1110.0" y="688" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">Проверка чека</text>
+  <text x="1110.0" y="706" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="middle">подписки Premium</text>
+  <text x="40" y="790" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#444444" text-anchor="start">Пользователь не подключается к базам, очереди и объектному хранилищу.</text>
+  <text x="40" y="814" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#444444" text-anchor="start">Госуслуги, управляющие компании и перевод денег в границу системы не входят.</text>
+  </svg>
