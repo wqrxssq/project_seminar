@@ -1,0 +1,13 @@
+# Keeps pnpm-lock.yaml a single YAML document. GitHub's dependency graph reads
+# only the first document, so pnpm 12's env document hides every dependency
+# from security alerts (pnpm/pnpm#13805). CI pins pnpm from `packageManager`.
+pmOnFail: ignore
+
+allowBuilds:
+  # Ships prebuilt binaries; the install script only rebuilds from source.
+  '@parcel/watcher': false
+
+overrides:
+  # react-native-worklets peers on '*', which resolves to a newer React Native
+  # line than the SDK pins. Keep it in lockstep with `react-native`.
+  '@react-native/metro-config': 0.88.2

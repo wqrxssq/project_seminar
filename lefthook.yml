@@ -23,6 +23,19 @@ pre-commit:
     - name: actionlint
       glob: ".github/workflows/*.yml"
       run: actionlint
+    - name: mobile-prettier
+      root: mobile/
+      glob: "*.{ts,tsx,js,json,md,yml,yaml}"
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: mobile-lint
+      root: mobile/
+      glob: "*.{ts,tsx,js}"
+      run: pnpm exec eslint --max-warnings 0 {staged_files}
+    - name: mobile-typecheck
+      root: mobile/
+      glob: "*.{ts,tsx,json}"
+      run: pnpm typecheck
 
 commit-msg:
   jobs:
@@ -36,3 +49,6 @@ pre-push:
     - name: backend-check
       root: backend/
       run: make check
+    - name: mobile-check
+      root: mobile/
+      run: pnpm check

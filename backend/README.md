@@ -52,18 +52,18 @@ Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on
 | Process | Host port |
 |---|---|
 | api-gateway | 8080 |
-| identity | 8081 |
-| billing | 8082 |
-| membership | 8083 |
-| passport | 8084 |
-| metering | 8085 |
-| payments | 8086 |
-| documents | 8087 |
-| calendar | 8088 |
-| history | 8089 |
-| media | 8090 |
-| notification | 8091 |
-| content | 8092 |
+| identity | 18081 |
+| billing | 18082 |
+| membership | 18083 |
+| passport | 18084 |
+| metering | 18085 |
+| payments | 18086 |
+| documents | 18087 |
+| calendar | 18088 |
+| history | 18089 |
+| media | 18090 |
+| notification | 18091 |
+| content | 18092 |
 
 RustFS stands in for private S3 (MinIO no longer publishes images). It listens on `localhost:9000` (API) and `localhost:9001` (console), with access key `kvartirnik` and secret `kvartirnik-draft`. The compose service is called `s3`. The `media` bucket is not created yet.
 

@@ -10,6 +10,7 @@ ADR 0002. Правила для кода тестов — `.cursor/rules/22-back
 | Integration (Go, `-tags=integration`) | SQL, миграции, CHECK-и, драйвер | несколько секунд на пакет | testcontainers |
 | E2E (pytest) | Собранные образы, compose-сеть, healthcheck, реальные ответы | ~1 мин со сборкой | compose |
 | Contract (schemathesis) | Соответствие ответов `openapi.yaml`, 5xx на странных входах | секунды | compose |
+| Mobile (jest-expo, RNTL) | Экраны по роли и подписи, навигация (`renderRouter`), i18n | секунды | нет |
 
 ## Команды (`cd backend`)
 
@@ -23,6 +24,8 @@ make vuln              # govulncheck
 make check-all         # всё подряд, перед PR
 make down              # остановить; данные: docker compose -p kvartirnik down -v
 ```
+
+Клиент (`cd mobile`): `pnpm check` (typecheck, lint, format, jest), `pnpm test -- --watch`, `pnpm doctor:expo`, `pnpm export:web`.
 
 ## Негативная проверка тестов
 
@@ -39,3 +42,4 @@ make down              # остановить; данные: docker compose -p k
 | openapi | redocly lint |
 | workflows | actionlint |
 | e2e | compose up `--wait`, migrate, ping, pytest, логи при падении |
+| mobile | `pnpm install --frozen-lockfile`, `pnpm check`, expo-doctor, `expo export --platform web` |

@@ -58,8 +58,12 @@ web-build/
 npm-debug.*
 yarn-error.*
 .pnpm-store/
+expo-env.d.ts
+.kotlin/
+*.orig.*
 mobile/ios/
 mobile/android/
+mobile/coverage/
 *.jks
 *.p8
 *.p12

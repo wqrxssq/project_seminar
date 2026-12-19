@@ -2,6 +2,17 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-18 — **`t('key', 'fallback')` обходит типизацию ключей i18next**: срабатывает перегрузка с `defaultValue`. Значения по умолчанию не передавай, все строки держи в `ru.json`.
+- 2026-12-18 — **В Node есть полный `Intl`**, поэтому обычные jest-тесты не заметят пропажу полифила Hermes. Тест plural-форм удаляет `Intl.PluralRules` и грузит i18n через `jest.isolateModules`. Динамический `import()` jest-expo не транспилирует, нужен `require`.
+- 2026-12-18 — **`pnpm doctor` — встроенная команда pnpm 12**, она перекрывает одноимённый скрипт. expo-doctor запускай через `pnpm doctor:expo`. Встроенные команды: `pnpm help`.
+- 2026-12-18 — **pnpm 12 пишет env-документ в lockfile**, если задан `packageManager`. GitHub dependency graph читает только первый документ и не видит зависимостей. Поэтому `pmOnFail: ignore` в `mobile/pnpm-workspace.yaml`. Если lockfile уже двухдокументный, восстанови его из git и сделай `pnpm install`: без изменений pnpm его не перепишет.
+- 2026-12-18 — **pnpm 12 падает на неодобренных build-скриптах** (`ERR_PNPM_IGNORED_BUILDS`). Решение записывай в `allowBuilds` в `pnpm-workspace.yaml` (`pnpm approve-builds '!<pkg>'`), а не через интерактивный режим.
+- 2026-12-18 — **RNTL 14 и `renderRouter`** асинхронные: `await render(...)`, `await renderRouter(...)`, `await fireEvent.press(...)`. Без `await` получишь «render function has not been called».
+- 2026-12-18 — **Metro занимает 8081**, поэтому доменные сервисы в compose переехали на 18081–18092. Gateway остался на 8080.
+- 2026-12-18 — **`expo start` создаёт `mobile/.gitignore`** с `expo-env.d.ts`, даже если корневой `.gitignore` его уже игнорирует. Файл закоммичен, иначе expo-cli будет пересоздавать его при каждом запуске.
+- 2026-12-18 — **Скриншот при `Emulation.setDeviceMetricsOverride`** снимает всю панель браузера: справа от эмулируемых 390 px остаётся белое поле. Это не баг вёрстки; ширину проверяй через `innerWidth`.
+- 2026-12-18 — **Xcode на машине нет** (только Command Line Tools), поэтому `simctl` недоступен. UI проверяется через Expo web.
+
 - 2026-12-17 — **Не передавай сигнальный ctx в `http.Server.BaseContext`.** По SIGTERM он отменяет запросы в полёте, и graceful shutdown перестаёт быть мягким. Регрессию ловит `TestShutdownLetsInFlightRequestFinish`.
 - 2026-12-17 — **Между `make up` и `make migrate`** `content` уже healthy, но `/v1/stories` отвечает 500 (таблицы нет). Порядок в CI и в `check-all` — up, migrate, e2e. Миграции при старте сервиса — кандидат в R1.
 - 2026-12-17 — **Пути вне спецификации** (`/v1/stories/`) отдают `text/plain 404` от ServeMux, а не JSON `Error`. Единая ошибка появится на gateway (R1.2).

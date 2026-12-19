@@ -1,6 +1,6 @@
 # AGENTS.md — Квартирник
 
-Цифровой паспорт квартиры. Бэкенд — Go-микросервисы в `backend/`, клиент — Expo (React Native) в `mobile/` (ещё не создан).
+Цифровой паспорт квартиры. Бэкенд — Go-микросервисы в `backend/`, клиент — Expo (React Native) в `mobile/` (свой `mobile/AGENTS.md`).
 Подробные правила — в `.cursor/rules/*.mdc`, знания и решения — в `.cursor/docs/`, планы — в `.cursor/plans/`.
 
 ## Источники правды
@@ -33,6 +33,8 @@ make -C backend check             # generate, fmt, lint, arch, unit (перед 
 make -C backend test-integration  # testcontainers: реальный Postgres
 make -C backend up migrate ping e2e   # стек в Docker + pytest/schemathesis (перед PR)
 make -C backend check-all         # всё вышеперечисленное
+pnpm -C mobile check              # клиент: typecheck, lint, format, jest (перед каждым коммитом в mobile/)
+pnpm -C mobile doctor:expo        # клиент: expo-doctor (перед PR)
 ```
 
 Для UI: свой скриншот из браузера или симулятора (`.cursor/rules/40-ui-verification.mdc`).
@@ -45,7 +47,7 @@ make -C backend check-all         # всё вышеперечисленное
 
 ## Нельзя
 
-- Править сгенерированный код (`*.gen.go`, `sqlcgen/`) руками.
+- Править сгенерированный код (`*.gen.go`, `sqlcgen/`, `mobile/src/api/generated/`) руками.
 - Импортировать код другого сервиса: только gRPC, HTTP или NATS.
 - Пропускать или ослаблять тесты, чтобы стало зелёно.
 - Коммитить секреты, `.env`, бинарники и мусор (проверяй `git status`, дополняй `.gitignore`).

@@ -16,6 +16,42 @@ updates:
         patterns: ["*"]
     commit-message: { prefix: test, include: scope }
 
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule: { interval: weekly }
+    ignore:
+      # The Expo SDK pins these; bump them together with `pnpm expo install --fix`.
+      # Listed one by one because `expo-*` would also freeze expo-doctor.
+      # Add new SDK modules here; expo-doctor in CI flags any that slip through.
+      - dependency-name: "expo"
+      - dependency-name: "expo-constants"
+      - dependency-name: "expo-linking"
+      - dependency-name: "expo-router"
+      - dependency-name: "expo-splash-screen"
+      - dependency-name: "expo-status-bar"
+      - dependency-name: "expo-system-ui"
+      - dependency-name: "jest-expo"
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@types/react"
+      - dependency-name: "typescript"
+      # eslint-config-expo plugins do not support ESLint 10 yet.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # jest-expo supports jest 29 and 30 only.
+      - dependency-name: "jest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/jest"
+        update-types: ["version-update:semver-major"]
+    groups:
+      mobile:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message: { prefix: build, include: scope }
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
