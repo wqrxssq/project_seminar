@@ -2,7 +2,7 @@
 
 - Ветка: `feat/gateway-openapi-strict`
 - Шаг roadmap: R1.2
-- Статус: in progress
+- Статус: done
 - Требования: `docs/c4.md` (телефон → gateway, маршруты, без бизнес-правил на краю), FR-20 (сторис уже живые)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -75,7 +75,7 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 - [x] 3. Единая JSON-ошибка: 400/404/405/500/501, неизвестный путь больше не `text/plain`, внутренности не утекают, `Allow` на 405 сохраняется. Проверка: unit httpapi, `make -C backend check`.
 - [x] 4. E2e gateway: request id, 501, JSON 404/405/400, сторис как раньше. Schemathesis по-прежнему только `content`. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 5. Документация: `architecture.md`, `notes.md`, правило `24-api-contract.mdc`, `backend/README.md`, описание в `openapi.yaml`. R1.1 в roadmap отметить (уже в master). Проверка: пути и команды совпадают с репозиторием.
-- [ ] 6. verifier + `make -C backend check-all`. Замечания исправить и повторить.
+- [x] 6. verifier + `make -C backend check-all`. Замечания исправить и повторить.
 
 ## Приёмка
 
@@ -96,6 +96,8 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 - [x] 2026-12-20 14:05 — шаг 3: JSON 404/405/400, `Allow` на месте, wrap на всём mux gateway.
 - [x] 2026-12-20 14:15 — шаг 4: e2e 28 passed, curl-приёмка совпала.
 - [x] 2026-12-20 14:25 — шаг 5: документация и правило контракта обновлены, redocly lint зелёный.
+- [x] 2026-12-20 14:40 — `POST /ping` при смонтированных routes давал 404; `/ping` зарегистрирован без метода, e2e 29 passed.
+- [x] 2026-12-20 14:50 — шаг 6: verifier PASS, `make -C backend check-all` зелёный, e2e 29 passed. R1.2 в roadmap не отмечен до merge.
 
 ## Surprises & Discoveries
 
@@ -114,4 +116,8 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Gateway на `:8080` поднимает strict-server по всему `openapi.yaml` кроме `operational`. Сторис по-прежнему идут в content по gRPC; остальные 37 операций отвечают `501` `not_implemented`. Ошибки HTTP — JSON `Error`, каждый ответ несёт `X-Request-ID`, валидный входящий id сохраняется и уходит в gRPC metadata.
+
+Не входит в этот шаг: JWT (R1.3), хранение `Idempotency-Key` (R1.6), копирование request id в context на gRPC-сервере (R1.5). `400` `bad_request` пока отдаёт текст bind oapi-codegen. Доменный HTTP по-прежнему только `/ping`; JSON 404/405 — поведение gateway.
+
+Улучшения на потом: в e2e зафиксировать формат UUID у подменённого request id; в `test_stories.py` ждать именно 404 от content HTTP. R1.2 в roadmap отмечается после merge.
