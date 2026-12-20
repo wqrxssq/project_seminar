@@ -43,7 +43,7 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток примера события: старт content → `AnnounceDeck` проверяет колоду → транзакция `app_meta` + `outbox` + job River → publisher → JetStream `events.content.deck.ready` → consumer → `inbox`. Handler сторис в NATS не ходит. Compose поднимает процесс до `make migrate`, поэтому pipeline ретраится, пока не появятся таблицы; `/ping` при этом уже отвечает.
 
-Поток входа: телефон → gateway `POST /v1/auth/codes` → identity пишет HMAC кода и log-адаптер печатает `dev sms dispatched` → `POST /v1/auth/sessions` создаёт User при первом успехе и выдаёт access JWT (`sid`) + refresh. Refresh ротируется; logout отзывает сессию из `sid`. E2e читает код из `docker compose -p kvartirnik logs identity`. Публичного HTTP, который отдаёт код, нет. Stub JWT тем же draft private key остаётся для изолированных проверок подписи.
+Поток входа: телефон → gateway `POST /v1/auth/codes` → identity пишет HMAC кода и log-адаптер печатает `dev sms dispatched` → `POST /v1/auth/sessions` создаёт User при первом успехе и выдаёт access JWT (`sid`) + refresh. Обмен кода идёт в транзакции: строка `sign_in_codes` берётся `FOR UPDATE`, повторный consume не создаёт вторую сессию. Refresh ротируется; проигранная гонка ротации — `401`, reuse по-прежнему отзывает сессию. Logout отзывает сессию из `sid`. E2e читает код из `docker compose -p kvartirnik logs identity`. Публичного HTTP, который отдаёт код, нет. Stub JWT тем же draft private key остаётся для изолированных проверок подписи.
 
 Gateway:
 

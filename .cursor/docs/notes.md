@@ -2,6 +2,10 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **`ConsumeSignInCode` — `:execrows`**. Ноль обновлённых строк значит, что код уже погашен: репозиторий отдаёт `app.ErrNotFound`, use case — `domain.ErrSignInRejected`. Иначе параллельный `POST /v1/auth/sessions` с одним OTP плодит сессии. В той же транзакции строку кода бери `SELECT … FOR UPDATE`.
+- 2026-12-20 — **Проигранная ротация refresh — не Internal**. `RotateSessionRefresh` на 0 строк даёт `app.ErrNotFound`; use case обязан вернуть `domain.ErrRefreshRejected`, иначе gateway отвечает 500. Повтор уже ротированного токена по-прежнему отзывает сессию: запрос, который стартовал после чужого refresh, для сервера неотличим от reuse.
+- 2026-12-20 — **CHECK `attempts <= 5` не должен становиться 500**. `IncrementSignInAttempts` обновляет только `attempts < 5`; шестой инкремент — `ErrNotFound` → 401. `InsertUser` при гонке первого входа — `ON CONFLICT (phone) DO UPDATE … RETURNING`, не unique violation.
+- 2026-12-20 — **Параллельные login-тесты нельзя гонять в `inTx` rollback**. Нужен пул `pgtest` и свои транзакции `TxManager`, иначе `FOR UPDATE` не сериализует чужие соединения.
 - 2026-12-20 — **`postgres.TxManager` откатывает транзакцию на любой error**. Счётчик неверных OTP и revoke при reuse refresh нужно коммитить: use case возвращает доменный отказ уже после `WithinTx`, а callback при `ErrSignInRejected`/`ErrRefreshRejected` отдаёт `nil`.
 - 2026-12-20 — **Код входа в e2e читается только из лога identity**. Log SMS пишет JSON `msg=dev sms dispatched` с `phone` и `code`. Публичного HTTP для кода нет. Номер в тесте уникальный: cooldown 60 с иначе не шлёт новый код.
 - 2026-12-20 — **Schemathesis на живом `auth`**. В схеме телефон — E.164 pattern, `push_token` — `minLength: 1`, у refresh есть `400`. Сгенерированный `Idempotency-Key` в контрактном тесте заменяется на UUID: иначе повтор ключа даёт 422 на schema-valid запросе. Stub JWT без пользователя и без `sid` на logout/device даёт 401 — это есть в спецификации.

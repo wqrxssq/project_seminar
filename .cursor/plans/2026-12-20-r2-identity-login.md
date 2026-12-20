@@ -2,7 +2,7 @@
 
 - Ветка: `feat/identity-login-code`
 - Шаг roadmap: R2
-- Статус: done
+- Статус: in progress
 - Требования: `docs/c4.md` (identity: User, Session, Device; SMS; access JWT 15 мин), `backend/api/openapi.yaml` (тег `auth`), SRS §2.3 и §3.3 (канал регистрации вне SRS; черновик c4/openapi — телефон и одноразовый код)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -52,6 +52,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 12. E2e: логин по коду из логов identity, refresh, logout, device, сторис с продуктовым токеном; `test_auth.py`; schemathesis `auth`. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 13. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [x] 14. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 15. Гонки входа после verifier FAIL: один OTP — одна сессия, проигранный refresh — 401, CHECK попыток и unique phone не дают 500. Проверка: concurrent integration + e2e, `make -C backend check-all`.
 
 ## Приёмка
 
@@ -65,6 +66,9 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - `PUT /v1/me/devices` с bearer → `204`.
 - `GET /v1/apartments` с токеном по-прежнему `501`.
 - `make -C backend check-all` зелёный.
+- 8 параллельных `POST /v1/auth/sessions` с одним телефоном и кодом: ровно один `200`, остальные `401`, в базе одна сессия.
+- 8 параллельных `POST /v1/auth/sessions/refresh` с одним refresh: один `200`, остальные `401`, без `500`.
+- 8 параллельных неверных кодов: все `401`, без `500`.
 
 ## Progress
 
@@ -82,12 +86,16 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 18:10 — шаг 12: e2e логин по логу, schemathesis `auth`, 49 passed.
 - [x] 2026-12-20 18:20 — шаг 13: architecture, notes, README, правило контракта.
 - [x] 2026-12-20 18:35 — шаг 14: `check-all` зелёный, e2e 49 passed, стек остановлен.
+- [x] 2026-12-20 15:58 — verifier FAIL: concurrent login выдавал несколько сессий, concurrent refresh давал 500. Шаг 15: lock/consume/rotate, тесты гонок.
 
 ## Surprises & Discoveries
 
 - `TxManager` откатывает транзакцию, если use case возвращает доменный отказ. Без коммита неверных попыток и revoke при reuse e2e refresh после reuse оставался 200. Unit с `nopTx` это не ловил.
 - Schemathesis считает schema-valid любой string phone и пустой `push_token`, а 400 на такой ввод — отказ позитивных данных. В контракт добавлены E.164 pattern и `minLength: 1`. Повтор сгенерированного `Idempotency-Key` давал 422; тест подставляет новый UUID.
 - Refresh без тела отвечает 400 bind; в спецификации refresh не было `400`.
+- `ConsumeSignInCode` был `:execrows`, но репозиторий отбрасывал число строк. Параллельный обмен одного OTP выдавал несколько refresh. На живом стеке 8 запросов дали 8×200.
+- `RotateSessionRefresh` на 0 строк возвращал `app.ErrNotFound`, use case оборачивал это как internal, grpcserver отвечал Internal, gateway — 500. В логе identity: `rotate refresh: not found`.
+- Параллельный refresh текущего токена после чужой ротации выглядит как reuse: сервер не отличает опоздавший дубль от повтора старого токена. Последовательный reuse по-прежнему отзывает сессию; concurrent-тест требует один успех и остальные 401, без 500.
 
 ## Decision Log
 
@@ -103,9 +111,13 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - 2026-12-20 — неверный, просроченный и уже использованный код, исчерпанные попытки, битый refresh → 401 `unauthorized` (как в openapi). Кулдаун и лимит отправок на `POST /v1/auth/codes` всё равно 202: спецификация не даёт 429, повтор не должен отличаться снаружи.
 - 2026-12-20 — отказ входа, который пишет в базу (попытки, lock, revoke reuse), коммитит транзакцию: иначе `TxManager` откатывает защиту. Наружу по-прежнему 401.
 - 2026-12-20 — OpenAPI: `Phone` с pattern E.164, `push_token` minLength 1, у refresh документирован 400. Иначе schemathesis шлёт schema-valid мусор и ждёт не-400.
+- 2026-12-20 — обмен кода сериализуется `SELECT … FOR UPDATE` по `sign_in_codes` внутри login-транзакции. `ConsumeSignInCode` с 0 строк — отказ входа, сессия не пишется. `InsertUser` при конфликте телефона возвращает существующего пользователя. Инкремент попыток только при `attempts < 5`, чтобы CHECK не превращал шестую ошибку в 500.
+- 2026-12-20 — проигранная ротация refresh (0 строк / `ErrNotFound`) — `domain.ErrRefreshRejected` и HTTP 401. Reuse detection не снимаем: предъявление уже ротированного refresh отзывает сессию.
 
 ## Outcomes & Retrospective
 
-Сделано: телефонный OTP за портом SMS, в локальном стеке код пишет только log-адаптер. Identity хранит hashed OTP и refresh в Postgres. Первый успешный вход создаёт пользователя. Access JWT 15 мин с `sid`, refresh ротируется, reuse отзывает сессию, logout закрывает текущую сессию, PUT устройства пишет push-токен. Gateway вызывает identity по gRPC и больше не отвечает 501 на тег `auth`. E2e логинится кодом из логов identity; schemathesis включает `auth`. ADR 0011. `make -C backend check-all` зелёный.
+Сделано: телефонный OTP за портом SMS, в локальном стеке код пишет только log-адаптер. Identity хранит hashed OTP и refresh в Postgres. Первый успешный вход создаёт пользователя. Access JWT 15 мин с `sid`, refresh ротируется, reuse отзывает сессию, logout закрывает текущую сессию, PUT устройства пишет push-токен. Gateway вызывает identity по gRPC и больше не отвечает 501 на тег `auth`. E2e логинится кодом из логов identity; schemathesis включает `auth`. ADR 0011.
 
-Не входит: M2 UI, R3 membership, notification, настоящий SMS-провайдер, событие `device.changed`. После logout access живёт до `exp` (c4: gateway не зовёт identity). Roadmap R2 отмечается после merge. PR не открыт до verifier PASS.
+После verifier FAIL закрыты гонки: один OTP выдаёт одну сессию, проигранный refresh — 401, параллельные неверные коды и первый InsertUser не дают 500. Concurrent integration и e2e покрывают эти случаи.
+
+Не входит: M2 UI, R3 membership, notification, настоящий SMS-провайдер, событие `device.changed`. После logout access живёт до `exp` (c4: gateway не зовёт identity). Roadmap R2 отмечается после merge. PR не открыт: этот проход чинит FAIL и не пушит.
