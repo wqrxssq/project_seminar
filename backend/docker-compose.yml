@@ -76,7 +76,8 @@ services:
         MC4CAQAwBQYDK2VwBCIEIBqeRehZy3Us9D43Fagm6Ofwr8KZFDFWoIlYY9jJjmS0
         -----END PRIVATE KEY-----
       DATABASE_URL: "postgres://identity:identity-draft@identity-db:5432/identity?sslmode=disable"
-      NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      OTP_PEPPER: "identity-otp-draft"
+      SMS_ADAPTER: "log"
 
     depends_on:
       identity-db:

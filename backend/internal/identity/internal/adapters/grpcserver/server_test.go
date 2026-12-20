@@ -55,7 +55,7 @@ func start(t *testing.T) (identityv1.IdentityServiceClient, *accesstoken.Parser)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	issue := app.NewIssueAccessToken(tokensigner.New(accesstoken.NewSigner(priv)))
-	srv := grpcserver.NewServer(issue, slog.New(slog.DiscardHandler))
+	srv := grpcserver.NewServer(issue, nil, nil, nil, nil, nil, slog.New(slog.DiscardHandler))
 	go func() {
 		done <- grpcx.Run(ctx, slog.New(slog.DiscardHandler), grpcx.Config{
 			Addr:     addr,

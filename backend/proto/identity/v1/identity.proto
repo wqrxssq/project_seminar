@@ -2,10 +2,16 @@ syntax = "proto3";
 
 package identity.v1;
 
-// IdentityService issues access tokens. Phone OTP login comes later.
+// IdentityService issues access tokens and serves phone OTP login.
 service IdentityService {
   // IssueAccessToken signs a 15-minute access JWT for user_id.
+  // Product login uses CreateSession; this RPC stays for isolated token tests.
   rpc IssueAccessToken(IssueAccessTokenRequest) returns (IssueAccessTokenResponse);
+  rpc RequestSignInCode(RequestSignInCodeRequest) returns (RequestSignInCodeResponse);
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  rpc RefreshSession(RefreshSessionRequest) returns (RefreshSessionResponse);
+  rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
+  rpc PutDevice(PutDeviceRequest) returns (PutDeviceResponse);
 }
 
 message IssueAccessTokenRequest {
@@ -16,3 +22,45 @@ message IssueAccessTokenResponse {
   string access_token = 1;
   int32 expires_in = 2;
 }
+
+message RequestSignInCodeRequest {
+  string phone = 1;
+}
+
+message RequestSignInCodeResponse {}
+
+message CreateSessionRequest {
+  string phone = 1;
+  string code = 2;
+}
+
+message RefreshSessionRequest {
+  string refresh_token = 1;
+}
+
+message CreateSessionResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int32 expires_in = 3;
+}
+
+message RefreshSessionResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int32 expires_in = 3;
+}
+
+message RevokeSessionRequest {
+  string user_id = 1;
+  string session_id = 2;
+}
+
+message RevokeSessionResponse {}
+
+message PutDeviceRequest {
+  string user_id = 1;
+  string platform = 2;
+  string push_token = 3;
+}
+
+message PutDeviceResponse {}
