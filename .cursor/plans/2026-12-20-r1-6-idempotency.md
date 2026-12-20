@@ -79,6 +79,7 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 - [x] 2026-12-20 15:40 — шаг 9: architecture, notes, README, правила.
 - [x] 2026-12-20 15:50 — `make -C backend check-all` зелёный, e2e 37 passed, стек остановлен. verifier — у оркестратора.
 - [x] 2026-12-20 16:20 — verifier PASS, PR #14 открыт в стеке с #13: https://github.com/wqrxssq/project_seminar/pull/14. Merge нет, roadmap не отмечен.
+- [x] 2026-12-20 16:15 — PR #14 влит в master (`b9e55b2`). Roadmap R1.6 отмечен в wrap-up R2.
 
 ## Surprises & Discoveries
 
@@ -97,6 +98,6 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 
 Сделано: gateway после JWT сохраняет отпечаток и ответ небезопасного запроса в JetStream KV `IDEMPOTENCY`. Повтор с тем же ключом и телом отдаёт сохранённый ответ; другое тело — 422; незавершённый повтор — 409. Postgres у gateway нет. Unit ловит, что handler на повторе не вызывается. E2e: `POST /v1/apartments` с тем же ключом снова 501, с другим телом — 422. JWT, сторис, 401 и outbox без регрессии.
 
-Не входит: R2 login, доменная идемпотентность записи факта, mobile. Roadmap R1.6 отмечается после merge. PR: https://github.com/wqrxssq/project_seminar/pull/14.
+Не входит: R2 login, доменная идемпотентность записи факта, mobile. PR #14 влит: https://github.com/wqrxssq/project_seminar/pull/14.
 
 Когда домен начнёт писать, ему всё равно нужна своя идемпотентность в транзакции факта: TTL края 24 часа, кэш может истечь.
