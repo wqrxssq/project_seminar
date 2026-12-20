@@ -2,7 +2,7 @@
 
 - Ветка: `feat/platform-content-grpc`
 - Шаг roadmap: R1.1
-- Статус: in progress
+- Статус: done (ждёт push и PR с разрешения пользователя)
 - Требования: FR-20 (сторис), `docs/c4.md` (клиент → gateway по HTTP, gateway → домен по gRPC)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -66,7 +66,7 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 - [x] 4. `api-gateway`: HTTP `/v1/stories*` → gRPC content. Compose: `CONTENT_GRPC_ADDR`, `depends_on: content`. Проверка: unit httpapi gateway с фейковым клиентом; `make up migrate ping`; `curl localhost:8080/v1/stories` возвращает 4 карточки.
 - [x] 5. Снять HTTP-сторис с `content`, e2e и schemathesis ходят в gateway, отдельный тест: `content:18092/v1/stories` больше не 200. Удалить неиспользуемый `content` httpapi. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 6. Документация: ADR 0008 (раскладка proto/gen), `architecture.md`, `notes.md`, README backend, правило архитектуры, `backend/README.md`. Проверка: пути и команды в доках совпадают с репозиторием.
-- [ ] 7. verifier + `make -C backend check-all`. Замечания исправить и повторить.
+- [x] 7. verifier + `make -C backend check-all`. Замечания исправить и повторить.
 
 ## Приёмка
 
@@ -87,12 +87,17 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 - [x] 2026-12-20 13:15 — шаг 4: gateway отдаёт `/v1/stories` через gRPC; curl на 8080 вернул 4 карточки.
 - [x] 2026-12-20 13:25 — шаг 5: HTTP-сторис сняты с content, e2e 20 passed.
 - [x] 2026-12-20 13:30 — шаг 6: ADR 0008, architecture.md, README, правила.
+- [x] 2026-12-20 13:40 — `make -C backend check-all` зелёный, e2e 20 passed. Первый verifier PASS.
+- [x] 2026-12-20 13:50 — закрыты пробелы verifier: GetStory leak, Internal/DeadlineExceeded, content GetStory HTTP 404, live 500 при остановленном content.
+- [x] 2026-12-20 14:00 — повторный `check-all` и verifier PASS, стек оставлен поднятым. Roadmap R1.1 не отмечен: отметка после merge.
 
 ## Surprises & Discoveries
 
 - Локальная ветка `docs/plans-mark-merged` опережает `master` на коммит с отметками roadmap; в работу R1.1 она не входит, стартуем от `master`.
 - `go list -m -versions google.golang.org/grpc` показывает ещё `v1.87.0-dev` — это не релиз, берём v1.86.0.
 - Researcher не смог выполнить `go list` (ask mode); версии перепроверены командами в этом плане.
+- grpc v1.86.0 тянет `golang.org/x/net@v0.63.0` с GO-2026-7051; чинится `v0.64.0`.
+- Первый verifier PASS оставил непроверенными GetStory leak, Internal/DeadlineExceeded и 500 при остановленном content. Это закрыто тестами и повторной проверкой.
 
 ## Decision Log
 
@@ -105,4 +110,10 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+R1.1 готов на ветке `feat/platform-content-grpc`. Сторис читаются с `http://127.0.0.1:8080/v1/stories`; gateway ходит в content по gRPC `content.v1`; HTTP content больше не отдаёт `/v1/stories`. Появились `platform/grpcx`, buf и ADR 0008.
+
+Зелёные: `make -C backend check-all` (e2e 20 passed), verifier PASS. При остановленном content gateway отвечает 500 `internal` без утечки адреса.
+
+Не входит в этот шаг: полный OpenAPI gateway (R1.2), JWT (R1.3). Roadmap R1.1 остаётся пустым до merge. Push и PR — только после явного «да».
+
+Что улучшить позже: e2e не останавливает compose-сервисы; `contentgrpc` DeadlineExceeded покрыт для ListStories, не для GetStory; единая ошибка 400 — R1.2.
