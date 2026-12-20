@@ -2,7 +2,7 @@
 
 - Ветка: `feat/identity-login-code`
 - Шаг roadmap: R2
-- Статус: in progress
+- Статус: done
 - Требования: `docs/c4.md` (identity: User, Session, Device; SMS; access JWT 15 мин), `backend/api/openapi.yaml` (тег `auth`), SRS §2.3 и §3.3 (канал регистрации вне SRS; черновик c4/openapi — телефон и одноразовый код)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -51,7 +51,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 11. Compose: gateway зависит от identity, `OTP_PEPPER`, `SMS_ADAPTER=log`. Проверка: стек поднимается.
 - [x] 12. E2e: логин по коду из логов identity, refresh, logout, device, сторис с продуктовым токеном; `test_auth.py`; schemathesis `auth`. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 13. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 14. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 14. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -81,6 +81,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 17:05 — шаг 10–11: gateway вызывает identity, compose, `x-implemented`.
 - [x] 2026-12-20 18:10 — шаг 12: e2e логин по логу, schemathesis `auth`, 49 passed.
 - [x] 2026-12-20 18:20 — шаг 13: architecture, notes, README, правило контракта.
+- [x] 2026-12-20 18:35 — шаг 14: `check-all` зелёный, e2e 49 passed, стек остановлен.
 
 ## Surprises & Discoveries
 
@@ -105,4 +106,6 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: телефонный OTP за портом SMS, в локальном стеке код пишет только log-адаптер. Identity хранит hashed OTP и refresh в Postgres. Первый успешный вход создаёт пользователя. Access JWT 15 мин с `sid`, refresh ротируется, reuse отзывает сессию, logout закрывает текущую сессию, PUT устройства пишет push-токен. Gateway вызывает identity по gRPC и больше не отвечает 501 на тег `auth`. E2e логинится кодом из логов identity; schemathesis включает `auth`. ADR 0011. `make -C backend check-all` зелёный.
+
+Не входит: M2 UI, R3 membership, notification, настоящий SMS-провайдер, событие `device.changed`. После logout access живёт до `exp` (c4: gateway не зовёт identity). Roadmap R2 отмечается после merge. PR не открыт до verifier PASS.
