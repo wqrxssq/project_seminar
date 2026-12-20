@@ -72,3 +72,37 @@ func TestGetStory(t *testing.T) {
 	_, err = uc.Handle(t.Context(), "taxes")
 	assert.ErrorIs(t, err, domain.ErrStoryNotFound)
 }
+
+type immediateTx struct{}
+
+func (immediateTx) WithinTx(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
+}
+
+type fakeAnnouncer struct {
+	ids []domain.StoryID
+	err error
+}
+
+func (f *fakeAnnouncer) AnnounceReady(_ context.Context, storyIDs []domain.StoryID) error {
+	f.ids = append([]domain.StoryID(nil), storyIDs...)
+	return f.err
+}
+
+func TestAnnounceDeck(t *testing.T) {
+	t.Parallel()
+	ann := &fakeAnnouncer{}
+	err := app.NewAnnounceDeck(&fakeRepo{stories: seed}, immediateTx{}, ann).Handle(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []domain.StoryID{
+		domain.Utilities, domain.ElectricityModes, domain.Insurance, domain.Registration,
+	}, ann.ids)
+}
+
+func TestAnnounceDeckRejectsPartialSeed(t *testing.T) {
+	t.Parallel()
+	ann := &fakeAnnouncer{}
+	err := app.NewAnnounceDeck(&fakeRepo{stories: seed[:3]}, immediateTx{}, ann).Handle(t.Context())
+	require.ErrorIs(t, err, domain.ErrInvalidDeck)
+	assert.Empty(t, ann.ids)
+}

@@ -75,7 +75,7 @@ API и worker content в R1.4 живут в одном процессе: отд�
 - [x] 2. `platform/postgres.TxManager`, tx в context, unit + integration commit/rollback. Проверка: `go test ./internal/platform/postgres`, `make -C backend check`.
 - [x] 3. `platform/natsx` + `testkit/natstest`, зависимость nats.go v1.56.0, vendor в go-arch-lint. Integration: publish/consume на JetStream. Проверка: `go test -tags=integration ./internal/platform/natsx ./internal/platform/testkit/natstest`, `make -C backend check`.
 - [x] 4. Outbox, inbox, River client, миграции content (River по файлу на версию + outbox/inbox). Integration: запись outbox в tx, publisher в JetStream, inbox на повтор — no-op, rollback не оставляет job. Проверка: `go test -tags=integration ./internal/platform/outbox ./internal/platform/inbox`, `make -C backend check`.
-- [ ] 5. Content: `AnnounceDeck`, consumer inbox, compose `NATS_URL` и healthcheck NATS, API+worker в `Run`. Unit use case. Integration: после announce в outbox есть опубликованное событие и inbox. Проверка: `go test ./internal/content/...`, `make -C backend check`.
+- [x] 5. Content: `AnnounceDeck`, consumer inbox, compose `NATS_URL` и healthcheck NATS, API+worker в `Run`. Unit use case. Integration: после announce в outbox есть опубликованное событие и inbox. Проверка: `go test ./internal/content/...`, `make -C backend check`.
 - [ ] 6. E2e: JWT и сторис без регрессии; после migrate в content-db outbox `content.deck.ready` опубликован и inbox записан. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 7. Документация: `architecture.md`, `notes.md`, `backend/README.md`, правило архитектуры (пакеты platform). Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 8. verifier + `make -C backend check-all`. Замечания исправить и повторить. Стек остановить: `docker compose -p kvartirnik down`.
@@ -95,6 +95,7 @@ API и worker content в R1.4 живут в одном процессе: отд�
 - [x] 2026-12-20 14:55 — шаг 2: `TxManager` в `platform/postgres`, unit и integration зелёные, `make check` зелёный.
 - [x] 2026-12-20 15:05 — шаг 3: `natsx` и `natstest`, publish/consume и дедуп по MsgID, `make check` зелёный.
 - [x] 2026-12-20 15:20 — шаг 4: outbox/inbox/River, миграции content, integration rollback/publish/inbox, `make check` зелёный.
+- [x] 2026-12-20 15:35 — шаг 5: content объявляет колоду, consumer пишет inbox, compose NATS_URL, `make check` зелёный.
 
 ## Surprises & Discoveries
 

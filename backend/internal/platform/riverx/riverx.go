@@ -10,6 +10,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/natsx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/outbox"
 )
 
@@ -32,6 +33,14 @@ func New(pool *pgxpool.Pool, workers *river.Workers, periodic []*river.PeriodicJ
 		return nil, fmt.Errorf("river client: %w", err)
 	}
 	return client, nil
+}
+
+// NewOutbox starts a client that publishes outbox rows and sweeps leftovers.
+func NewOutbox(pool *pgxpool.Pool, store *outbox.Store, bus *natsx.Conn) (*river.Client[pgx.Tx], error) {
+	workers := river.NewWorkers()
+	river.AddWorker(workers, outbox.NewPublishWorker(store, bus))
+	river.AddWorker(workers, outbox.NewSweepWorker(store, bus))
+	return New(pool, workers, []*river.PeriodicJob{PeriodicSweep()})
 }
 
 // PeriodicSweep re-publishes leftover outbox rows.

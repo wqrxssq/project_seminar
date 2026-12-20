@@ -37,14 +37,14 @@ deps:
     mayDependOn: [service-root, platform]
   service-root:
     mayDependOn: [domain, app, adapters, platform]
-    canUse: [env]
+    canUse: [env, pgx]
   domain:
     mayDependOn: [domain]
   app:
     mayDependOn: [domain, app]
   adapters:
     mayDependOn: [domain, app, adapters, platform, gen]
-    canUse: [pgx, oapi, grpc, protobuf]
+    canUse: [pgx, oapi, grpc, protobuf, uuid]
   platform:
     mayDependOn: [platform]
     canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river]
