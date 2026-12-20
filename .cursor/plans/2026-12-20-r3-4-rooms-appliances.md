@@ -23,15 +23,15 @@ c4: passport владеет квартирой, комнатами и техни
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan. Проверка: файл на месте.
-- [ ] 2. Proto `CreateRoom` / `UpdateRoom` / `CreateAppliance` / `UpdateAppliance`; OpenAPI `x-implemented`, убрать «Not implemented», добавить `400`/`404` и `minLength` имени. `make generate`. Проверка: `make -C backend check` (RPC пока Unimplemented, HTTP ещё 501).
-- [ ] 3. Domain: `Room`, `Appliance`, непустое имя, привязка к комнате той же квартиры. Unit. Проверка: `go test ./internal/passport/internal/domain/...`.
-- [ ] 4. Use case create/update room и appliance; Get/List подгружают состав. Fake store. Unit: обе стороны пишут, чужой 403, неизвестная квартира/комната/техника 404, пустое имя, техника без комнаты, get отдаёт сохранённое. Проверка: `go test ./internal/passport/...`.
-- [ ] 5. Postgres: SQL, репозиторий, integration (FK комнаты той же квартиры, `room_id` null, CHECK имени). Проверка: `make -C backend test-integration`.
-- [ ] 6. gRPC passport, composition root. Проверка: `make -C backend check`.
-- [ ] 7. Gateway: клиент passport, HTTP create/update room/appliance, маппинг ошибок, `getApartment` отдаёт состав. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 8. E2e TC-12: арендодатель добавляет «Кухня» и технику, наниматель видит то же; stranger 403; нет токена 401; неизвестная квартира 404; close tenant side — арендодатель видит комнаты, ушедший 403; meters остаются 501. `IMPLEMENTED` + четыре `operationId`. Идемпотентность 501 переезжает на meters. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
+- [x] 1. ExecPlan. Проверка: файл на месте.
+- [x] 2. Proto `CreateRoom` / `UpdateRoom` / `CreateAppliance` / `UpdateAppliance`; OpenAPI `x-implemented`, убрать «Not implemented», добавить `400`/`404` и `minLength` имени. `make generate`. Проверка: `make -C backend check` (RPC пока Unimplemented, HTTP ещё 501).
+- [x] 3. Domain: `Room`, `Appliance`, непустое имя, привязка к комнате той же квартиры. Unit. Проверка: `go test ./internal/passport/internal/domain/...`.
+- [x] 4. Use case create/update room и appliance; Get/List подгружают состав. Fake store. Unit: обе стороны пишут, чужой 403, неизвестная квартира/комната/техника 404, пустое имя, техника без комнаты, get отдаёт сохранённое. Проверка: `go test ./internal/passport/...`.
+- [x] 5. Postgres: SQL, репозиторий, integration (FK комнаты той же квартиры, `room_id` null, CHECK имени). Проверка: `make -C backend test-integration`.
+- [x] 6. gRPC passport, composition root. Проверка: `make -C backend check`.
+- [x] 7. Gateway: клиент passport, HTTP create/update room/appliance, маппинг ошибок, `getApartment` отдаёт состав. Unit. Проверка: `go test ./internal/gateway/...`.
+- [x] 8. E2e TC-12: арендодатель добавляет «Кухня» и технику, наниматель видит то же; stranger 403; нет токена 401; неизвестная квартира 404; close tenant side — арендодатель видит комнаты, ушедший 403; meters остаются 501. `IMPLEMENTED` + четыре `operationId`. Идемпотентность 501 переезжает на meters. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
@@ -45,7 +45,10 @@ c4: passport владеет квартирой, комнатами и техни
 
 ## Progress
 
-- [ ] 2026-12-20 18:37 — ресёрч: passport R3.1–R3.3, OpenAPI rooms/appliances, c4 FR-8, `appliance.replaced` отложен до R7.
+- [x] 2026-12-20 18:37 — ресёрч: passport R3.1–R3.3, OpenAPI rooms/appliances, c4 FR-8, `appliance.replaced` отложен до R7.
+- [x] 2026-12-20 — шаги 2–7: контракт, domain, use case, postgres, gRPC, gateway.
+- [x] 2026-12-20 — шаг 8: e2e 85 passed, четыре `operationId` в IMPLEMENTED.
+- [x] 2026-12-20 — шаг 9: architecture, notes, README, правило контракта.
 
 ## Surprises & Discoveries
 
