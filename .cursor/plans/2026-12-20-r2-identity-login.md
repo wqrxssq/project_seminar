@@ -2,7 +2,7 @@
 
 - Ветка: `feat/identity-login-code`
 - Шаг roadmap: R2
-- Статус: in progress
+- Статус: done
 - Требования: `docs/c4.md` (identity: User, Session, Device; SMS; access JWT 15 мин), `backend/api/openapi.yaml` (тег `auth`), SRS §2.3 и §3.3 (канал регистрации вне SRS; черновик c4/openapi — телефон и одноразовый код)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -87,6 +87,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 18:20 — шаг 13: architecture, notes, README, правило контракта.
 - [x] 2026-12-20 18:35 — шаг 14: `check-all` зелёный, e2e 49 passed, стек остановлен.
 - [x] 2026-12-20 15:58 — verifier FAIL: concurrent login выдавал несколько сессий, concurrent refresh давал 500. Шаг 15: lock/consume/rotate, тесты гонок.
+- [x] 2026-12-20 16:00 — шаг 15: `check`, `test-integration`, `check-all` зелёные, e2e 52 passed, стек остановлен.
 
 ## Surprises & Discoveries
 
