@@ -102,6 +102,11 @@ const testApartmentID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 type stubPassport struct{}
 
 func (stubPassport) CreateApartment(_ context.Context, userID, role string) (passportgrpc.Apartment, error) {
+	switch role {
+	case "landlord", "tenant", "resident":
+	default:
+		return passportgrpc.Apartment{}, passportgrpc.ErrInvalidArgument
+	}
 	return passportgrpc.Apartment{
 		ID:     testApartmentID,
 		Role:   role,
@@ -367,6 +372,14 @@ func TestGetApartmentWithoutMembershipIsForbidden(t *testing.T) {
 	rec, body := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc", nil, true)
 	require.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Equal(t, "not_a_member", body["error"].(map[string]any)["code"])
+}
+
+func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	rec, body := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"AAA"}`), true, "create-bad-role")
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Equal(t, "bad_request", body["error"].(map[string]any)["code"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {

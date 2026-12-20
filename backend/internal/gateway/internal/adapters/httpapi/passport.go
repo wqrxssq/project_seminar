@@ -44,7 +44,7 @@ func (s *Server) CreateApartment(ctx context.Context, req CreateApartmentRequest
 		return CreateApartment403JSONResponse{ForbiddenJSONResponse: forbidden("apartment_limit", "apartment limit reached")}, nil
 	}
 	if errors.Is(err, passportgrpc.ErrInvalidArgument) {
-		return nil, err
+		return CreateApartment400JSONResponse{BadRequestJSONResponse: badRequest("invalid role")}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -67,6 +67,9 @@ func (s *Server) GetApartment(ctx context.Context, req GetApartmentRequestObject
 	}
 	if errors.Is(err, passportgrpc.ErrApartmentNotFound) {
 		return GetApartment404JSONResponse{NotFoundJSONResponse: notFound("not_found", "apartment not found")}, nil
+	}
+	if errors.Is(err, passportgrpc.ErrInvalidArgument) {
+		return GetApartment400JSONResponse{BadRequestJSONResponse: badRequest("invalid apartment id")}, nil
 	}
 	if err != nil {
 		return nil, err
