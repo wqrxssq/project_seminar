@@ -78,7 +78,7 @@ API и worker content в R1.4 живут в одном процессе: отд�
 - [x] 5. Content: `AnnounceDeck`, consumer inbox, compose `NATS_URL` и healthcheck NATS, API+worker в `Run`. Unit use case. Integration: после announce в outbox есть опубликованное событие и inbox. Проверка: `go test ./internal/content/...`, `make -C backend check`.
 - [x] 6. E2e: JWT и сторис без регрессии; после migrate в content-db outbox `content.deck.ready` опубликован и inbox записан. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 7. Документация: `architecture.md`, `notes.md`, `backend/README.md`, правило архитектуры (пакеты platform). Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 8. verifier + `make -C backend check-all`. Замечания исправить и повторить. Стек остановить: `docker compose -p kvartirnik down`.
+- [ ] 8. verifier + `make -C backend check-all`. `check-all` зелёный, стек остановлен. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -98,6 +98,7 @@ API и worker content в R1.4 живут в одном процессе: отд�
 - [x] 2026-12-20 15:35 — шаг 5: content объявляет колоду, consumer пишет inbox, compose NATS_URL, `make check` зелёный.
 - [x] 2026-12-20 15:50 — шаг 6: e2e 35 passed, outbox опубликован, inbox записан, JWT 401 без токена.
 - [x] 2026-12-20 15:55 — шаг 7: architecture, notes, README, правила platform/testkit.
+- [x] 2026-12-20 16:05 — `make -C backend check-all` зелёный, e2e 35 passed, стек остановлен. verifier — у оркестратора.
 
 ## Surprises & Discoveries
 
@@ -115,4 +116,8 @@ API и worker content в R1.4 живут в одном процессе: отд�
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: `TxManager` в `platform/postgres`; outbox/inbox; River v0.51.3 + riverpgxv5; `platform/natsx` на nats.go v1.56.0 `jetstream`; `testkit/natstest`. Content один раз пишет `content.deck.ready` после проверки колоды FR-20, publisher кладёт событие в `EVENTS`, inbox глотает повтор. JWT и сторис без регрессии. `make -C backend check-all` зелёный, e2e 35 passed.
+
+Не входит: OTel (R1.5), хранение `Idempotency-Key` (R1.6), продуктовые события metering/passport, отдельный worker-процесс, NATS auth. Roadmap R1.4 отмечается после merge.
+
+Для R1.5: трейсы вешать на HTTP/gRPC/pgx и позже на River/`natsx`; pipeline уже несёт `context`. Для R1.6: `TxManager` готов принять запись ключа в той же транзакции, что и команда; отдельного хранилища ключей ещё нет.
