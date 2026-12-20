@@ -78,6 +78,15 @@ func Connect(ctx context.Context, url, name string) (*Conn, error) {
 	}
 }
 
+// OpenKeyValue creates or updates a JetStream KV bucket.
+func (c *Conn) OpenKeyValue(ctx context.Context, cfg jetstream.KeyValueConfig) (jetstream.KeyValue, error) {
+	kv, err := c.js.CreateOrUpdateKeyValue(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("open kv %s: %w", cfg.Bucket, err)
+	}
+	return kv, nil
+}
+
 // Close drains the connection.
 func (c *Conn) Close() {
 	if c == nil || c.nc == nil {
