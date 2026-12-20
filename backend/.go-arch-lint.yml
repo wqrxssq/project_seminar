@@ -32,6 +32,7 @@ vendors:
   nats:     { in: [github.com/nats-io/nats.go, github.com/nats-io/nats.go/**] }
   river:    { in: [github.com/riverqueue/river, github.com/riverqueue/river/**] }
   otel:     { in: [go.opentelemetry.io/otel, go.opentelemetry.io/otel/**, go.opentelemetry.io/contrib, go.opentelemetry.io/contrib/**] }
+  otelpgx:  { in: [github.com/exaring/otelpgx, github.com/exaring/otelpgx/**] }
 
 deps:
   cmd:
@@ -48,7 +49,7 @@ deps:
     canUse: [pgx, oapi, grpc, protobuf, uuid]
   platform:
     mayDependOn: [platform]
-    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river, otel]
+    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river, otel, otelpgx]
   gen:
     mayDependOn: [gen]
     canUse: [grpc, protobuf]
