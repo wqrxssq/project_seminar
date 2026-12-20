@@ -99,7 +99,7 @@ API и worker content в R1.4 живут в одном процессе: отд�
 - [x] 2026-12-20 15:50 — шаг 6: e2e 35 passed, outbox опубликован, inbox записан, JWT 401 без токена.
 - [x] 2026-12-20 15:55 — шаг 7: architecture, notes, README, правила platform/testkit.
 - [x] 2026-12-20 16:05 — `make -C backend check-all` зелёный, e2e 35 passed, стек остановлен. verifier — у оркестратора.
-- [x] 2026-12-20 15:30 — verifier PASS, PR #11 открыт в стеке с #10: https://github.com/wqrxssq/project_seminar/pull/11. Merge нет, roadmap не отмечен.
+- [x] 2026-12-20 16:20 — verifier PASS, PR #11 открыт в стеке с #10: https://github.com/wqrxssq/project_seminar/pull/11. Merge нет, roadmap не отмечен.
 
 ## Surprises & Discoveries
 

@@ -78,7 +78,7 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 - [x] 2026-12-20 15:35 — шаг 8: e2e 37 passed, стек остановлен.
 - [x] 2026-12-20 15:40 — шаг 9: architecture, notes, README, правила.
 - [x] 2026-12-20 15:50 — `make -C backend check-all` зелёный, e2e 37 passed, стек остановлен. verifier — у оркестратора.
-- [x] 2026-12-20 16:00 — verifier PASS, PR #14 открыт в стеке с #13: https://github.com/wqrxssq/project_seminar/pull/14. Merge нет, roadmap не отмечен.
+- [x] 2026-12-20 16:20 — verifier PASS, PR #14 открыт в стеке с #13: https://github.com/wqrxssq/project_seminar/pull/14. Merge нет, roadmap не отмечен.
 
 ## Surprises & Discoveries
 
