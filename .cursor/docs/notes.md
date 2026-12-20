@@ -2,6 +2,10 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **oapi-codegen не проверяет `securitySchemes`**. Gateway сам режет bearer в `httpapi.RequireAccessToken`. Публичные только три POST `/v1/auth/*` без `security: []` на logout/device.
+- 2026-12-20 — **PEM в compose `environment: |`**. Identity читает `JWT_PRIVATE_KEY`, gateway — `JWT_PUBLIC_KEY`. Ключи draft, как пароли Postgres. Не логировать токен и ключ.
+- 2026-12-20 — **e2e до R2 подписывает stub JWT** тем же private key (`PyJWT[crypto]`, `EdDSA`). Продуктовый login ещё `501`. Schemathesis больше не снимает `security`: в `call_and_validate` передаётся `Authorization`.
+- 2026-12-20 — **Проверка JWT раньше bind**. `GET /v1/apartments/not-a-uuid` без токена даёт 401, не 400. Тесты 400/405/501 на защищённых путях шлют bearer.
 - 2026-12-20 — **oapi-codegen не проверяет enum path-параметра `StoryId`**. `GET /v1/stories/taxes` доходит до хендлера и даёт 404 `story_not_found`, не 400. UUID в path проверяется на bind и даёт JSON 400.
 - 2026-12-20 — **`mux.Handle("/", routes)` перехватывает `POST /ping`**, если `/ping` зарегистрирован как `GET /ping`. Регистрируй `/ping` без метода и сам отвечай 405 на остальные.
 - 2026-12-20 — **ServeMux 404/405 пишет `text/plain`**. На gateway это перехватывает `httpapi.JSONErrors`; `Config.Wrap` нужен, чтобы покрыть ещё и `POST /ping`.
@@ -27,7 +31,7 @@
 - 2026-12-17 — **MinIO больше не публикует образы** (archived 2026, `quay.io` отвечает 401). В compose вместо него RustFS (`rustfs/rustfs:1.0.7`), сервис называется `s3` (ADR 0006).
 - 2026-12-17 — **go-arch-lint `deepScan`** принимает внедрение адаптера в use case за зависимость `app → adapters`. Он выключен, проверяются только импорты.
 - 2026-12-17 — **go-arch-lint** требует у каждого компонента хотя бы один `mayDependOn`, поэтому у `domain` стоит `[domain]`.
-- 2026-12-17 — **schemathesis** генерирует негативный случай «нет `Authorization`», потому что в спецификации стоит `bearerAuth`. Домены за gateway JWT не проверяют, поэтому `test_contract.py` убирает `security` из загруженной схемы. JWT будем проверять в e2e gateway.
+- 2026-12-17 — **schemathesis** генерирует негативный случай «нет `Authorization`», потому что в спецификации стоит `bearerAuth`. С R1.3 gateway отвечает на него `401`, обход `security` в `test_contract.py` снят.
 - 2026-12-17 — **golangci-lint `noctx`** требует `httptest.NewRequestWithContext` и `net.ListenConfig` даже в тестах. Это сделано намеренно, отключать не нужно.
 - 2026-12-17 — **sqlc** понимает формат golang-migrate и сам пропускает `*.down.sql`. В CI sqlc запускается через `go run …@v1.31.1` (около 50 с, нужен cgo), локально — бинарник из brew.
 - 2026-12-17 — **actionlint 1.7.12** не знает раннер `ubuntu-26.04`, поэтому в workflows стоит `ubuntu-latest`.

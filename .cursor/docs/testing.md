@@ -8,8 +8,8 @@ ADR 0002. Правила для кода тестов — `.cursor/rules/22-back
 |---|---|---|---|
 | Unit (Go) | Инварианты домена, логика use case, маппинг HTTP | секунды | нет |
 | Integration (Go, `-tags=integration`) | SQL, миграции, CHECK-и, драйвер | несколько секунд на пакет | testcontainers |
-| E2E (pytest) | Собранные образы, compose-сеть, healthcheck, реальные ответы | ~1 мин со сборкой | compose |
-| Contract (schemathesis) | Соответствие ответов `openapi.yaml`, 5xx на странных входах | секунды | compose |
+| E2E (pytest) | Собранные образы, compose-сеть, healthcheck, реальные ответы. Защищённые маршруты — с stub bearer | ~1 мин со сборкой | compose |
+| Contract (schemathesis) | Соответствие ответов `openapi.yaml`, 5xx на странных входах, `401` без токена | секунды | compose |
 | Mobile (jest-expo, RNTL) | Экраны по роли и подписи, навигация (`renderRouter`), i18n | секунды | нет |
 
 ## Команды (`cd backend`)

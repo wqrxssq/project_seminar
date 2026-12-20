@@ -9,7 +9,9 @@
 - `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck. Каждый ответ несёт `X-Request-ID` (`platform/reqid`).
 - `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Клиент — `grpcx.Dial`, он прокидывает request id в metadata `x-request-id`.
 - Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Ошибки — JSON схемы `Error`.
+- `platform/accesstoken` выпускает и проверяет access JWT (`EdDSA`, TTL 15 минут, claims `iss`/`sub`/`iat`/`exp`). Identity подписывает private key, gateway проверяет public key и на запрос в identity не ходит.
+- `identity` больше не заглушка: HTTP `/ping` + gRPC `identity.v1.IssueAccessToken`. Postgres и телефонный login — R2.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -26,7 +28,9 @@ internal/gen/content/v1/                        buf generate, коммититс
 migrations/content/000002_stories.up.sql        таблица + CHECK-и инварианта + сид
 ```
 
-Поток чтения сторис: телефон → gateway `httpapi` → `contentgrpc` → content `grpcserver` → `app.ListStories` → `StoryRepository` → `postgres.Repository` → `domain.NewDeck` → ответ.
+Поток чтения сторис: телефон (Bearer JWT) → gateway `auth` → `httpapi` → `contentgrpc` → content `grpcserver` → `app.ListStories` → `StoryRepository` → `postgres.Repository` → `domain.NewDeck` → ответ.
+
+Пока `POST /v1/auth/sessions` отвечает `501`, e2e подписывает stub access JWT тем же draft private key, что стоит у identity в compose. Это оснастка тестов, не новый HTTP-путь.
 
 Gateway:
 
@@ -34,8 +38,20 @@ Gateway:
 internal/gateway/gateway.go
 internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [operational]
   handler.go / content.go / unimplemented.go      маршруты по тегам; неживой тег → 501
+  auth.go                                         bearer JWT; публичные auth POST без токена
   errors.go                                       JSON 404/405 вместо text/plain ServeMux
 internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, deadline 2s
+```
+
+Identity:
+
+```
+internal/identity/identity.go                   Config: JWT_PRIVATE_KEY, ping + gRPC
+internal/identity/internal/domain/user.go       UserID (UUID)
+internal/identity/internal/app/issue_access_token.go
+internal/identity/internal/adapters/tokensigner/
+internal/identity/internal/adapters/grpcserver/
+proto/identity/v1/identity.proto                IssueAccessToken
 ```
 
 Когда домен оживает: в `unimplemented.go` метод тега переезжает в свой файл и вызывает `<domain>grpc`, в e2e `IMPLEMENTED` добавляется тег. `GET /ping` по-прежнему не генерируется.
@@ -49,7 +65,7 @@ internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, d
    - gRPC домена: правь `proto/<svc>/v1/`, `make generate`, реализуй RPC в `grpcserver`;
    - HTTP gateway: правь `api/openapi.yaml`, запусти `make generate`, реализуй метод `StrictServerInterface` и тест через `httptest`.
 4. Подключи use case в корне сервиса (`<svc>.go`) и маршрут на gateway.
-5. Допиши e2e: `backend/tests/e2e/test_<tag>.py`, а в `IMPLEMENTED` в `test_contract.py` добавь новый тег (цель — `api-gateway`).
+5. Допиши e2e: `backend/tests/e2e/test_<tag>.py`, а в `IMPLEMENTED` в `test_contract.py` добавь новый тег (цель — `api-gateway`). Защищённые вызовы идут с фикстурой `authed`.
 6. Прогони `make check`, `make test-integration`, `make up migrate e2e`.
 
 ## Рецепт: оживить сервис-заглушку
@@ -90,7 +106,6 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 
 Порядок постройки — в `.cursor/plans/roadmap.md`:
 
-- JWT;
 - outbox/inbox и River;
 - NATS;
 - S3-presign;
