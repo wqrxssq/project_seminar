@@ -1,6 +1,6 @@
 # 0003. Trunk-based, squash merge, Conventional Commits на английском
 
-- Статус: accepted
+- Статус: superseded by 0009
 - Дата: 2026-12-17
 
 ## Контекст и проблема
