@@ -2,7 +2,7 @@
 
 - Ветка: `feat/gateway-idempotency-key`
 - Шаг roadmap: R1.6
-- Статус: in progress
+- Статус: done
 - Требования: roadmap R1.6; `docs/c4.md` (повтор безопасен за счёт `Idempotency-Key`, у gateway своей Postgres нет, API ≥ 2); `backend/api/openapi.yaml` (тот же ключ и то же тело можно повторить)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -54,7 +54,7 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 - [x] 7. OpenAPI: убрать «do not read the header yet», описать replay/TTL/422/409, `make generate`. Проверка: `make -C backend check`.
 - [x] 8. E2e: тот же ключ и тело → тот же 501; тот же ключ и другое тело → 422. JWT/сторис/401 без регрессии. Проверка: `make -C backend up migrate ping e2e`, затем `make down`.
 - [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, правило platform. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 10. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 10. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -77,6 +77,7 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 - [x] 2026-12-20 15:30 — шаг 7: openapi и generate, redocly без ошибок.
 - [x] 2026-12-20 15:35 — шаг 8: e2e 37 passed, стек остановлен.
 - [x] 2026-12-20 15:40 — шаг 9: architecture, notes, README, правила.
+- [x] 2026-12-20 15:50 — `make -C backend check-all` зелёный, e2e 37 passed, стек остановлен. verifier — у оркестратора.
 
 ## Surprises & Discoveries
 
