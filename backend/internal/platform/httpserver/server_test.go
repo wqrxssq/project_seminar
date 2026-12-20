@@ -69,6 +69,36 @@ func TestNoOtherRoutesWithoutHandler(t *testing.T) {
 	}
 }
 
+func TestWrapSeesPingMethodNotAllowed(t *testing.T) {
+	t.Parallel()
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- httpserver.Run(ctx, slog.New(slog.DiscardHandler), httpserver.Config{
+			Service: "api-gateway",
+			Addr:    addr,
+			Wrap: func(next http.Handler) http.Handler {
+				return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("X-Wrapped", "1")
+					next.ServeHTTP(w, r)
+				})
+			},
+		})
+	}()
+	require.Eventually(t, func() bool { return httpserver.Probe(t.Context(), addr) == nil }, 5*time.Second, 20*time.Millisecond)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/ping", http.NoBody)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	assert.Equal(t, "1", resp.Header.Get("X-Wrapped"))
+
+	cancel()
+	require.NoError(t, <-done)
+}
+
 func TestRoutesAreMounted(t *testing.T) {
 	t.Parallel()
 	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

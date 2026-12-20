@@ -97,6 +97,51 @@ func TestUnimplementedOperationIs501(t *testing.T) {
 	}, body)
 }
 
+func TestUnknownPathIsJSONNotFound(t *testing.T) {
+	t.Parallel()
+	rec, body := do(t, newHandler(stubStories{}), "/v1/stories/")
+
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	assert.Equal(t, map[string]any{
+		"error": map[string]any{"code": "not_found", "message": "not found"},
+	}, body)
+}
+
+func TestMethodNotAllowedIsJSON(t *testing.T) {
+	t.Parallel()
+	rec := httptest.NewRecorder()
+	newHandler(stubStories{}).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/stories", http.NoBody))
+
+	require.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	assert.Contains(t, rec.Header().Get("Allow"), http.MethodGet)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
+	assert.Equal(t, map[string]any{
+		"error": map[string]any{"code": "method_not_allowed", "message": "method not allowed"},
+	}, body)
+}
+
+func TestInvalidApartmentIDIsBadRequest(t *testing.T) {
+	t.Parallel()
+	rec, body := do(t, newHandler(stubStories{}), "/v1/apartments/not-a-uuid")
+
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Equal(t, "bad_request", body["error"].(map[string]any)["code"])
+}
+
+func TestMissingIdempotencyKeyIsBadRequest(t *testing.T) {
+	t.Parallel()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/apartments", http.NoBody)
+	newHandler(stubStories{}).ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
+	assert.Equal(t, "bad_request", body["error"].(map[string]any)["code"])
+}
+
 func TestInternalErrorDoesNotLeak(t *testing.T) {
 	t.Parallel()
 	h := newHandler(stubStories{err: errors.New("dial tcp 10.0.0.5:9090")})

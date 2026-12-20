@@ -39,5 +39,6 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		Service: Name,
 		Addr:    cfg.ListenAddr,
 		Routes:  httpapi.NewHandler(api, logger),
+		Wrap:    httpapi.JSONErrors,
 	})
 }

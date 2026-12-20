@@ -49,11 +49,12 @@ func NewHandler(s *Server, logger *slog.Logger) http.Handler {
 			writeError(w, http.StatusInternalServerError, "internal", "internal error")
 		},
 	}
-	return HandlerWithOptions(NewStrictHandlerWithOptions(s, nil, strict), StdHTTPServerOptions{
+	api := HandlerWithOptions(NewStrictHandlerWithOptions(s, nil, strict), StdHTTPServerOptions{
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
 		},
 	})
+	return JSONErrors(api)
 }
 
 func notFound(code, msg string) NotFoundJSONResponse {
