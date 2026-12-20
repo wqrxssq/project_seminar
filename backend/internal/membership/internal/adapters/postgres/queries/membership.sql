@@ -86,6 +86,24 @@ FROM invites
 WHERE code = $1
 FOR UPDATE;
 
+-- name: GetSideGeneration :one
+SELECT generation
+FROM sides
+WHERE apartment_id = $1 AND side = $2;
+
+-- name: BumpSideGeneration :execrows
+UPDATE sides
+SET generation = generation + 1
+WHERE apartment_id = $1 AND side = $2;
+
+-- name: DeleteSideMemberships :exec
+DELETE FROM memberships
+WHERE apartment_id = $1 AND side = $2;
+
+-- name: DeleteInvitesBySide :exec
+DELETE FROM invites
+WHERE apartment_id = $1 AND invited_side = $2;
+
 -- name: ExpireInvite :execrows
 -- Keep expires_at > created_at while moving the window into the past.
 UPDATE invites

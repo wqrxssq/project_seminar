@@ -42,17 +42,19 @@ func (p fakePremium) HasPremium(_ context.Context, userID domain.UserID) (bool, 
 }
 
 type fakeStore struct {
-	mu      sync.Mutex
-	rows    map[string]domain.Membership
-	sides   map[string]domain.Side
-	invites map[string]domain.Invite
+	mu          sync.Mutex
+	rows        map[string]domain.Membership
+	sides       map[string]domain.Side
+	generations map[string]int
+	invites     map[string]domain.Invite
 }
 
 func newFakeStore() *fakeStore {
 	return &fakeStore{
-		rows:    make(map[string]domain.Membership),
-		sides:   make(map[string]domain.Side),
-		invites: make(map[string]domain.Invite),
+		rows:        make(map[string]domain.Membership),
+		sides:       make(map[string]domain.Side),
+		generations: make(map[string]int),
+		invites:     make(map[string]domain.Invite),
 	}
 }
 
@@ -105,7 +107,11 @@ func (s *fakeStore) CountBySide(_ context.Context, apartmentID domain.ApartmentI
 func (s *fakeStore) InsertSide(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.sides[sideKey(apartmentID, side)] = side
+	key := sideKey(apartmentID, side)
+	s.sides[key] = side
+	if _, ok := s.generations[key]; !ok {
+		s.generations[key] = domain.DefaultTenantGeneration
+	}
 	return nil
 }
 
@@ -207,6 +213,51 @@ func (s *fakeStore) ListByApartment(_ context.Context, apartmentID domain.Apartm
 		}
 	}
 	return out, nil
+}
+
+func (s *fakeStore) GetTenantGeneration(_ context.Context, apartmentID domain.ApartmentID) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	got, ok := s.generations[sideKey(apartmentID, domain.SideTenant)]
+	if !ok {
+		return domain.DefaultTenantGeneration, nil
+	}
+	return got, nil
+}
+
+func (s *fakeStore) BumpTenantGeneration(_ context.Context, apartmentID domain.ApartmentID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := sideKey(apartmentID, domain.SideTenant)
+	got, ok := s.generations[key]
+	if !ok {
+		return app.ErrNotFound
+	}
+	s.generations[key] = got + 1
+	return nil
+}
+
+func (s *fakeStore) DeleteSideMemberships(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key, row := range s.rows {
+		if row.ApartmentID == apartmentID && row.Side == side {
+			delete(s.rows, key)
+		}
+	}
+	return nil
+}
+
+func (s *fakeStore) DeleteInvitesBySide(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for code := range s.invites {
+		invite := s.invites[code]
+		if invite.ApartmentID == apartmentID && invite.InvitedSide == side {
+			delete(s.invites, code)
+		}
+	}
+	return nil
 }
 
 func (s *fakeStore) InsertInvite(_ context.Context, invite domain.Invite) error {

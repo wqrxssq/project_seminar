@@ -227,6 +227,25 @@ func (s *memStore) ListByApartment(_ context.Context, apartmentID domain.Apartme
 	return out, nil
 }
 
+func (s *memStore) GetTenantGeneration(context.Context, domain.ApartmentID) (int, error) {
+	return domain.DefaultTenantGeneration, nil
+}
+
+func (s *memStore) BumpTenantGeneration(context.Context, domain.ApartmentID) error { return nil }
+
+func (s *memStore) DeleteSideMemberships(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	for key, row := range s.rows {
+		if row.ApartmentID == apartmentID && row.Side == side {
+			delete(s.rows, key)
+		}
+	}
+	return nil
+}
+
+func (s *memStore) DeleteInvitesBySide(context.Context, domain.ApartmentID, domain.Side) error {
+	return nil
+}
+
 func (s *memStore) LockApartment(context.Context, domain.ApartmentID) error { return nil }
 
 func (s *memStore) CountBySide(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) (int, error) {
