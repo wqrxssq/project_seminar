@@ -2,7 +2,8 @@
 # api-gateway has no database. Every other service has its own Postgres.
 # NATS JetStream is three nodes. RustFS stands in for private S3.
 # Every image comes from ./Dockerfile with the SERVICE build arg.
-# Most processes serve GET /ping only. Stories and phone login are served by api-gateway.
+# Most processes serve GET /ping only. Stories, phone login, and apartment
+# create/list/get are served by api-gateway.
 # See README.md and ../docs/c4.md.
 name: kvartirnik
 
@@ -46,6 +47,7 @@ services:
       LISTEN_ADDR: ":8080"
       CONTENT_GRPC_ADDR: "content:9090"
       IDENTITY_GRPC_ADDR: "identity:9090"
+      PASSPORT_GRPC_ADDR: "passport:9090"
       JWT_PUBLIC_KEY: |
         -----BEGIN PUBLIC KEY-----
         MCowBQYDK2VwAyEAjESqgw0ql3rwyq/un4xpKNDNA5CNn+G0l2EDEbmDhyg=
@@ -56,6 +58,8 @@ services:
       content:
         condition: service_healthy
       identity:
+        condition: service_healthy
+      passport:
         condition: service_healthy
       nats-1:
         condition: service_healthy
@@ -110,6 +114,7 @@ services:
       - "18083:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://membership:membership-draft@membership-db:5432/membership?sslmode=disable"
 
     depends_on:
@@ -125,12 +130,16 @@ services:
       - "18084:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://passport:passport-draft@passport-db:5432/passport?sslmode=disable"
-      NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      MEMBERSHIP_GRPC_ADDR: "membership:9090"
 
     depends_on:
       passport-db:
         condition: service_healthy
+      membership:
+        condition: service_healthy
+
 
   metering:
     <<: *app
