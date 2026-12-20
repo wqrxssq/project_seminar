@@ -48,4 +48,4 @@ Go 1.27, один модуль `backend/go.mod`. Формат и линт: `gola
 
 ## Сгенерированный код не трогать
 
-`*.gen.go` (oapi-codegen) и `sqlcgen/` (sqlc) не правь руками. Меняй `api/openapi.yaml` или `queries/*.sql`, запускай `make -C backend generate` и коммить вместе с источником.
+`*.gen.go` (oapi-codegen), `*.pb.go` (protobuf) и `sqlcgen/` (sqlc) не правь руками. Меняй `api/openapi.yaml`, `proto/` или `queries/*.sql`, запускай `make -C backend generate` и коммить вместе с источником.

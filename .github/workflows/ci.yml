@@ -30,6 +30,10 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          setup_only: true
+          version: "1.76.0"
       - uses: golangci/golangci-lint-action@v9
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
@@ -38,6 +42,8 @@ jobs:
         run: golangci-lint fmt --diff
       - name: architecture
         run: make arch
+      - name: protobuf lint
+        run: buf lint && buf format --diff --exit-code
       - name: generated code is fresh
         run: make generate-check SQLC="go run github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}"
 

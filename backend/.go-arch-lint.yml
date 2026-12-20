@@ -17,6 +17,7 @@ components:
   app:          { in: internal/*/internal/app/** }
   adapters:     { in: internal/*/internal/adapters/** }
   platform:     { in: internal/platform/** }
+  gen:          { in: internal/gen/** }
 
 vendors:
   env:      { in: github.com/caarlos0/env/** }
@@ -24,6 +25,8 @@ vendors:
   oapi:     { in: github.com/oapi-codegen/** }
   migrate:  { in: github.com/golang-migrate/migrate/** }
   testing:  { in: [github.com/stretchr/testify/**, github.com/testcontainers/**] }
+  grpc:     { in: [google.golang.org/grpc, google.golang.org/grpc/**] }
+  protobuf: { in: [google.golang.org/protobuf, google.golang.org/protobuf/**] }
 
 deps:
   cmd:
@@ -36,8 +39,11 @@ deps:
   app:
     mayDependOn: [domain, app]
   adapters:
-    mayDependOn: [domain, app, adapters, platform]
-    canUse: [pgx, oapi]
+    mayDependOn: [domain, app, adapters, platform, gen]
+    canUse: [pgx, oapi, grpc, protobuf]
   platform:
     mayDependOn: [platform]
-    canUse: [pgx, migrate, testing]
+    canUse: [pgx, migrate, testing, grpc]
+  gen:
+    mayDependOn: [gen]
+    canUse: [grpc, protobuf]

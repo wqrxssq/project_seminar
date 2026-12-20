@@ -26,7 +26,7 @@ Processes: `api-gateway`, `identity`, `billing`, `membership`, `passport`, `mete
 ## Tools
 
 ```bash
-brew install golangci-lint sqlc uv lefthook actionlint
+brew install golangci-lint sqlc uv lefthook actionlint buf
 lefthook install   # from the repo root, once per clone
 ```
 
