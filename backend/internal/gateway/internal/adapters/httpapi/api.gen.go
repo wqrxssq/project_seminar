@@ -1008,31 +1008,49 @@ type NotFound = Error
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
 
+// Unavailable defines model for Unavailable.
+type Unavailable = Error
+
+// Unprocessable defines model for Unprocessable.
+type Unprocessable = Error
+
 // CreateApartmentParams defines parameters for CreateApartment.
 type CreateApartmentParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // CreateApplianceParams defines parameters for CreateAppliance.
 type CreateApplianceParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // CreateDocumentParams defines parameters for CreateDocument.
 type CreateDocumentParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // DeleteDocumentParams defines parameters for DeleteDocument.
 type DeleteDocumentParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1044,7 +1062,10 @@ type CreateInviteJSONBody struct {
 // CreateInviteParams defines parameters for CreateInvite.
 type CreateInviteParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1054,21 +1075,30 @@ type CreateInviteJSONBodyKind string
 // RemoveMemberParams defines parameters for RemoveMember.
 type RemoveMemberParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // CreateMeterParams defines parameters for CreateMeter.
 type CreateMeterParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // PutReadingParams defines parameters for PutReading.
 type PutReadingParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1080,28 +1110,40 @@ type TransferOwnershipJSONBody struct {
 // TransferOwnershipParams defines parameters for TransferOwnership.
 type TransferOwnershipParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ConfirmPaymentParams defines parameters for ConfirmPayment.
 type ConfirmPaymentParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // AttachPaymentReceiptParams defines parameters for AttachPaymentReceipt.
 type AttachPaymentReceiptParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // SubmitPaymentParams defines parameters for SubmitPayment.
 type SubmitPaymentParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1114,7 +1156,10 @@ type CreateRoomJSONBody struct {
 // CreateRoomParams defines parameters for CreateRoom.
 type CreateRoomParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1138,14 +1183,20 @@ type CreateMaintenanceTaskJSONBody struct {
 // CreateMaintenanceTaskParams defines parameters for CreateMaintenanceTask.
 type CreateMaintenanceTaskParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // CloseTenantSideParams defines parameters for CloseTenantSide.
 type CloseTenantSideParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1164,7 +1215,10 @@ type CreateSessionJSONBody struct {
 // CreateSessionParams defines parameters for CreateSession.
 type CreateSessionParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1183,7 +1237,10 @@ type SubmitPurchaseJSONBody struct {
 // SubmitPurchaseParams defines parameters for SubmitPurchase.
 type SubmitPurchaseParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1193,7 +1250,10 @@ type SubmitPurchaseJSONBodyStore string
 // AcceptInviteParams defines parameters for AcceptInvite.
 type AcceptInviteParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -1211,7 +1271,10 @@ type PutDeviceJSONBody struct {
 // PutDeviceParams defines parameters for PutDevice.
 type PutDeviceParams struct {
 	// IdempotencyKey Retries of the same command with the same key and body are safe.
-	// The draft servers do not read the header yet.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
@@ -3131,6 +3194,10 @@ type NotFoundJSONResponse Error
 
 type UnauthorizedJSONResponse Error
 
+type UnavailableJSONResponse Error
+
+type UnprocessableJSONResponse Error
+
 type ListApartmentsRequestObject struct {
 }
 
@@ -3215,6 +3282,48 @@ func (response CreateApartment403JSONResponse) VisitCreateApartmentResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApartment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateApartment409JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApartment422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateApartment422JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApartment503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateApartment503JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3331,6 +3440,48 @@ func (response CreateAppliance403JSONResponse) VisitCreateApplianceResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppliance409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateAppliance409JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppliance422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateAppliance422JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppliance503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateAppliance503JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3519,6 +3670,48 @@ func (response CreateDocument403JSONResponse) VisitCreateDocumentResponse(w http
 	return err
 }
 
+type CreateDocument409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateDocument409JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateDocument422JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateDocument503JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteDocumentRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	DocumentId  DocumentId  `json:"documentId"`
@@ -3575,6 +3768,48 @@ func (response DeleteDocument404JSONResponse) VisitDeleteDocumentResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument409JSONResponse struct{ ConflictJSONResponse }
+
+func (response DeleteDocument409JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response DeleteDocument422JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteDocument503JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3683,6 +3918,48 @@ func (response CreateInvite403JSONResponse) VisitCreateInviteResponse(w http.Res
 	return err
 }
 
+type CreateInvite409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateInvite409JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateInvite422JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateInvite503JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RemoveMemberRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	UserId      UserId      `json:"userId"`
@@ -3725,6 +4002,48 @@ func (response RemoveMember403JSONResponse) VisitRemoveMemberResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RemoveMember409JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response RemoveMember422JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response RemoveMember503JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3843,6 +4162,48 @@ func (response CreateMeter403JSONResponse) VisitCreateMeterResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeter409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateMeter409JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeter422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateMeter422JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeter503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateMeter503JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -4034,6 +4395,48 @@ func (response PutReading403JSONResponse) VisitPutReadingResponse(w http.Respons
 	return err
 }
 
+type PutReading409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutReading409JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReading422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response PutReading422JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReading503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutReading503JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type TransferOwnershipRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	Params      TransferOwnershipParams
@@ -4076,6 +4479,48 @@ func (response TransferOwnership403JSONResponse) VisitTransferOwnershipResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferOwnership409JSONResponse struct{ ConflictJSONResponse }
+
+func (response TransferOwnership409JSONResponse) VisitTransferOwnershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferOwnership422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response TransferOwnership422JSONResponse) VisitTransferOwnershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferOwnership503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response TransferOwnership503JSONResponse) VisitTransferOwnershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -4183,6 +4628,48 @@ func (response ConfirmPayment403JSONResponse) VisitConfirmPaymentResponse(w http
 	return err
 }
 
+type ConfirmPayment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ConfirmPayment409JSONResponse) VisitConfirmPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPayment422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response ConfirmPayment422JSONResponse) VisitConfirmPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPayment503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response ConfirmPayment503JSONResponse) VisitConfirmPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AttachPaymentReceiptRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	Month       Month       `json:"month"`
@@ -4250,6 +4737,48 @@ func (response AttachPaymentReceipt403JSONResponse) VisitAttachPaymentReceiptRes
 	return err
 }
 
+type AttachPaymentReceipt409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AttachPaymentReceipt409JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachPaymentReceipt422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response AttachPaymentReceipt422JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachPaymentReceipt503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response AttachPaymentReceipt503JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SubmitPaymentRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	Month       Month       `json:"month"`
@@ -4302,6 +4831,48 @@ func (response SubmitPayment403JSONResponse) VisitSubmitPaymentResponse(w http.R
 	return err
 }
 
+type SubmitPayment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SubmitPayment409JSONResponse) VisitSubmitPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPayment422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response SubmitPayment422JSONResponse) VisitSubmitPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPayment503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response SubmitPayment503JSONResponse) VisitSubmitPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateRoomRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	Params      CreateRoomParams
@@ -4350,6 +4921,48 @@ func (response CreateRoom403JSONResponse) VisitCreateRoomResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoom409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateRoom409JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoom422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateRoom422JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoom503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateRoom503JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -4525,6 +5138,48 @@ func (response CreateMaintenanceTask403JSONResponse) VisitCreateMaintenanceTaskR
 	return err
 }
 
+type CreateMaintenanceTask409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateMaintenanceTask409JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTask422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateMaintenanceTask422JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTask503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateMaintenanceTask503JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CloseTenantSideRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	Params      CloseTenantSideParams
@@ -4566,6 +5221,48 @@ func (response CloseTenantSide403JSONResponse) VisitCloseTenantSideResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTenantSide409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CloseTenantSide409JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTenantSide422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CloseTenantSide422JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTenantSide503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CloseTenantSide503JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -4647,6 +5344,48 @@ func (response CreateSession401JSONResponse) VisitCreateSessionResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateSession409JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CreateSession422JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CreateSession503JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -4781,6 +5520,34 @@ func (response SubmitPurchase409JSONResponse) VisitSubmitPurchaseResponse(w http
 	return err
 }
 
+type SubmitPurchase422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response SubmitPurchase422JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPurchase503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response SubmitPurchase503JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AcceptInviteRequestObject struct {
 	Code   InviteCode `json:"code"`
 	Params AcceptInviteParams
@@ -4860,6 +5627,34 @@ func (response AcceptInvite410JSONResponse) VisitAcceptInviteResponse(w http.Res
 	return err
 }
 
+type AcceptInvite422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response AcceptInvite422JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response AcceptInvite503JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListLandlordApartmentsRequestObject struct {
 	Params ListLandlordApartmentsParams
 }
@@ -4925,6 +5720,48 @@ func (response PutDevice401JSONResponse) VisitPutDeviceResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutDevice409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutDevice409JSONResponse) VisitPutDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutDevice422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response PutDevice422JSONResponse) VisitPutDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutDevice503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutDevice503JSONResponse) VisitPutDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
