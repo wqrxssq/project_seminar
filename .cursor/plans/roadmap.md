@@ -10,7 +10,8 @@
 - [x] CI: lint, unit, integration, vuln, openapi, workflows, e2e, pr-title. Dependabot
 - [x] Эталонный срез `content`: domain → app → postgres (sqlc) → httpapi (oapi-codegen), unit, integration и e2e тесты (FR-20)
 - [x] Один Dockerfile, healthcheck, RustFS вместо MinIO
-- [ ] Владелец: push ветки, PR, настройки GitHub из `.cursor/docs/workflow.md`, удалить `main` на remote
+- [x] Push ветки, PR (#1), удалить `main` на remote
+- [ ] Владелец: настройки GitHub из `.cursor/docs/workflow.md`
 
 ## R1. Платформа
 
@@ -54,7 +55,7 @@
 
 ## M. Мобильный клиент (параллельно с R1+)
 
-- [ ] M0 Каркас Expo: pnpm, TS strict, ESLint и Prettier, Expo Router, i18n ru, theme tokens, CI для `mobile/`
+- [x] M0 Каркас Expo: pnpm, TS strict, ESLint и Prettier, Expo Router, i18n ru, theme tokens, CI для `mobile/` (#3)
 - [ ] M1 Генерация клиента из `openapi.yaml`, TanStack Query, первый экран «Сторис» поверх content (проверка через Expo web и скриншот)
 - [ ] M2 Вход по коду (после R2)
 - [ ] M3 Паспорт, техника, документы, показания с фото, календарь, платежи — по мере R3–R7
