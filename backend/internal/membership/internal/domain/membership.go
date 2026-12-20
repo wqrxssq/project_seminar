@@ -1,0 +1,65 @@
+package domain
+
+import (
+	"errors"
+	"fmt"
+)
+
+var (
+	// ErrNotMember is returned when the user has no role in the apartment.
+	ErrNotMember = errors.New("not a member")
+	// ErrAlreadyMember is returned when the user already occupies a side.
+	ErrAlreadyMember = errors.New("already a member")
+	// ErrSideHasOwner is returned when ClaimOwner finds a different owner.
+	ErrSideHasOwner = errors.New("side already has an owner")
+	// ErrApartmentLimit is returned when the caller already holds the allowed slots.
+	ErrApartmentLimit = errors.New("apartment limit reached")
+	// ErrInvalidLimit is returned when the apartment limit is not positive.
+	ErrInvalidLimit = errors.New("invalid apartment limit")
+)
+
+// Membership is one person's place in one apartment.
+type Membership struct {
+	ApartmentID ApartmentID
+	UserID      UserID
+	Role        Role
+	Side        Side
+	Owner       bool
+}
+
+// NewOwner builds the creating membership. The creator is the only owner of the side.
+func NewOwner(apartmentID ApartmentID, userID UserID, role Role) (Membership, error) {
+	side, err := SideForRole(role)
+	if err != nil {
+		return Membership{}, err
+	}
+	if apartmentID == "" {
+		return Membership{}, ErrInvalidApartmentID
+	}
+	if userID == "" {
+		return Membership{}, ErrInvalidUserID
+	}
+	return Membership{
+		ApartmentID: apartmentID,
+		UserID:      userID,
+		Role:        role,
+		Side:        side,
+		Owner:       true,
+	}, nil
+}
+
+// SameClaim reports whether existing is already the owner ClaimOwner would write.
+func (m Membership) SameClaim(role Role) bool {
+	return m.Owner && m.Role == role
+}
+
+// CheckLimit refuses a new apartment when the user already holds limit slots.
+func CheckLimit(held, limit int) error {
+	if limit < 1 {
+		return fmt.Errorf("%w: %d", ErrInvalidLimit, limit)
+	}
+	if held >= limit {
+		return ErrApartmentLimit
+	}
+	return nil
+}
