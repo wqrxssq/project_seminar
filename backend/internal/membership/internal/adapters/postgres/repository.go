@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -138,6 +139,152 @@ func (r *Repository) ListByApartment(ctx context.Context, apartmentID domain.Apa
 		out = append(out, membershipFromRow(row.ApartmentID, row.UserID, row.Side, row.Role, row.IsOwner))
 	}
 	return out, nil
+}
+
+func (r *Repository) LockApartment(ctx context.Context, apartmentID domain.ApartmentID) error {
+	apt, err := uuid.Parse(string(apartmentID))
+	if err != nil {
+		return domain.ErrInvalidApartmentID
+	}
+	if _, err := r.queries(ctx).LockApartmentSides(ctx, apt); err != nil {
+		return fmt.Errorf("lock apartment: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) CountBySide(ctx context.Context, apartmentID domain.ApartmentID, side domain.Side) (int, error) {
+	apt, err := uuid.Parse(string(apartmentID))
+	if err != nil {
+		return 0, domain.ErrInvalidApartmentID
+	}
+	n, err := r.queries(ctx).CountSideMembers(ctx, sqlcgen.CountSideMembersParams{ApartmentID: apt, Side: string(side)})
+	if err != nil {
+		return 0, fmt.Errorf("count side: %w", err)
+	}
+	return int(n), nil
+}
+
+func (r *Repository) InsertMember(ctx context.Context, m domain.Membership) error {
+	return r.InsertOwner(ctx, m)
+}
+
+func (r *Repository) UpdateRole(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID, role domain.Role) error {
+	apt, uid, err := parseIDs(apartmentID, userID)
+	if err != nil {
+		return err
+	}
+	if err := r.queries(ctx).UpdateMembershipRole(ctx, sqlcgen.UpdateMembershipRoleParams{
+		ApartmentID: apt,
+		UserID:      uid,
+		Role:        string(role),
+	}); err != nil {
+		return fmt.Errorf("update role: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) ClearOwner(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	apt, uid, err := parseIDs(apartmentID, userID)
+	if err != nil {
+		return err
+	}
+	if err := r.queries(ctx).ClearOwner(ctx, sqlcgen.ClearOwnerParams{ApartmentID: apt, UserID: uid}); err != nil {
+		return fmt.Errorf("clear owner: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) SetOwner(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	apt, uid, err := parseIDs(apartmentID, userID)
+	if err != nil {
+		return err
+	}
+	err = r.queries(ctx).SetOwner(ctx, sqlcgen.SetOwnerParams{ApartmentID: apt, UserID: uid})
+	if err != nil {
+		return mapInsertErr(err)
+	}
+	return nil
+}
+
+func (r *Repository) DeleteMembership(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	apt, uid, err := parseIDs(apartmentID, userID)
+	if err != nil {
+		return err
+	}
+	n, err := r.queries(ctx).DeleteMembership(ctx, sqlcgen.DeleteMembershipParams{ApartmentID: apt, UserID: uid})
+	if err != nil {
+		return fmt.Errorf("delete membership: %w", err)
+	}
+	if n == 0 {
+		return app.ErrNotFound
+	}
+	return nil
+}
+
+func (r *Repository) InsertInvite(ctx context.Context, invite domain.Invite) error {
+	apt, creator, err := parseIDs(invite.ApartmentID, invite.CreatedBy)
+	if err != nil {
+		return err
+	}
+	if err := r.queries(ctx).InsertInvite(ctx, sqlcgen.InsertInviteParams{
+		Code:        invite.Code,
+		ApartmentID: apt,
+		Kind:        string(invite.Kind),
+		InvitedRole: string(invite.InvitedRole),
+		InvitedSide: string(invite.InvitedSide),
+		CreatedBy:   creator,
+		CreatedAt:   invite.CreatedAt,
+		ExpiresAt:   invite.ExpiresAt,
+	}); err != nil {
+		return fmt.Errorf("insert invite: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) GetInvite(ctx context.Context, code string) (domain.Invite, error) {
+	row, err := r.queries(ctx).GetInvite(ctx, code)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Invite{}, app.ErrNotFound
+	}
+	if err != nil {
+		return domain.Invite{}, fmt.Errorf("get invite: %w", err)
+	}
+	return inviteFromRow(row), nil
+}
+
+func (r *Repository) GetInviteForUpdate(ctx context.Context, code string) (domain.Invite, error) {
+	row, err := r.queries(ctx).GetInviteForUpdate(ctx, code)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Invite{}, app.ErrNotFound
+	}
+	if err != nil {
+		return domain.Invite{}, fmt.Errorf("lock invite: %w", err)
+	}
+	return inviteFromRow(row), nil
+}
+
+func (r *Repository) ExpireInvite(ctx context.Context, code string, expiresAt time.Time) error {
+	n, err := r.queries(ctx).ExpireInvite(ctx, sqlcgen.ExpireInviteParams{Code: code, ExpiresAt: expiresAt})
+	if err != nil {
+		return fmt.Errorf("expire invite: %w", err)
+	}
+	if n == 0 {
+		return app.ErrNotFound
+	}
+	return nil
+}
+
+func inviteFromRow(row sqlcgen.Invite) domain.Invite {
+	return domain.Invite{
+		Code:        row.Code,
+		ApartmentID: domain.ApartmentID(row.ApartmentID.String()),
+		Kind:        domain.InviteKind(row.Kind),
+		InvitedRole: domain.Role(row.InvitedRole),
+		InvitedSide: domain.Side(row.InvitedSide),
+		CreatedBy:   domain.UserID(row.CreatedBy.String()),
+		CreatedAt:   row.CreatedAt,
+		ExpiresAt:   row.ExpiresAt,
+	}
 }
 
 func parseIDs(apartmentID domain.ApartmentID, userID domain.UserID) (uuid.UUID, uuid.UUID, error) {

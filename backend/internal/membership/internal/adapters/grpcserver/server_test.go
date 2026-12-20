@@ -181,3 +181,67 @@ func (s *memStore) ListByApartment(_ context.Context, apartmentID domain.Apartme
 	}
 	return out, nil
 }
+
+func (s *memStore) LockApartment(context.Context, domain.ApartmentID) error { return nil }
+
+func (s *memStore) CountBySide(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) (int, error) {
+	n := 0
+	for _, row := range s.rows {
+		if row.ApartmentID == apartmentID && row.Side == side {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (s *memStore) InsertMember(_ context.Context, m domain.Membership) error {
+	s.rows[key(m.ApartmentID, m.UserID)] = m
+	return nil
+}
+
+func (s *memStore) UpdateRole(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID, role domain.Role) error {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return app.ErrNotFound
+	}
+	got.Role = role
+	s.rows[key(apartmentID, userID)] = got
+	return nil
+}
+
+func (s *memStore) ClearOwner(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return app.ErrNotFound
+	}
+	got.Owner = false
+	s.rows[key(apartmentID, userID)] = got
+	return nil
+}
+
+func (s *memStore) SetOwner(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return app.ErrNotFound
+	}
+	got.Owner = true
+	s.rows[key(apartmentID, userID)] = got
+	return nil
+}
+
+func (s *memStore) DeleteMembership(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	delete(s.rows, key(apartmentID, userID))
+	return nil
+}
+
+func (s *memStore) InsertInvite(context.Context, domain.Invite) error { return nil }
+
+func (s *memStore) GetInvite(context.Context, string) (domain.Invite, error) {
+	return domain.Invite{}, app.ErrNotFound
+}
+
+func (s *memStore) GetInviteForUpdate(context.Context, string) (domain.Invite, error) {
+	return domain.Invite{}, app.ErrNotFound
+}
+
+func (s *memStore) ExpireInvite(context.Context, string, time.Time) error { return app.ErrNotFound }

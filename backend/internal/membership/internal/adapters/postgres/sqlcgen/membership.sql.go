@@ -7,9 +7,44 @@ package sqlcgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const clearOwner = `-- name: ClearOwner :exec
+UPDATE memberships
+SET is_owner = false
+WHERE apartment_id = $1 AND user_id = $2
+`
+
+type ClearOwnerParams struct {
+	ApartmentID uuid.UUID
+	UserID      uuid.UUID
+}
+
+func (q *Queries) ClearOwner(ctx context.Context, arg ClearOwnerParams) error {
+	_, err := q.db.Exec(ctx, clearOwner, arg.ApartmentID, arg.UserID)
+	return err
+}
+
+const countSideMembers = `-- name: CountSideMembers :one
+SELECT count(*)::int
+FROM memberships
+WHERE apartment_id = $1 AND side = $2
+`
+
+type CountSideMembersParams struct {
+	ApartmentID uuid.UUID
+	Side        string
+}
+
+func (q *Queries) CountSideMembers(ctx context.Context, arg CountSideMembersParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countSideMembers, arg.ApartmentID, arg.Side)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
 
 const countUserApartments = `-- name: CountUserApartments :one
 SELECT count(*)::int
@@ -22,6 +57,88 @@ func (q *Queries) CountUserApartments(ctx context.Context, userID uuid.UUID) (in
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const deleteMembership = `-- name: DeleteMembership :execrows
+DELETE FROM memberships
+WHERE apartment_id = $1 AND user_id = $2
+`
+
+type DeleteMembershipParams struct {
+	ApartmentID uuid.UUID
+	UserID      uuid.UUID
+}
+
+func (q *Queries) DeleteMembership(ctx context.Context, arg DeleteMembershipParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteMembership, arg.ApartmentID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const expireInvite = `-- name: ExpireInvite :execrows
+UPDATE invites
+SET expires_at = $2
+WHERE code = $1
+`
+
+type ExpireInviteParams struct {
+	Code      string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) ExpireInvite(ctx context.Context, arg ExpireInviteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, expireInvite, arg.Code, arg.ExpiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getInvite = `-- name: GetInvite :one
+SELECT code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at
+FROM invites
+WHERE code = $1
+`
+
+func (q *Queries) GetInvite(ctx context.Context, code string) (Invite, error) {
+	row := q.db.QueryRow(ctx, getInvite, code)
+	var i Invite
+	err := row.Scan(
+		&i.Code,
+		&i.ApartmentID,
+		&i.Kind,
+		&i.InvitedRole,
+		&i.InvitedSide,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
+}
+
+const getInviteForUpdate = `-- name: GetInviteForUpdate :one
+SELECT code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at
+FROM invites
+WHERE code = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetInviteForUpdate(ctx context.Context, code string) (Invite, error) {
+	row := q.db.QueryRow(ctx, getInviteForUpdate, code)
+	var i Invite
+	err := row.Scan(
+		&i.Code,
+		&i.ApartmentID,
+		&i.Kind,
+		&i.InvitedRole,
+		&i.InvitedSide,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
 }
 
 const getMembership = `-- name: GetMembership :one
@@ -54,6 +171,37 @@ func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (G
 		&i.IsOwner,
 	)
 	return i, err
+}
+
+const insertInvite = `-- name: InsertInvite :exec
+INSERT INTO invites (
+    code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type InsertInviteParams struct {
+	Code        string
+	ApartmentID uuid.UUID
+	Kind        string
+	InvitedRole string
+	InvitedSide string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+}
+
+func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) error {
+	_, err := q.db.Exec(ctx, insertInvite,
+		arg.Code,
+		arg.ApartmentID,
+		arg.Kind,
+		arg.InvitedRole,
+		arg.InvitedSide,
+		arg.CreatedBy,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	return err
 }
 
 const insertMembership = `-- name: InsertMembership :exec
@@ -178,6 +326,38 @@ func (q *Queries) ListMembershipsByUser(ctx context.Context, userID uuid.UUID) (
 	return items, nil
 }
 
+const lockApartmentSides = `-- name: LockApartmentSides :many
+SELECT apartment_id, side
+FROM sides
+WHERE apartment_id = $1
+FOR UPDATE
+`
+
+type LockApartmentSidesRow struct {
+	ApartmentID uuid.UUID
+	Side        string
+}
+
+func (q *Queries) LockApartmentSides(ctx context.Context, apartmentID uuid.UUID) ([]LockApartmentSidesRow, error) {
+	rows, err := q.db.Query(ctx, lockApartmentSides, apartmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockApartmentSidesRow
+	for rows.Next() {
+		var i LockApartmentSidesRow
+		if err := rows.Scan(&i.ApartmentID, &i.Side); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockUserSlot = `-- name: LockUserSlot :one
 SELECT user_id
 FROM user_slots
@@ -190,6 +370,39 @@ func (q *Queries) LockUserSlot(ctx context.Context, userID uuid.UUID) (uuid.UUID
 	var user_id uuid.UUID
 	err := row.Scan(&user_id)
 	return user_id, err
+}
+
+const setOwner = `-- name: SetOwner :exec
+UPDATE memberships
+SET is_owner = true
+WHERE apartment_id = $1 AND user_id = $2
+`
+
+type SetOwnerParams struct {
+	ApartmentID uuid.UUID
+	UserID      uuid.UUID
+}
+
+func (q *Queries) SetOwner(ctx context.Context, arg SetOwnerParams) error {
+	_, err := q.db.Exec(ctx, setOwner, arg.ApartmentID, arg.UserID)
+	return err
+}
+
+const updateMembershipRole = `-- name: UpdateMembershipRole :exec
+UPDATE memberships
+SET role = $3
+WHERE apartment_id = $1 AND user_id = $2
+`
+
+type UpdateMembershipRoleParams struct {
+	ApartmentID uuid.UUID
+	UserID      uuid.UUID
+	Role        string
+}
+
+func (q *Queries) UpdateMembershipRole(ctx context.Context, arg UpdateMembershipRoleParams) error {
+	_, err := q.db.Exec(ctx, updateMembershipRole, arg.ApartmentID, arg.UserID, arg.Role)
+	return err
 }
 
 const upsertUserSlot = `-- name: UpsertUserSlot :exec
