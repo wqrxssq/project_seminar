@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **Компенсация create нельзя делать на том же ctx**. После таймаута ClaimOwner родительский context уже отменён, `DeleteProvisioning` молча не срабатывает и остаётся `provisioning`. Удаляй на `context.WithoutCancel` со своим timeout и не глотай ошибку.
 - 2026-12-20 — **Schemathesis `include(tag=passport)` тянет и комнаты**. Тег жив частично, поэтому `test_contract.py` фильтрует `operation_id`. Повторный `include(func=x-implemented)` после тега операции 501 не отсёк.
 - 2026-12-20 — **oapi-codegen не проверяет enum тела `CreateApartmentRequest.role`**. `{"role":"AAA"}` доходит до хендлера; passport отвечает `InvalidArgument`, gateway мапит это в JSON 400. Пустое тело и битый UUID в path тоже 400 — эти ответы должны быть в OpenAPI, иначе schemathesis считает их undocumented.
 - 2026-12-20 — **Wrap-up R1 оставил R1.3–R1.6 без `[x]`**, потому что PR ещё не были влиты. После merge отметку ставит следующий wrap-up, а не повторная реализация пунктов.

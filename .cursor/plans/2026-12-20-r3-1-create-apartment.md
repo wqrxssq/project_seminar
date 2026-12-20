@@ -59,12 +59,14 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 - [x] 2026-12-20 — шаг 10: e2e 59 passed; контракт фильтрует `operationId`; неверная роль и bind — 400.
 - [x] 2026-12-20 — шаг 11: architecture, notes, README, правило контракта.
 - [x] 2026-12-20 — шаг 12: `make -C backend check-all` зелёный.
+- [x] 2026-12-20 — verifier FAIL закрыт: компенсация на WithoutCancel, recovery provisioning, маппинг membership, e2e 401/400. `check-all` снова зелёный.
 
 ## Surprises & Discoveries
 
 - Schemathesis `include(tag=...)` нельзя расширить на весь тег `passport`: комнаты остаются 501. `include(func=x-implemented)` после тега не отсёк 501. Контрактный тест фильтрует `operationId`. У `listApartments` два тега, распаковка `(tag,) = case.operation.tags` сломается.
 - `app` не может импортировать `google/uuid` (`.go-arch-lint.yml`): UUID выдаёт порт генератора в адаптере.
 - oapi-codegen не отвергает неизвестный enum `role` в теле createApartment: без маппинга `InvalidArgument` gateway отвечал 500.
+- После отказа ClaimOwner компенсация шла на том же ctx и глотала ошибку: при остановленном membership оставалась строка `provisioning`. Таймаут ClaimOwner и сбой Activate оставляли owner без active-паспорта.
 
 ## Decision Log
 
@@ -76,6 +78,8 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 - 2026-12-20 — события `apartment.created` в c4 нет; River/outbox для R3.1 не поднимаем.
 - 2026-12-20 — proto billing не нужен: stub внутри passport, без gRPC.
 - 2026-12-20 — в OpenAPI у createApartment и getApartment добавлен `400`: bind и неизвестная роль иначе undocumented для schemathesis.
+- 2026-12-20 — компенсация `DeleteProvisioning` идёт на `context.WithoutCancel` с timeout 2s; ошибку не глотаем. Если ClaimOwner вернул timeout/cancel и Authorize ещё недоступен, строку не удаляем: claim мог пройти. Get/List/повторный Create с той же ролью дожимают Activate и не создают дубль.
+- 2026-12-20 — membership `InvalidArgument` → 400, `AlreadyExists` → 409.
 
 ## Outcomes & Retrospective
 
