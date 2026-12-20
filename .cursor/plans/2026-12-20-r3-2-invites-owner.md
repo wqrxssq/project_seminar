@@ -59,6 +59,7 @@
 - [x] 2026-12-20 — шаги 8–9: compose stub debug, e2e 72 passed.
 - [x] 2026-12-20 — шаг 10: architecture, notes, README, правило контракта.
 - [x] 2026-12-20 — шаг 11: `make -C backend check-all` зелёный, e2e 72 passed.
+- [x] 2026-12-20 — verifier PASS. PR #20 открыт в стеке с #19: https://github.com/wqrxssq/project_seminar/pull/20. Merge нет, roadmap не отмечен.
 
 ## Surprises & Discoveries
 
@@ -83,4 +84,4 @@
 
 Не сделано (вне среза): закрытие стороны нанимателя (R3.3), комнаты (R3.4), настоящий billing (R4), River-уборка просроченных ссылок, FR-19 плательщик-арендодатель.
 
-Улучшить позже: заменить stub на gRPC billing, когда появится entitlement; уборка истекших приглашений воркером.
+Улучшить позже: заменить stub на gRPC billing, когда появится entitlement; уборка истекших приглашений воркером. Roadmap R3.2 отмечается после merge. PR: https://github.com/wqrxssq/project_seminar/pull/20.
