@@ -5278,6 +5278,20 @@ func (response CloseTenantSide204Response) VisitCloseTenantSideResponse(w http.R
 	return nil
 }
 
+type CloseTenantSide400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CloseTenantSide400JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CloseTenantSide401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response CloseTenantSide401JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {

@@ -27,6 +27,7 @@ const (
 	MembershipService_AcceptInvite_FullMethodName       = "/membership.v1.MembershipService/AcceptInvite"
 	MembershipService_TransferOwnership_FullMethodName  = "/membership.v1.MembershipService/TransferOwnership"
 	MembershipService_RemoveMember_FullMethodName       = "/membership.v1.MembershipService/RemoveMember"
+	MembershipService_CloseTenantSide_FullMethodName    = "/membership.v1.MembershipService/CloseTenantSide"
 )
 
 // MembershipServiceClient is the client API for MembershipService service.
@@ -48,6 +49,9 @@ type MembershipServiceClient interface {
 	AcceptInvite(ctx context.Context, in *AcceptInviteRequest, opts ...grpc.CallOption) (*AcceptInviteResponse, error)
 	TransferOwnership(ctx context.Context, in *TransferOwnershipRequest, opts ...grpc.CallOption) (*TransferOwnershipResponse, error)
 	RemoveMember(ctx context.Context, in *RemoveMemberRequest, opts ...grpc.CallOption) (*RemoveMemberResponse, error)
+	// CloseTenantSide revokes every tenant membership and bumps tenant generation.
+	// Only the landlord-side owner. An already empty tenant side is a no-op.
+	CloseTenantSide(ctx context.Context, in *CloseTenantSideRequest, opts ...grpc.CallOption) (*CloseTenantSideResponse, error)
 }
 
 type membershipServiceClient struct {
@@ -138,6 +142,16 @@ func (c *membershipServiceClient) RemoveMember(ctx context.Context, in *RemoveMe
 	return out, nil
 }
 
+func (c *membershipServiceClient) CloseTenantSide(ctx context.Context, in *CloseTenantSideRequest, opts ...grpc.CallOption) (*CloseTenantSideResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CloseTenantSideResponse)
+	err := c.cc.Invoke(ctx, MembershipService_CloseTenantSide_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MembershipServiceServer is the server API for MembershipService service.
 // All implementations must embed UnimplementedMembershipServiceServer
 // for forward compatibility.
@@ -157,6 +171,9 @@ type MembershipServiceServer interface {
 	AcceptInvite(context.Context, *AcceptInviteRequest) (*AcceptInviteResponse, error)
 	TransferOwnership(context.Context, *TransferOwnershipRequest) (*TransferOwnershipResponse, error)
 	RemoveMember(context.Context, *RemoveMemberRequest) (*RemoveMemberResponse, error)
+	// CloseTenantSide revokes every tenant membership and bumps tenant generation.
+	// Only the landlord-side owner. An already empty tenant side is a no-op.
+	CloseTenantSide(context.Context, *CloseTenantSideRequest) (*CloseTenantSideResponse, error)
 	mustEmbedUnimplementedMembershipServiceServer()
 }
 
@@ -190,6 +207,9 @@ func (UnimplementedMembershipServiceServer) TransferOwnership(context.Context, *
 }
 func (UnimplementedMembershipServiceServer) RemoveMember(context.Context, *RemoveMemberRequest) (*RemoveMemberResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveMember not implemented")
+}
+func (UnimplementedMembershipServiceServer) CloseTenantSide(context.Context, *CloseTenantSideRequest) (*CloseTenantSideResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseTenantSide not implemented")
 }
 func (UnimplementedMembershipServiceServer) mustEmbedUnimplementedMembershipServiceServer() {}
 func (UnimplementedMembershipServiceServer) testEmbeddedByValue()                           {}
@@ -356,6 +376,24 @@ func _MembershipService_RemoveMember_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MembershipService_CloseTenantSide_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseTenantSideRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MembershipServiceServer).CloseTenantSide(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MembershipService_CloseTenantSide_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MembershipServiceServer).CloseTenantSide(ctx, req.(*CloseTenantSideRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MembershipService_ServiceDesc is the grpc.ServiceDesc for MembershipService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -394,6 +432,10 @@ var MembershipService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveMember",
 			Handler:    _MembershipService_RemoveMember_Handler,
+		},
+		{
+			MethodName: "CloseTenantSide",
+			Handler:    _MembershipService_CloseTenantSide_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
