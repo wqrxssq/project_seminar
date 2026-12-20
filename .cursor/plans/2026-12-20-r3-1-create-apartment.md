@@ -2,7 +2,7 @@
 
 - Ветка: `feat/membership-create-apartment`
 - Шаг roadmap: R3.1
-- Статус: in progress
+- Статус: done
 - Требования: FR-1, FR-3, частично FR-2 (квартира только с нанимателем создаётся и открывается), NFR-6; US-1, US-3; `docs/c4.md` (passport выдаёт UUID, provisioning → active, ClaimOwner, Authorize)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -30,18 +30,18 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan. Проверка: файл на месте.
-- [ ] 2. Миграции membership/passport, sqlc, proto, `make generate`. Проверка: `make -C backend check` после появления компилируемого кода; на этом шаге generate не ломает текущие тесты.
-- [ ] 3. Domain и use case membership: роли, стороны, ClaimOwner, Authorize. Unit. Проверка: `go test ./internal/membership/...`.
-- [ ] 4. Postgres membership и integration (UNIQUE owner, человек не на двух сторонах, слот лимита). Проверка: `make -C backend test-integration`.
-- [ ] 5. gRPC membership и composition root. Проверка: `make -C backend check`.
-- [ ] 6. Domain и use case passport: provisioning → ClaimOwner → active; get/list через Authorize. Unit. Проверка: `go test ./internal/passport/...`.
-- [ ] 7. Postgres passport, клиент membership, stub billing, gRPC, composition root. Integration репозитория. Проверка: `make -C backend check` и `test-integration`.
-- [ ] 8. Gateway: клиент passport, три HTTP-операции, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 9. Compose: gRPC membership/passport, зависимость passport → membership, gateway → passport. Проверка: стек healthy.
-- [ ] 10. E2e create/list/get, 401 без токена, 403 без роли; schemathesis по `x-implemented`; 501-тесты переезжают на комнаты. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 11. Документация: `architecture.md`, `notes.md`, `backend/README.md`, при необходимости `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 12. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 1. ExecPlan. Проверка: файл на месте.
+- [x] 2. Миграции membership/passport, sqlc, proto, `make generate`. Проверка: `make -C backend check` после появления компилируемого кода; на этом шаге generate не ломает текущие тесты.
+- [x] 3. Domain и use case membership: роли, стороны, ClaimOwner, Authorize. Unit. Проверка: `go test ./internal/membership/...`.
+- [x] 4. Postgres membership и integration (UNIQUE owner, человек не на двух сторонах, слот лимита). Проверка: `make -C backend test-integration`.
+- [x] 5. gRPC membership и composition root. Проверка: `make -C backend check`.
+- [x] 6. Domain и use case passport: provisioning → ClaimOwner → active; get/list через Authorize. Unit. Проверка: `go test ./internal/passport/...`.
+- [x] 7. Postgres passport, клиент membership, stub billing, gRPC, composition root. Integration репозитория. Проверка: `make -C backend check` и `test-integration`.
+- [x] 8. Gateway: клиент passport, три HTTP-операции, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
+- [x] 9. Compose: gRPC membership/passport, зависимость passport → membership, gateway → passport. Проверка: стек healthy.
+- [x] 10. E2e create/list/get, 401 без токена, 403 без роли; schemathesis по `operationId`; 501-тесты переезжают на комнаты. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 11. Документация: `architecture.md`, `notes.md`, `backend/README.md`, при необходимости `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
+- [x] 12. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -55,12 +55,16 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 ## Progress
 
 - [x] 2026-12-20 17:25 — ресёрч: stubs PingOnly, контракт create/list/get, c4 ClaimOwner/Authorize, billing 501 до R4.
-- [ ] 2026-12-20 — шаг 1: план записан.
+- [x] 2026-12-20 — шаги 1–9: membership и passport живые, gateway отдаёт create/list/get.
+- [x] 2026-12-20 — шаг 10: e2e 59 passed; контракт фильтрует `operationId`; неверная роль и bind — 400.
+- [x] 2026-12-20 — шаг 11: architecture, notes, README, правило контракта.
+- [x] 2026-12-20 — шаг 12: `make -C backend check-all` зелёный.
 
 ## Surprises & Discoveries
 
-- Schemathesis `include(tag=...)` нельзя расширить на весь тег `passport`: комнаты остаются 501. Контрактный тест фильтрует операции с `x-implemented: true`. У `listApartments` два тега, распаковка `(tag,) = case.operation.tags` сломается.
+- Schemathesis `include(tag=...)` нельзя расширить на весь тег `passport`: комнаты остаются 501. `include(func=x-implemented)` после тега не отсёк 501. Контрактный тест фильтрует `operationId`. У `listApartments` два тега, распаковка `(tag,) = case.operation.tags` сломается.
 - `app` не может импортировать `google/uuid` (`.go-arch-lint.yml`): UUID выдаёт порт генератора в адаптере.
+- oapi-codegen не отвергает неизвестный enum `role` в теле createApartment: без маппинга `InvalidArgument` gateway отвечал 500.
 
 ## Decision Log
 
@@ -71,7 +75,10 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 - 2026-12-20 — нет членства при существующей квартире → `403` `not_a_member`; нет квартиры → `404`. Отказ Authorize не маскируется под пустой паспорт.
 - 2026-12-20 — события `apartment.created` в c4 нет; River/outbox для R3.1 не поднимаем.
 - 2026-12-20 — proto billing не нужен: stub внутри passport, без gRPC.
+- 2026-12-20 — в OpenAPI у createApartment и getApartment добавлен `400`: bind и неизвестная роль иначе undocumented для schemathesis.
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: вошедший пользователь создаёт квартиру ролью landlord/tenant/resident, становится единственным owner стороны, видит пустой паспорт в списке и get. Чужой пользователь получает 403, неизвестный id — 404. Комнаты, приглашения и billing HTTP остаются 501. Лимит квартир — always-allow stub до R4.
+
+Не входит в этот срез: R3.2–R3.4, настоящий billing, события apartment.created.
