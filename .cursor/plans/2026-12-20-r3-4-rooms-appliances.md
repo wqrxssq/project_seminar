@@ -2,7 +2,7 @@
 
 - Ветка: `feat/passport-rooms-appliances`
 - Шаг roadmap: R3.4
-- Статус: in progress
+- Статус: done
 - Требования: FR-8, NFR-6, NFR-14; US-8; TC-12
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -32,7 +32,7 @@ c4: passport владеет квартирой, комнатами и техни
 - [x] 7. Gateway: клиент passport, HTTP create/update room/appliance, маппинг ошибок, `getApartment` отдаёт состав. Unit. Проверка: `go test ./internal/gateway/...`.
 - [x] 8. E2e TC-12: арендодатель добавляет «Кухня» и технику, наниматель видит то же; stranger 403; нет токена 401; неизвестная квартира 404; close tenant side — арендодатель видит комнаты, ушедший 403; meters остаются 501. `IMPLEMENTED` + четыре `operationId`. Идемпотентность 501 переезжает на meters. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -49,6 +49,7 @@ c4: passport владеет квартирой, комнатами и техни
 - [x] 2026-12-20 — шаги 2–7: контракт, domain, use case, postgres, gRPC, gateway.
 - [x] 2026-12-20 — шаг 8: e2e 85 passed, четыре `operationId` в IMPLEMENTED.
 - [x] 2026-12-20 — шаг 9: architecture, notes, README, правило контракта.
+- [x] 2026-12-20 — шаг 10: `make -C backend check-all` зелёный, e2e 85 passed.
 
 ## Surprises & Discoveries
 
@@ -64,4 +65,8 @@ c4: passport владеет квартирой, комнатами и техни
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: комнаты и техника в passport (`000003_rooms_appliances`); create/update HTTP через gateway; get/list отдают сохранённый состав; Authorize; TC-12; после close арендодатель видит прежние комнаты и технику. `check-all` зелёный, e2e 85 passed.
+
+Не сделано (вне среза): `appliance.replaced` и history (R7), счётчики (R5), billing (R4).
+
+Улучшить позже: history в R7 слушает замену техники; passport тогда получит outbox/River.
