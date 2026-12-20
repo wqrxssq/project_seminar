@@ -38,19 +38,19 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan и ADR 0011 (сессии, refresh, OTP, log SMS). Проверка: файлы на месте, `make -C backend check`.
-- [ ] 2. Миграция `000002_login`, блок sqlc identity, `make generate`. Проверка: `make -C backend check`.
-- [ ] 3. Domain: телефон E.164, формат кода, платформа устройства. Unit. Проверка: `go test ./internal/identity/internal/domain`.
-- [ ] 4. Use case запроса кода: hash, TTL, cooldown, порт SMS, log-адаптер. Unit с fake. Проверка: `go test ./internal/identity/...`.
-- [ ] 5. Use case обмена кода на сессию: создание пользователя, JWT с `sid`, refresh hash. Unit. Проверка: `go test ./internal/identity/...`.
-- [ ] 6. Refresh с ротацией, logout текущей сессии, upsert устройства. Unit. Проверка: `go test ./internal/identity/...`.
-- [ ] 7. Postgres-репозиторий и integration-тесты (`pgtest`, ограничения схемы). Проверка: `make -C backend test-integration`.
-- [ ] 8. Proto RPC, grpcserver, composition root identity (Postgres, pepper, SMS log). Проверка: `make -C backend check`.
-- [ ] 9. Access JWT несёт `sid`. Stub `IssueAccessToken` без сессии остаётся для изолированных тестов. Проверка: `go test ./internal/platform/accesstoken`.
-- [ ] 10. Gateway: `IDENTITY_GRPC_ADDR`, клиент identity, пять HTTP-операций, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 11. Compose: gateway зависит от identity, `OTP_PEPPER`, `SMS_ADAPTER=log`. Проверка: стек поднимается.
-- [ ] 12. E2e: логин по коду из логов identity, refresh, logout, device, сторис с продуктовым токеном; `test_auth.py`; schemathesis `auth`. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 13. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
+- [x] 1. ExecPlan и ADR 0011 (сессии, refresh, OTP, log SMS). Проверка: файлы на месте, `make -C backend check`.
+- [x] 2. Миграция `000002_login`, блок sqlc identity, `make generate`. Проверка: `make -C backend check`.
+- [x] 3. Domain: телефон E.164, формат кода, платформа устройства. Unit. Проверка: `go test ./internal/identity/internal/domain`.
+- [x] 4. Use case запроса кода: hash, TTL, cooldown, порт SMS, log-адаптер. Unit с fake. Проверка: `go test ./internal/identity/...`.
+- [x] 5. Use case обмена кода на сессию: создание пользователя, JWT с `sid`, refresh hash. Unit. Проверка: `go test ./internal/identity/...`.
+- [x] 6. Refresh с ротацией, logout текущей сессии, upsert устройства. Unit. Проверка: `go test ./internal/identity/...`.
+- [x] 7. Postgres-репозиторий и integration-тесты (`pgtest`, ограничения схемы). Проверка: `make -C backend test-integration`.
+- [x] 8. Proto RPC, grpcserver, composition root identity (Postgres, pepper, SMS log). Проверка: `make -C backend check`.
+- [x] 9. Access JWT несёт `sid`. Stub `IssueAccessToken` без сессии остаётся для изолированных тестов. Проверка: `go test ./internal/platform/accesstoken`.
+- [x] 10. Gateway: `IDENTITY_GRPC_ADDR`, клиент identity, пять HTTP-операций, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
+- [x] 11. Compose: gateway зависит от identity, `OTP_PEPPER`, `SMS_ADAPTER=log`. Проверка: стек поднимается.
+- [x] 12. E2e: логин по коду из логов identity, refresh, logout, device, сторис с продуктовым токеном; `test_auth.py`; schemathesis `auth`. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 13. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 14. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
@@ -79,10 +79,14 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 16:45 — шаг 8: proto RPC, grpcserver, identity Run с Postgres.
 - [x] 2026-12-20 16:50 — шаг 9: access JWT несёт `sid`, ParseSession.
 - [x] 2026-12-20 17:05 — шаг 10–11: gateway вызывает identity, compose, `x-implemented`.
+- [x] 2026-12-20 18:10 — шаг 12: e2e логин по логу, schemathesis `auth`, 49 passed.
+- [x] 2026-12-20 18:20 — шаг 13: architecture, notes, README, правило контракта.
 
 ## Surprises & Discoveries
 
-- …
+- `TxManager` откатывает транзакцию, если use case возвращает доменный отказ. Без коммита неверных попыток и revoke при reuse e2e refresh после reuse оставался 200. Unit с `nopTx` это не ловил.
+- Schemathesis считает schema-valid любой string phone и пустой `push_token`, а 400 на такой ввод — отказ позитивных данных. В контракт добавлены E.164 pattern и `minLength: 1`. Повтор сгенерированного `Idempotency-Key` давал 422; тест подставляет новый UUID.
+- Refresh без тела отвечает 400 bind; в спецификации refresh не было `400`.
 
 ## Decision Log
 
@@ -96,6 +100,8 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - 2026-12-20 — `IssueAccessToken` остаётся stub RPC без записи пользователя: изолированные тесты JWT. Продуктовый вход — новые RPC. Gateway stub не вызывает.
 - 2026-12-20 — пользователь создаётся при первом успешном вводе кода, не при запросе кода. Телефон — идентичность.
 - 2026-12-20 — неверный, просроченный и уже использованный код, исчерпанные попытки, битый refresh → 401 `unauthorized` (как в openapi). Кулдаун и лимит отправок на `POST /v1/auth/codes` всё равно 202: спецификация не даёт 429, повтор не должен отличаться снаружи.
+- 2026-12-20 — отказ входа, который пишет в базу (попытки, lock, revoke reuse), коммитит транзакцию: иначе `TxManager` откатывает защиту. Наружу по-прежнему 401.
+- 2026-12-20 — OpenAPI: `Phone` с pattern E.164, `push_token` minLength 1, у refresh документирован 400. Иначе schemathesis шлёт schema-valid мусор и ждёт не-400.
 
 ## Outcomes & Retrospective
 
