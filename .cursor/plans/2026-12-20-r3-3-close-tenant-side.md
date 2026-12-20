@@ -32,7 +32,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 5. Postgres: SQL, репозиторий, integration (одна транзакция: memberships gone + generation bump). Проверка: `make -C backend test-integration`.
 - [x] 6. gRPC membership, `Authorize` отдаёт `tenant_generation`, composition root, debug чтения поколения. Проверка: `make -C backend check`.
 - [x] 7. Gateway: клиент membership, HTTP `closeTenantSide`, маппинг ошибок. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 8. E2e FR-7: owner закрывает → tenants 403, landlord 200; non-owner landlord 403; tenant не закрывает; новая ссылка после close; поколение выросло; комнаты остаются 501. `IMPLEMENTED` + `closeTenantSide`. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 8. E2e FR-7: owner закрывает → tenants 403, landlord 200; non-owner landlord 403; tenant не закрывает; новая ссылка после close; поколение выросло; комнаты остаются 501. `IMPLEMENTED` + `closeTenantSide`. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
@@ -55,6 +55,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 2026-12-20 — шаг 5: integration close — memberships gone, generation bump, повтор не двигает поколение.
 - [x] 2026-12-20 — шаг 6: gRPC CloseTenantSide, Authorize.tenant_generation, debug generation.
 - [x] 2026-12-20 — шаг 7: gateway HTTP closeTenantSide.
+- [x] 2026-12-20 — шаг 8: e2e 77 passed, closeTenantSide в IMPLEMENTED.
 
 ## Surprises & Discoveries
 

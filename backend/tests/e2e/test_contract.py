@@ -29,6 +29,7 @@ IMPLEMENTED = [
     "acceptInvite",
     "transferOwnership",
     "removeMember",
+    "closeTenantSide",
 ]
 
 
