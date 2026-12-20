@@ -26,6 +26,12 @@ x-nats: &nats
   image: nats:2.15-alpine
   restart: unless-stopped
   networks: [kvartirnik]
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz?js-server-only=true"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 5s
 
 services:
   # Edge and domain APIs. Host ports exist so `make ping` can reach each process.
@@ -243,9 +249,17 @@ services:
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://content:content-draft@content-db:5432/content?sslmode=disable"
+      NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      NATS_STREAM_REPLICAS: "3"
 
     depends_on:
       content-db:
+        condition: service_healthy
+      nats-1:
+        condition: service_healthy
+      nats-2:
+        condition: service_healthy
+      nats-3:
         condition: service_healthy
 
   # One Postgres per domain. Credentials differ. No shared database.

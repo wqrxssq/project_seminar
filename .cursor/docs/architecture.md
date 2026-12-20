@@ -10,25 +10,36 @@
 - `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Клиент — `grpcx.Dial`, он прокидывает request id в metadata `x-request-id`.
 - Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`.
 - `platform/accesstoken` выпускает и проверяет access JWT (`EdDSA`, TTL 15 минут, claims `iss`/`sub`/`iat`/`exp`). Identity подписывает private key, gateway проверяет public key и на запрос в identity не ходит.
+- `platform/postgres.TxManager` открывает транзакцию и кладёт её в `context`. Вложенный вызов присоединяется к внешней транзакции. Адаптер берёт tx через `postgres.DB(ctx, pool)`.
+- `platform/outbox` пишет событие в той же транзакции, что и факт, и ставит job River. Publisher после коммита шлёт envelope в JetStream (`Nats-Msg-Id` = id события) и помечает `published_at`. Периодический sweep досылает неопубликованные строки.
+- `platform/inbox` вставляет `event_id`; повторная доставка — no-op.
+- `platform/natsx` поднимает streams `EVENTS` (`events.>`) и `EVENTS_DLQ` (`dlq.>`), durable pull consumer, после `MaxDeliver` копирует сообщение в DLQ.
+- `platform/riverx` собирает River-клиент на том же pgx pool. Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
+- `platform/testkit/natstest` поднимает `nats:2.15-alpine` с JetStream.
 - `identity` больше не заглушка: HTTP `/ping` + gRPC `identity.v1.IssueAccessToken`. Postgres и телефонный login — R2.
 - `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
 ```
-internal/content/content.go                     Config (env), Run: HTTP ping + gRPC
+internal/content/content.go                     Config (env), Run: HTTP ping + gRPC + event pipeline
 internal/content/internal/domain/story.go       StoryID, Story, Deck (инвариант «ровно 4»), ErrXxx
-internal/content/internal/app/ports.go          StoryRepository
+internal/content/internal/app/ports.go          StoryRepository, TxManager, DeckAnnouncer
 internal/content/internal/app/list_stories.go   use case: Handle(ctx)
 internal/content/internal/app/get_story.go      use case: Handle(ctx, rawID), неизвестный id -> ErrStoryNotFound
-internal/content/internal/adapters/postgres/    queries/*.sql -> sqlcgen/ (sqlc), Repository
+internal/content/internal/app/announce_deck.go  пример события: колода FR-20 → outbox content.deck.ready
+internal/content/internal/adapters/postgres/    queries/*.sql -> sqlcgen/ (sqlc), Repository, Announcer
 internal/content/internal/adapters/grpcserver/  content.v1, перевод domain ↔ proto
+internal/content/internal/adapters/natsx/       durable consumer, inbox на content.deck.ready
 proto/content/v1/content.proto                  контракт gRPC
 internal/gen/content/v1/                        buf generate, коммитится
 migrations/content/000002_stories.up.sql        таблица + CHECK-и инварианта + сид
+migrations/content/000003…000010                River 002–008 и таблицы outbox/inbox
 ```
 
 Поток чтения сторис: телефон (Bearer JWT) → gateway `auth` → `httpapi` → `contentgrpc` → content `grpcserver` → `app.ListStories` → `StoryRepository` → `postgres.Repository` → `domain.NewDeck` → ответ.
+
+Поток примера события: старт content → `AnnounceDeck` проверяет колоду → транзакция `app_meta` + `outbox` + job River → publisher → JetStream `events.content.deck.ready` → consumer → `inbox`. Handler сторис в NATS не ходит. Compose поднимает процесс до `make migrate`, поэтому pipeline ретраится, пока не появятся таблицы; `/ping` при этом уже отвечает.
 
 Пока `POST /v1/auth/sessions` отвечает `501`, e2e подписывает stub access JWT тем же draft private key, что стоит у identity в compose. Это оснастка тестов, не новый HTTP-путь.
 
@@ -62,6 +73,7 @@ proto/identity/v1/identity.proto                IssueAccessToken
 2. Создай `app/<verb>_<noun>.go` со структурой, `New...` и `Handle`. Если нужен новый метод порта, добавь его в `ports.go`. Тест с fake-портом — в `app/*_test.go`.
 3. Адаптеры:
    - SQL: допиши `queries/*.sql`, запусти `make generate`, реализуй метод в `Repository`, напиши интеграционный тест;
+   - запись с событием: `TxManager.WithinTx`, внутри тот же ctx для репозитория и `outbox.Append`; handler в брокер не публикует;
    - gRPC домена: правь `proto/<svc>/v1/`, `make generate`, реализуй RPC в `grpcserver`;
    - HTTP gateway: правь `api/openapi.yaml`, запусти `make generate`, реализуй метод `StrictServerInterface` и тест через `httptest`.
 4. Подключи use case в корне сервиса (`<svc>.go`) и маршрут на gateway.
@@ -73,9 +85,10 @@ proto/identity/v1/identity.proto                IssueAccessToken
 1. `internal/<svc>/<svc>.go` — `const Name`, `Config`, `Run` (скопируй структуру из `content`: HTTP ping + gRPC).
 2. `internal/<svc>/internal/{domain,app,adapters}`.
 3. В `cmd/<svc>/main.go` замени `process.PingOnly(...)` на `process.Main(<svc>.Name, <svc>.Run)`.
-4. Новая миграция в `migrations/<svc>/` и новый блок в `sqlc.yaml`.
+4. Новая миграция в `migrations/<svc>/` и новый блок в `sqlc.yaml`. Если сервису нужны события — скопируй River 002–008 и `outbox`/`inbox` из `migrations/content/` (каждая версия River — отдельный файл: 004 и 006 нельзя в одной транзакции).
 5. Proto в `proto/<svc>/v1/`, клиент на gateway.
 6. Внешней библиотеке нужен свой vendor в `.go-arch-lint.yml`, иначе `make arch` упадёт.
+7. `NATS_URL` и при кластере `NATS_STREAM_REPLICAS=3`.
 
 ## Мобильный клиент (`mobile/`)
 
@@ -106,8 +119,6 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 
 Порядок постройки — в `.cursor/plans/roadmap.md`:
 
-- outbox/inbox и River;
-- NATS;
 - S3-presign;
 - OpenTelemetry.
 

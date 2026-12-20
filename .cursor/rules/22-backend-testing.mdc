@@ -23,7 +23,7 @@ ADR: `.cursor/docs/adr/0002-testing-strategy.md`. Без теста работа
 
 ## Integration
 
-- Только настоящая инфраструктура: Postgres с миграциями сервиса (`pgtest`), позже NATS и S3 из `platform/testkit`.
+- Только настоящая инфраструктура: Postgres с миграциями сервиса (`pgtest`), NATS JetStream (`natstest`), позже S3 из `platform/testkit`.
 - Проверяй и то, что гарантирует схема (CHECK, UNIQUE), а не только счастливый путь.
 
 ## E2E (Python, `backend/tests/e2e`)
