@@ -45,15 +45,15 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan (этот файл). Проверка: файл на месте, шаблон заполнен.
-- [ ] 2. ADR 0010: KV вместо Postgres gateway. Проверка: файл в `.cursor/docs/adr/`.
-- [ ] 3. `platform/idempotency`: Store, memory, fingerprint, unit. Проверка: `go test ./internal/platform/idempotency`, `make -C backend check`.
-- [ ] 4. NATS KV store + `natsx.OpenKeyValue`. Integration: create/get, повтор create. Проверка: `go test -tags=integration ./internal/platform/idempotency`, `make -C backend check`.
-- [ ] 5. HTTP middleware: replay, 422, 409, пропуск GET и запросов без ключа. Unit с memory store и счётчиком вызовов. Проверка: `go test ./internal/platform/idempotency ./internal/gateway/...`, `make -C backend check`.
-- [ ] 6. Gateway и compose: `NATS_URL`, бакет, middleware после JWT. Проверка: `make -C backend check`.
-- [ ] 7. OpenAPI: убрать «do not read the header yet», описать replay/TTL/422/409, `make generate`. Проверка: `make -C backend check`.
-- [ ] 8. E2e: тот же ключ и тело → тот же 501; тот же ключ и другое тело → 422. JWT/сторис/401 без регрессии. Проверка: `make -C backend up migrate ping e2e`, затем `make down`.
-- [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, правило platform. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
+- [x] 1. ExecPlan (этот файл). Проверка: файл на месте, шаблон заполнен.
+- [x] 2. ADR 0010: KV вместо Postgres gateway. Проверка: файл в `.cursor/docs/adr/`.
+- [x] 3. `platform/idempotency`: Store, memory, fingerprint, unit. Проверка: `go test ./internal/platform/idempotency`, `make -C backend check`.
+- [x] 4. NATS KV store + `natsx.OpenKeyValue`. Integration: create/get, повтор create. Проверка: `go test -tags=integration ./internal/platform/idempotency`, `make -C backend check`.
+- [x] 5. HTTP middleware: replay, 422, 409, пропуск GET и запросов без ключа. Unit с memory store и счётчиком вызовов. Проверка: `go test ./internal/platform/idempotency ./internal/gateway/...`, `make -C backend check`.
+- [x] 6. Gateway и compose: `NATS_URL`, бакет, middleware после JWT. Проверка: `make -C backend check`.
+- [x] 7. OpenAPI: убрать «do not read the header yet», описать replay/TTL/422/409, `make generate`. Проверка: `make -C backend check`.
+- [x] 8. E2e: тот же ключ и тело → тот же 501; тот же ключ и другое тело → 422. JWT/сторис/401 без регрессии. Проверка: `make -C backend up migrate ping e2e`, затем `make down`.
+- [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, правило platform. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 10. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
@@ -68,12 +68,21 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 ## Progress
 
 - [x] 2026-12-20 14:50 — ресёрч: c4 запрещает Postgres у gateway; API ≥ 2; nats.go v1.56.0 последняя; IETF draft-09 даёт 422/409; запись доменов ещё 501.
-- [ ] 2026-12-20 — шаг 1: план записан, ветка `feat/gateway-idempotency-key`.
+- [x] 2026-12-20 14:55 — шаг 1: план записан, ветка `feat/gateway-idempotency-key`.
+- [x] 2026-12-20 15:00 — шаг 2: ADR 0010.
+- [x] 2026-12-20 15:05 — шаг 3: memory store и fingerprint, `make check` зелёный.
+- [x] 2026-12-20 15:10 — шаг 4: JetStream KV, integration зелёный.
+- [x] 2026-12-20 15:20 — шаг 5: middleware, повтор не вызывает handler второй раз.
+- [x] 2026-12-20 15:25 — шаг 6: gateway и compose, unit replay/conflict.
+- [x] 2026-12-20 15:30 — шаг 7: openapi и generate, redocly без ошибок.
+- [x] 2026-12-20 15:35 — шаг 8: e2e 37 passed, стек остановлен.
+- [x] 2026-12-20 15:40 — шаг 9: architecture, notes, README, правила.
 
 ## Surprises & Discoveries
 
 - `POST /v1/auth/codes` не требует `Idempotency-Key`; middleware не должен требовать ключ там, где его нет в контракте.
 - JetStream KV — не отдельная СУБД, а stream `KV_<bucket>`. Для c4 это по-прежнему NATS, не база gateway.
+- Ключ KV не принимает произвольную строку OpenAPI, поэтому storage key — SHA-256.
 
 ## Decision Log
 
@@ -84,4 +93,8 @@ backend/tests/e2e/test_gateway.py          повтор и конфликт
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: gateway после JWT сохраняет отпечаток и ответ небезопасного запроса в JetStream KV `IDEMPOTENCY`. Повтор с тем же ключом и телом отдаёт сохранённый ответ; другое тело — 422; незавершённый повтор — 409. Postgres у gateway нет. Unit ловит, что handler на повторе не вызывается. E2e: `POST /v1/apartments` с тем же ключом снова 501, с другим телом — 422. JWT, сторис, 401 и outbox без регрессии.
+
+Не входит: R2 login, доменная идемпотентность записи факта, mobile. Roadmap R1.6 отмечается после merge.
+
+Когда домен начнёт писать, ему всё равно нужна своя идемпотентность в транзакции факта: TTL края 24 часа, кэш может истечь.

@@ -13,7 +13,7 @@ backend/
   api/openapi.yaml                  external HTTP contract (source for server and client codegen)
   proto/<service>/v1/               gRPC contract (buf)
   cmd/<service>/main.go             one line: process.Main(...)
-  internal/platform/                httpserver, grpcx, reqid, process, postgres, telemetry, natsx, outbox, inbox, riverx, testkit
+  internal/platform/                httpserver, grpcx, reqid, process, postgres, telemetry, natsx, idempotency, outbox, inbox, riverx, testkit
   internal/gen/                     generated gRPC stubs
   internal/gateway/                 api-gateway composition root
   internal/<service>/               composition root + internal/{domain,app,adapters}
@@ -24,7 +24,7 @@ backend/
   sqlc.yaml .golangci.yml .go-arch-lint.yml
 ```
 
-Processes: `api-gateway`, `identity`, `billing`, `membership`, `passport`, `metering`, `payments`, `documents`, `calendar`, `history`, `media`, `notification`, `content`.
+Processes: `api-gateway`, `identity`, `billing`, `membership`, `passport`, `metering`, `payments`, `documents`, `calendar`, `history`, `media`, `notification`, `content`. `api-gateway` has no Postgres; unsafe retries are stored in the JetStream KV bucket `IDEMPOTENCY`.
 
 ## Tools
 
@@ -50,7 +50,7 @@ make down              # stop; wipe data with: docker compose -p kvartirnik down
 
 ### What answers
 
-Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. The phone talks to `api-gateway` on `:8080`: implemented routes include `GET /v1/stories` (bearer JWT required), other protected OpenAPI paths currently return `501` `not_implemented` after the token check, and a missing token returns `401` `unauthorized`. `GET /ping` and the public auth posts stay unauthenticated. Every response carries `X-Request-ID`. `content` and `identity` listen for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
+Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. The phone talks to `api-gateway` on `:8080`: implemented routes include `GET /v1/stories` (bearer JWT required), other protected OpenAPI paths currently return `501` `not_implemented` after the token check, and a missing token returns `401` `unauthorized`. Unsafe retries send `Idempotency-Key`: the same key and body replay the stored response, a different body is `422`. `GET /ping` and the public auth posts stay unauthenticated. Every response carries `X-Request-ID`. `content` and `identity` listen for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
 
 Traces use OpenTelemetry (HTTP, gRPC, pgx, River). JSON logs include `trace_id` when a span is active. Compose does not run a collector: spans are created, export stays off until `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Set `OTEL_TRACES_EXPORTER=console` to print spans to stdout.
 
@@ -80,7 +80,7 @@ Each domain database is its own Postgres 16 container with user and database `<s
 
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
-- phone OTP login (R2) and stored `Idempotency-Key`;
+- phone OTP login (R2);
 - the domain tables;
 - NATS auth;
 - presigned upload;

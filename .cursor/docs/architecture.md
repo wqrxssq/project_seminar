@@ -1,6 +1,6 @@
 # Архитектура — как устроен код
 
-Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005 и 0008.
+Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008 и 0010.
 
 ## Процессы
 
@@ -14,11 +14,12 @@
 - `platform/postgres.Connect` вешает `otelpgx` на пул. Параметры запроса в спан не попадают. `TxManager` открывает транзакцию и кладёт её в `context`. Вложенный вызов присоединяется к внешней транзакции. Адаптер берёт tx через `postgres.DB(ctx, pool)`.
 - `platform/outbox` пишет событие в той же транзакции, что и факт, и ставит job River. Publisher после коммита шлёт envelope в JetStream (`Nats-Msg-Id` = id события) и помечает `published_at`. Периодический sweep досылает неопубликованные строки.
 - `platform/inbox` вставляет `event_id`; повторная доставка — no-op.
-- `platform/natsx` поднимает streams `EVENTS` (`events.>`) и `EVENTS_DLQ` (`dlq.>`), durable pull consumer, после `MaxDeliver` копирует сообщение в DLQ.
+- `platform/natsx` поднимает streams `EVENTS` (`events.>`) и `EVENTS_DLQ` (`dlq.>`), durable pull consumer, после `MaxDeliver` копирует сообщение в DLQ. `OpenKeyValue` открывает бакет JetStream KV.
+- `platform/idempotency` хранит `Idempotency-Key`: отпечаток method/path/query/body и готовый HTTP-ответ. Бакет `IDEMPOTENCY`, TTL 24 часа (ADR 0010). Тот же ключ и то же тело отдают сохранённый ответ; другое тело — 422; повтор незавершённого запроса — 409.
 - `platform/riverx` собирает River-клиент на том же pgx pool и ставит `otelriver` (insert/work спаны, пропагация trace в metadata job). Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
 - `platform/testkit/natstest` поднимает `nats:2.15-alpine` с JetStream.
 - `identity` больше не заглушка: HTTP `/ping` + gRPC `identity.v1.IssueAccessToken`. Postgres и телефонный login — R2.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -52,6 +53,7 @@ internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [o
   handler.go / content.go / unimplemented.go      маршруты по тегам; неживой тег → 501
   auth.go                                         bearer JWT; публичные auth POST без токена
   errors.go                                       JSON 404/405 вместо text/plain ServeMux
+platform/idempotency                              replay Idempotency-Key после JWT
 internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, deadline 2s
 ```
 
