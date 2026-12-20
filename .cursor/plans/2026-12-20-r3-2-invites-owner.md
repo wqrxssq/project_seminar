@@ -25,16 +25,16 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan. Проверка: файл на месте.
-- [ ] 2. Миграция `000003_invites`, proto membership (CreateInvite, AcceptInvite, TransferOwnership, RemoveMember), OpenAPI `x-implemented` и недостающие `400`/`404`. `make generate`. Проверка: `make -C backend check` (новые RPC пока Unimplemented на gRPC, HTTP ещё 501).
-- [ ] 3. Domain: Invite, TTL, роли counterparty/same_side, переход resident→landlord, ошибки. Unit. Проверка: `go test ./internal/membership/internal/domain/...`.
-- [ ] 4. Use case create/accept/transfer/remove, порты Store/Premium/Clock/Codes, fake. Unit: истечение, повтор, чужая сторона, база `premium_required`, Premium, FR-3, передача, удаление. Проверка: `go test ./internal/membership/...`.
-- [ ] 5. Postgres membership и integration (уникальный owner при передаче, код приглашения, схема). Проверка: `make -C backend test-integration`.
-- [ ] 6. gRPC membership, stub Premium, debug HTTP, composition root. Проверка: `make -C backend check`.
-- [ ] 7. Gateway: клиент membership, четыре HTTP-операции, маппинг ошибок. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 8. Compose: `MEMBERSHIP_GRPC_ADDR` у gateway, stub env, зависимость gateway → membership. Проверка: стек healthy.
-- [ ] 9. E2e FR-4/5/6: принятие, 410, повтор, чужая сторона, база и Premium, передача owner, удаление, FR-3. `IMPLEMENTED` и фильтр operationId. Комнаты и billing HTTP остаются 501. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
+- [x] 1. ExecPlan. Проверка: файл на месте.
+- [x] 2. Миграция `000003_invites`, proto membership (CreateInvite, AcceptInvite, TransferOwnership, RemoveMember), OpenAPI `x-implemented` и недостающие `400`/`404`. `make generate`. Проверка: `make -C backend check` (новые RPC пока Unimplemented на gRPC, HTTP ещё 501).
+- [x] 3. Domain: Invite, TTL, роли counterparty/same_side, переход resident→landlord, ошибки. Unit. Проверка: `go test ./internal/membership/internal/domain/...`.
+- [x] 4. Use case create/accept/transfer/remove, порты Store/Premium/Clock/Codes, fake. Unit: истечение, повтор, чужая сторона, база `premium_required`, Premium, FR-3, передача, удаление. Проверка: `go test ./internal/membership/...`.
+- [x] 5. Postgres membership и integration (уникальный owner при передаче, код приглашения, схема). Проверка: `make -C backend test-integration`.
+- [x] 6. gRPC membership, stub Premium, debug HTTP, composition root. Проверка: `make -C backend check`.
+- [x] 7. Gateway: клиент membership, четыре HTTP-операции, маппинг ошибок. Unit. Проверка: `go test ./internal/gateway/...`.
+- [x] 8. Compose: `MEMBERSHIP_GRPC_ADDR` у gateway, stub env, зависимость gateway → membership. Проверка: стек healthy.
+- [x] 9. E2e FR-4/5/6: принятие, 410, повтор, чужая сторона, база и Premium, передача owner, удаление, FR-3. `IMPLEMENTED` и фильтр operationId. Комнаты и billing HTTP остаются 501. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 11. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
@@ -55,10 +55,14 @@
 ## Progress
 
 - [x] 2026-12-20 18:00 — ресёрч: R3.1 membership/passport/gateway, OpenAPI invite/owner, c4 Premium-порт, FR-3…FR-6. Коды — `crypto/rand`, без новой библиотеки.
+- [x] 2026-12-20 — шаги 2–7: контракт, domain, use case, postgres, gRPC, gateway.
+- [x] 2026-12-20 — шаги 8–9: compose stub debug, e2e 72 passed.
+- [x] 2026-12-20 — шаг 10: architecture, notes, README, правило контракта.
 
 ## Surprises & Discoveries
 
-- …
+- CHECK `invites_ttl` (`expires_at > created_at`) не даёт e2e состарить ссылку одним `expires_at`. Debug expire сдвигает `created_at` на 8 суток назад.
+- Повторный accept уже состоящего на приглашённой стороне — 200, не 409. 409 только если человек уже на другой стороне.
 
 ## Decision Log
 
