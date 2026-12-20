@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 )
 
 func get(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
@@ -33,6 +34,18 @@ func TestPing(t *testing.T) {
 	var got map[string]string
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
 	assert.Equal(t, map[string]string{"service": "passport", "status": "ok"}, got)
+	assert.True(t, reqid.Valid(rec.Header().Get(reqid.Header)))
+}
+
+func TestPingKeepsValidRequestID(t *testing.T) {
+	t.Parallel()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ping", http.NoBody)
+	req.Header.Set(reqid.Header, "client-1")
+	rec := httptest.NewRecorder()
+	httpserver.NewMux("passport", nil).ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "client-1", rec.Header().Get(reqid.Header))
 }
 
 func TestNoOtherRoutesWithoutHandler(t *testing.T) {
@@ -56,6 +69,36 @@ func TestNoOtherRoutesWithoutHandler(t *testing.T) {
 	}
 }
 
+func TestWrapSeesPingMethodNotAllowed(t *testing.T) {
+	t.Parallel()
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- httpserver.Run(ctx, slog.New(slog.DiscardHandler), httpserver.Config{
+			Service: "api-gateway",
+			Addr:    addr,
+			Wrap: func(next http.Handler) http.Handler {
+				return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("X-Wrapped", "1")
+					next.ServeHTTP(w, r)
+				})
+			},
+		})
+	}()
+	require.Eventually(t, func() bool { return httpserver.Probe(t.Context(), addr) == nil }, 5*time.Second, 20*time.Millisecond)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/ping", http.NoBody)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	assert.Equal(t, "1", resp.Header.Get("X-Wrapped"))
+
+	cancel()
+	require.NoError(t, <-done)
+}
+
 func TestRoutesAreMounted(t *testing.T) {
 	t.Parallel()
 	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -65,6 +108,17 @@ func TestRoutesAreMounted(t *testing.T) {
 
 	assert.Equal(t, http.StatusTeapot, get(t, h, http.MethodGet, "/v1/stories").Code)
 	assert.Equal(t, http.StatusOK, get(t, h, http.MethodGet, "/ping").Code)
+}
+
+func TestPostPingStaysMethodNotAllowedWhenRoutesMounted(t *testing.T) {
+	t.Parallel()
+	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	})
+	rec := get(t, httpserver.NewMux("api-gateway", routes), http.MethodPost, "/ping")
+
+	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	assert.Equal(t, "GET, HEAD", rec.Header().Get("Allow"))
 }
 
 func TestListenAddr(t *testing.T) {

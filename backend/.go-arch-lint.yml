@@ -27,6 +27,7 @@ vendors:
   testing:  { in: [github.com/stretchr/testify/**, github.com/testcontainers/**] }
   grpc:     { in: [google.golang.org/grpc, google.golang.org/grpc/**] }
   protobuf: { in: [google.golang.org/protobuf, google.golang.org/protobuf/**] }
+  uuid:     { in: [github.com/google/uuid, github.com/google/uuid/**] }
 
 deps:
   cmd:
@@ -43,7 +44,7 @@ deps:
     canUse: [pgx, oapi, grpc, protobuf]
   platform:
     mayDependOn: [platform]
-    canUse: [pgx, migrate, testing, grpc]
+    canUse: [pgx, migrate, testing, grpc, uuid]
   gen:
     mayDependOn: [gen]
     canUse: [grpc, protobuf]

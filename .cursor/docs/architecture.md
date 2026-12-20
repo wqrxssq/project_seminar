@@ -6,10 +6,10 @@
 
 - 13 бинарников `cmd/<svc>`, один `Dockerfile` (`--build-arg SERVICE=<svc>`), один `go.mod`.
 - `platform/process.Main` даёт JSON-логи с полем `service`, завершение по SIGINT/SIGTERM и подкоманду `healthcheck`. Образы собраны `FROM scratch`, поэтому Docker HEALTHCHECK вызывает сам бинарник.
-- `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck.
-- `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Клиент — `grpcx.Dial`.
+- `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck. Каждый ответ несёт `X-Request-ID` (`platform/reqid`).
+- `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Клиент — `grpcx.Dial`, он прокидывает request id в metadata `x-request-id`.
 - Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Сейчас он отдаёт тег `content` и ходит в content по gRPC.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -32,9 +32,13 @@ Gateway:
 
 ```
 internal/gateway/gateway.go
-internal/gateway/internal/adapters/httpapi/       oapi-codegen, include-tags: [content]
+internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [operational]
+  handler.go / content.go / unimplemented.go      маршруты по тегам; неживой тег → 501
+  errors.go                                       JSON 404/405 вместо text/plain ServeMux
 internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, deadline 2s
 ```
+
+Когда домен оживает: в `unimplemented.go` метод тега переезжает в свой файл и вызывает `<domain>grpc`, в e2e `IMPLEMENTED` добавляется тег. `GET /ping` по-прежнему не генерируется.
 
 ## Рецепт: новый use case
 
@@ -86,7 +90,6 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 
 Порядок постройки — в `.cursor/plans/roadmap.md`:
 
-- полный strict-server gateway по `openapi.yaml` (R1.2);
 - JWT;
 - outbox/inbox и River;
 - NATS;
