@@ -9,6 +9,7 @@ import (
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
@@ -36,18 +37,28 @@ type Passport interface {
 	GetApartment(ctx context.Context, userID, apartmentID string) (passportgrpc.Apartment, error)
 }
 
-var _ StrictServerInterface = (*Server)(nil)
-
-// Server routes each OpenAPI tag. Content, auth, and apartment create/list/get
-// are live; every other operation returns errNotImplemented until its domain is wired.
-type Server struct {
-	stories  Stories
-	identity Identity
-	passport Passport
+// Membership is the invite and owner backend the HTTP adapter needs.
+type Membership interface {
+	CreateInvite(ctx context.Context, apartmentID, userID, kind string) (membershipgrpc.Invite, error)
+	AcceptInvite(ctx context.Context, code, userID string) (membershipgrpc.AcceptResult, error)
+	TransferOwnership(ctx context.Context, apartmentID, userID, newOwnerID string) error
+	RemoveMember(ctx context.Context, apartmentID, userID, memberID string) error
 }
 
-func NewServer(stories Stories, identity Identity, passport Passport) *Server {
-	return &Server{stories: stories, identity: identity, passport: passport}
+var _ StrictServerInterface = (*Server)(nil)
+
+// Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
+// invites, owner transfer, and co-member removal are live; every other
+// operation returns errNotImplemented until its domain is wired.
+type Server struct {
+	stories    Stories
+	identity   Identity
+	passport   Passport
+	membership Membership
+}
+
+func NewServer(stories Stories, identity Identity, passport Passport, membership Membership) *Server {
+	return &Server{stories: stories, identity: identity, passport: passport, membership: membership}
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and
