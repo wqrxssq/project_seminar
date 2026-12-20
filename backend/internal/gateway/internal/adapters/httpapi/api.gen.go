@@ -849,6 +849,11 @@ type Payment struct {
 // confirmed closes the month.
 type PaymentStatus string
 
+// Phone E.164 phone number. It is the user identity for sign-in.
+//
+// Example: +79991234567
+type Phone = string
+
 // PhotoIntent Optional photo. JPEG or PNG, up to 20 MB. PDF is rejected.
 type PhotoIntent struct {
 	ByteSize    int                    `json:"byte_size"`
@@ -1202,14 +1207,20 @@ type CloseTenantSideParams struct {
 
 // RequestSignInCodeJSONBody defines body for RequestSignInCode for application/json ContentType.
 type RequestSignInCodeJSONBody struct {
-	// Phone Example: +79991234567
-	Phone string `json:"phone"`
+	// Phone E.164 phone number. It is the user identity for sign-in.
+	//
+	// Example: +79991234567
+	Phone Phone `json:"phone"`
 }
 
 // CreateSessionJSONBody defines body for CreateSession for application/json ContentType.
 type CreateSessionJSONBody struct {
-	Code  string `json:"code"`
-	Phone string `json:"phone"`
+	Code string `json:"code"`
+
+	// Phone E.164 phone number. It is the user identity for sign-in.
+	//
+	// Example: +79991234567
+	Phone Phone `json:"phone"`
 }
 
 // CreateSessionParams defines parameters for CreateSession.
@@ -5437,6 +5448,20 @@ func (response RefreshSession200JSONResponse) VisitRefreshSessionResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshSession400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RefreshSession400JSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }

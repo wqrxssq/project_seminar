@@ -108,8 +108,7 @@ paths:
               required: [phone]
               properties:
                 phone:
-                  type: string
-                  example: "+79991234567"
+                  $ref: "#/components/schemas/Phone"
       responses:
         "202":
           description: Code dispatch accepted.
@@ -135,7 +134,7 @@ paths:
               required: [phone, code]
               properties:
                 phone:
-                  type: string
+                  $ref: "#/components/schemas/Phone"
                 code:
                   type: string
       responses:
@@ -181,6 +180,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -221,6 +222,7 @@ paths:
                   enum: [ios, android]
                 push_token:
                   type: string
+                  minLength: 1
       responses:
         "204":
           description: The push token is stored for this user and platform.
@@ -1477,6 +1479,11 @@ components:
               example: premium_required
             message:
               type: string
+    Phone:
+      type: string
+      pattern: "^\\+[1-9]\\d{7,14}$"
+      example: "+79991234567"
+      description: E.164 phone number. It is the user identity for sign-in.
     Session:
       type: object
       required: [access_token, refresh_token, expires_in]

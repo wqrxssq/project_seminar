@@ -1,4 +1,8 @@
+import uuid
+
 import httpx
+
+from conftest import login, unique_phone, wait_for_sign_in_code
 
 REQUEST_ID = "X-Request-ID"
 
@@ -33,8 +37,100 @@ def test_ping_stays_public(gateway: httpx.Client) -> None:
     assert resp.json() == {"service": "api-gateway", "status": "ok"}
 
 
-def test_public_auth_post_stays_unimplemented_without_token(gateway: httpx.Client) -> None:
-    resp = gateway.post("/v1/auth/codes", json={"phone": "+79991234567"})
+def test_request_code_is_accepted_without_token(gateway: httpx.Client) -> None:
+    resp = gateway.post("/v1/auth/codes", json={"phone": unique_phone()})
 
-    assert resp.status_code == 501
-    assert resp.json()["error"]["code"] == "not_implemented"
+    assert resp.status_code == 202
+    assert resp.headers[REQUEST_ID]
+
+
+def test_request_code_rejects_invalid_phone(gateway: httpx.Client) -> None:
+    resp = gateway.post("/v1/auth/codes", json={"phone": "89991234567"})
+
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "bad_request"
+
+
+def test_phone_login_opens_stories(gateway: httpx.Client) -> None:
+    session = login(gateway)
+    access = str(session["access_token"])
+    assert session["expires_in"] == 900
+
+    stories = gateway.get("/v1/stories", headers={"Authorization": f"Bearer {access}"})
+    assert stories.status_code == 200
+    assert len(stories.json()["stories"]) == 4
+
+
+def test_wrong_code_is_401(gateway: httpx.Client) -> None:
+    phone = unique_phone()
+    requested = gateway.post("/v1/auth/codes", json={"phone": phone})
+    assert requested.status_code == 202
+    code = wait_for_sign_in_code(phone)
+    wrong = "000000" if code != "000000" else "111111"
+
+    resp = gateway.post(
+        "/v1/auth/sessions",
+        json={"phone": phone, "code": wrong},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+
+    assert resp.status_code == 401
+    assert resp.json()["error"]["code"] == "unauthorized"
+
+
+def test_refresh_rotates_and_rejects_reuse(gateway: httpx.Client) -> None:
+    session = login(gateway)
+    refresh = str(session["refresh_token"])
+
+    refreshed = gateway.post("/v1/auth/sessions/refresh", json={"refresh_token": refresh})
+    assert refreshed.status_code == 200
+    new_refresh = refreshed.json()["refresh_token"]
+    assert new_refresh != refresh
+
+    reused = gateway.post("/v1/auth/sessions/refresh", json={"refresh_token": refresh})
+    assert reused.status_code == 401
+    assert reused.json()["error"]["code"] == "unauthorized"
+
+    after_reuse = gateway.post("/v1/auth/sessions/refresh", json={"refresh_token": new_refresh})
+    assert after_reuse.status_code == 401
+
+
+def test_logout_revokes_current_refresh(gateway: httpx.Client) -> None:
+    session = login(gateway)
+    access = str(session["access_token"])
+    refresh = str(session["refresh_token"])
+
+    logout = gateway.delete(
+        "/v1/auth/sessions/current",
+        headers={"Authorization": f"Bearer {access}"},
+    )
+    assert logout.status_code == 204
+
+    after = gateway.post("/v1/auth/sessions/refresh", json={"refresh_token": refresh})
+    assert after.status_code == 401
+    assert after.json()["error"]["code"] == "unauthorized"
+
+
+def test_put_device_with_product_token(gateway: httpx.Client) -> None:
+    session = login(gateway)
+    access = str(session["access_token"])
+
+    device = gateway.put(
+        "/v1/me/devices",
+        json={"platform": "ios", "push_token": "e2e-push"},
+        headers={
+            "Authorization": f"Bearer {access}",
+            "Idempotency-Key": str(uuid.uuid4()),
+        },
+    )
+    assert device.status_code == 204
+
+
+def test_login_code_is_not_returned_on_http(gateway: httpx.Client) -> None:
+    phone = unique_phone()
+    resp = gateway.post("/v1/auth/codes", json={"phone": phone})
+    assert resp.status_code == 202
+    assert resp.content == b""
+    code = wait_for_sign_in_code(phone)
+    assert len(code) == 6
+    assert code.isdigit()
