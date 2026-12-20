@@ -29,7 +29,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 2. Proto `CloseTenantSide` и `AuthorizeResponse.tenant_generation`; OpenAPI `x-implemented`, убрать «Not implemented», добавить `400`. `make generate`. Проверка: `make -C backend check` (RPC пока Unimplemented, HTTP ещё 501).
 - [x] 3. Domain: право закрыть сторону (landlord-side owner). Unit. Проверка: `go test ./internal/membership/internal/domain/...`.
 - [x] 4. Use case `CloseTenantSide`, порты Store (поколение, удаление стороны, отзыв tenant-ссылок), fake. Unit: owner закрывает, наниматели 403, landlord открывает, non-owner и tenant отказ, пустая сторона 204 без bump, повтор close не двигает поколение, новая ссылка после close, старая tenant-ссылка не принимается. Проверка: `go test ./internal/membership/...`.
-- [ ] 5. Postgres: SQL, репозиторий, integration (одна транзакция: memberships gone + generation bump). Проверка: `make -C backend test-integration`.
+- [x] 5. Postgres: SQL, репозиторий, integration (одна транзакция: memberships gone + generation bump). Проверка: `make -C backend test-integration`.
 - [ ] 6. gRPC membership, `Authorize` отдаёт `tenant_generation`, composition root, debug чтения поколения. Проверка: `make -C backend check`.
 - [ ] 7. Gateway: клиент membership, HTTP `closeTenantSide`, маппинг ошибок. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 8. E2e FR-7: owner закрывает → tenants 403, landlord 200; non-owner landlord 403; tenant не закрывает; новая ссылка после close; поколение выросло; комнаты остаются 501. `IMPLEMENTED` + `closeTenantSide`. Проверка: `make -C backend up migrate ping e2e`.
@@ -52,6 +52,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 2026-12-20 — шаг 2: proto CloseTenantSide, tenant_generation, OpenAPI x-implemented. `make check` зелёный. HTTP ещё 501.
 - [x] 2026-12-20 — шаг 3: domain CloseTenantSideError, landlord-side owner.
 - [x] 2026-12-20 — шаг 4: use case CloseTenantSide, Authorize отдаёт поколение, unit зелёные. SQL и репозиторий добавлены, чтобы Store компилировался.
+- [x] 2026-12-20 — шаг 5: integration close — memberships gone, generation bump, повтор не двигает поколение.
 
 ## Surprises & Discoveries
 
