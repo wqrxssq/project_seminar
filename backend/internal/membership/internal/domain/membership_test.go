@@ -73,3 +73,32 @@ func TestParseIDs(t *testing.T) {
 	_, err = domain.ParseApartmentID("nope")
 	require.ErrorIs(t, err, domain.ErrInvalidApartmentID)
 }
+
+func TestNewMemberIsNotOwner(t *testing.T) {
+	t.Parallel()
+	apt, err := domain.ParseApartmentID(apartmentID)
+	require.NoError(t, err)
+	user, err := domain.ParseUserID(userID)
+	require.NoError(t, err)
+
+	got, err := domain.NewMember(apt, user, domain.RoleTenant)
+	require.NoError(t, err)
+	assert.False(t, got.Owner)
+	assert.Equal(t, domain.SideTenant, got.Side)
+}
+
+func TestBecomeLandlord(t *testing.T) {
+	t.Parallel()
+	apt, err := domain.ParseApartmentID(apartmentID)
+	require.NoError(t, err)
+	user, err := domain.ParseUserID(userID)
+	require.NoError(t, err)
+	resident, err := domain.NewOwner(apt, user, domain.RoleResident)
+	require.NoError(t, err)
+
+	got, err := resident.BecomeLandlord()
+	require.NoError(t, err)
+	assert.Equal(t, domain.RoleLandlord, got.Role)
+	assert.Equal(t, domain.SideLandlord, got.Side)
+	assert.True(t, got.Owner)
+}
