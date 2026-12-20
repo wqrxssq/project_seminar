@@ -13,7 +13,7 @@ backend/
   cmd/<svc>/main.go                 # process.Main(<svc>.Name, <svc>.Run); stub: process.PingOnly("<svc>")
   internal/
     platform/                       # shared infra, no domain knowledge
-      httpserver/ process/ postgres/ grpcx/ reqid/ natsx/ outbox/ inbox/ riverx/ testkit/pgtest/ natstest/
+      httpserver/ process/ postgres/ grpcx/ reqid/ telemetry/ natsx/ outbox/ inbox/ riverx/ testkit/pgtest/ natstest/
     gen/                            # buf generate from proto/, imported by domain and gateway
     gateway/                        # api-gateway: HTTP openapi.yaml -> gRPC domains
     <svc>/
