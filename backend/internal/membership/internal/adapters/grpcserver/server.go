@@ -101,7 +101,7 @@ func (s *Server) mapErr(ctx context.Context, method string, err error) error {
 	case errors.Is(err, domain.ErrNotMember):
 		return status.Error(codes.PermissionDenied, "not a member") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrApartmentLimit):
-		return status.Error(codes.PermissionDenied, "apartment_limit") //nolint:wrapcheck // gRPC status must stay a status error
+		return status.Error(codes.ResourceExhausted, "apartment_limit") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrAlreadyMember),
 		errors.Is(err, domain.ErrSideHasOwner):
 		return status.Error(codes.AlreadyExists, "conflict") //nolint:wrapcheck // gRPC status must stay a status error
