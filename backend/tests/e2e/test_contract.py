@@ -25,6 +25,10 @@ IMPLEMENTED = [
     "listApartments",
     "createApartment",
     "getApartment",
+    "createInvite",
+    "acceptInvite",
+    "transferOwnership",
+    "removeMember",
 ]
 
 
