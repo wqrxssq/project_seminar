@@ -102,7 +102,7 @@ func (nopTx) WithinTx(ctx context.Context, fn func(context.Context) error) error
 type fakeRefresh struct{}
 
 func (fakeRefresh) RefreshToken() (string, string, error) {
-	return "refresh-plain", "refresh-hash", nil
+	return "refresh-plain", fakeRefresh{}.HashRefresh("refresh-plain"), nil
 }
 
 func (fakeRefresh) HashRefresh(plain string) string { return "hash:" + plain }
