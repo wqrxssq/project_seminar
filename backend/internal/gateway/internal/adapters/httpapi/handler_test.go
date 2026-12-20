@@ -17,6 +17,7 @@ import (
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 )
@@ -54,15 +55,46 @@ type testAPI struct {
 
 func newAPI(t *testing.T, stories httpapi.Stories) testAPI {
 	t.Helper()
+	return newAPIWithIdentity(t, stories, stubIdentity{})
+}
+
+func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.Identity) testAPI {
+	t.Helper()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
-	token, _, err := accesstoken.NewSigner(priv).Issue(testUserID)
+	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
+
+type stubIdentity struct {
+	requestErr error
+	createErr  error
+	refreshErr error
+}
+
+func (s stubIdentity) RequestSignInCode(context.Context, string) error { return s.requestErr }
+
+func (s stubIdentity) CreateSession(context.Context, string, string) (identitygrpc.Session, error) {
+	if s.createErr != nil {
+		return identitygrpc.Session{}, s.createErr
+	}
+	return identitygrpc.Session{AccessToken: "access", RefreshToken: "refresh", ExpiresIn: 900}, nil
+}
+
+func (s stubIdentity) RefreshSession(context.Context, string) (identitygrpc.Session, error) {
+	if s.refreshErr != nil {
+		return identitygrpc.Session{}, s.refreshErr
+	}
+	return identitygrpc.Session{AccessToken: "access2", RefreshToken: "refresh2", ExpiresIn: 900}, nil
+}
+
+func (stubIdentity) RevokeSession(context.Context, string, string) error { return nil }
+
+func (stubIdentity) PutDevice(context.Context, string, string, string) error { return nil }
 
 func do(t *testing.T, api testAPI, method, path string, body []byte, auth bool) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
@@ -176,13 +208,42 @@ func TestUnimplementedOperationIs501(t *testing.T) {
 	}, body)
 }
 
-func TestPublicAuthRouteStaysUnimplementedWithoutToken(t *testing.T) {
+func TestPublicAuthRouteRequestsCodeWithoutToken(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	rec, body := do(t, api, http.MethodPost, "/v1/auth/codes", []byte(`{"phone":"+79991234567"}`), false)
+	rec, _ := do(t, api, http.MethodPost, "/v1/auth/codes", []byte(`{"phone":"+79991234567"}`), false)
 
-	require.Equal(t, http.StatusNotImplemented, rec.Code)
-	assert.Equal(t, "not_implemented", body["error"].(map[string]any)["code"])
+	require.Equal(t, http.StatusAccepted, rec.Code)
+}
+
+func TestCreateSessionReturnsTokens(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	rec, body := doKey(t, api, http.MethodPost, "/v1/auth/sessions", []byte(`{"phone":"+79991234567","code":"123456"}`), false, "login-1")
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "access", body["access_token"])
+	assert.Equal(t, "refresh", body["refresh_token"])
+	assert.InDelta(t, 900, body["expires_in"], 0)
+}
+
+func TestCreateSessionRejectsBadCode(t *testing.T) {
+	t.Parallel()
+	api := newAPIWithIdentity(t, stubStories{}, stubIdentity{createErr: identitygrpc.ErrUnauthenticated})
+	rec, body := doKey(t, api, http.MethodPost, "/v1/auth/sessions", []byte(`{"phone":"+79991234567","code":"000000"}`), false, "login-2")
+
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
+	assert.Equal(t, "unauthorized", body["error"].(map[string]any)["code"])
+}
+
+func TestLogoutAndDeviceNeedBearer(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	rec, _ := do(t, api, http.MethodDelete, "/v1/auth/sessions/current", nil, true)
+	require.Equal(t, http.StatusNoContent, rec.Code)
+
+	rec, _ = doKey(t, api, http.MethodPut, "/v1/me/devices", []byte(`{"platform":"ios","push_token":"abc"}`), true, "dev-1")
+	require.Equal(t, http.StatusNoContent, rec.Code)
 }
 
 func TestUnknownPathIsJSONNotFound(t *testing.T) {

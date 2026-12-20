@@ -78,6 +78,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 16:35 — шаг 7: postgres repository, integration зелёные.
 - [x] 2026-12-20 16:45 — шаг 8: proto RPC, grpcserver, identity Run с Postgres.
 - [x] 2026-12-20 16:50 — шаг 9: access JWT несёт `sid`, ParseSession.
+- [x] 2026-12-20 17:05 — шаг 10–11: gateway вызывает identity, compose, `x-implemented`.
 
 ## Surprises & Discoveries
 

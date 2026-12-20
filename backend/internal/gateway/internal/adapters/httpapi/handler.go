@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 )
@@ -18,16 +19,26 @@ type Stories interface {
 	GetStory(ctx context.Context, id string) (contentgrpc.Story, error)
 }
 
-var _ StrictServerInterface = (*Server)(nil)
-
-// Server routes each OpenAPI tag. Only content is live; every other
-// operation returns errNotImplemented until its domain is wired.
-type Server struct {
-	stories Stories
+// Identity is the login backend the HTTP adapter needs.
+type Identity interface {
+	RequestSignInCode(ctx context.Context, phone string) error
+	CreateSession(ctx context.Context, phone, code string) (identitygrpc.Session, error)
+	RefreshSession(ctx context.Context, refreshToken string) (identitygrpc.Session, error)
+	RevokeSession(ctx context.Context, userID, sessionID string) error
+	PutDevice(ctx context.Context, userID, platform, pushToken string) error
 }
 
-func NewServer(stories Stories) *Server {
-	return &Server{stories: stories}
+var _ StrictServerInterface = (*Server)(nil)
+
+// Server routes each OpenAPI tag. Content and auth are live; every other
+// operation returns errNotImplemented until its domain is wired.
+type Server struct {
+	stories  Stories
+	identity Identity
+}
+
+func NewServer(stories Stories, identity Identity) *Server {
+	return &Server{stories: stories, identity: identity}
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and

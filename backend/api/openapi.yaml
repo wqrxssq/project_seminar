@@ -9,14 +9,15 @@ info:
     that gateway; those calls are not described here.
 
     Status of this repository: operations marked x-implemented are served
-    (GET /ping everywhere, stories through api-gateway). Every other path
-    below is a contract sketch: api-gateway registers it and answers 501
-    with error.code not_implemented until the domain is wired. Protected
-    operations need a bearer access JWT; a missing or invalid token is 401
-    with error.code unauthorized. Public routes are GET /ping and the three
-    auth posts marked security: []. Field lists name what the SRS and the
-    domain note already require. They are not a finished schema. Every
-    gateway response carries X-Request-ID. Errors use the Error schema.
+    (GET /ping everywhere, stories and phone login through api-gateway).
+    Every other path below is a contract sketch: api-gateway registers it
+    and answers 501 with error.code not_implemented until the domain is
+    wired. Protected operations need a bearer access JWT; a missing or
+    invalid token is 401 with error.code unauthorized. Public routes are
+    GET /ping and the three auth posts marked security: []. Field lists
+    name what the SRS and the domain note already require. They are not a
+    finished schema. Every gateway response carries X-Request-ID. Errors
+    use the Error schema.
 
     Product sources: ../docs/c4.md, ../docs/PRD.md, ../docs/SRS.md.
 
@@ -92,10 +93,12 @@ paths:
       tags: [auth]
       operationId: requestSignInCode
       summary: Send a one-time sign-in code
+      x-implemented: true
       security: []
       description: |
-        Not implemented. The draft channel is a phone number. The SMS provider
-        is outside this API. The SRS does not fix the registration channel.
+        The draft channel is a phone number in E.164. The SMS provider is
+        outside this API. The SRS does not fix the registration channel.
+        Local stacks log the code instead of sending SMS.
       requestBody:
         required: true
         content:
@@ -109,7 +112,7 @@ paths:
                   example: "+79991234567"
       responses:
         "202":
-          description: Not implemented. Code dispatch accepted.
+          description: Code dispatch accepted.
         "400":
           $ref: "#/components/responses/BadRequest"
 
@@ -118,8 +121,9 @@ paths:
       tags: [auth]
       operationId: createSession
       summary: Exchange a code for tokens
+      x-implemented: true
       security: []
-      description: Not implemented. Access token lifetime is 15 minutes.
+      description: Access token lifetime is 15 minutes. The first successful login creates the user.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -136,7 +140,7 @@ paths:
                   type: string
       responses:
         "200":
-          description: Not implemented.
+          description: Access and refresh tokens for the new session.
           content:
             application/json:
               schema:
@@ -157,8 +161,9 @@ paths:
       tags: [auth]
       operationId: refreshSession
       summary: Refresh an access token
+      x-implemented: true
       security: []
-      description: Not implemented.
+      description: Rotates the refresh token and issues a new access JWT.
       requestBody:
         required: true
         content:
@@ -171,7 +176,7 @@ paths:
                   type: string
       responses:
         "200":
-          description: Not implemented.
+          description: A new access and refresh token pair.
           content:
             application/json:
               schema:
@@ -184,10 +189,11 @@ paths:
       tags: [auth]
       operationId: deleteCurrentSession
       summary: End the current session
-      description: Not implemented.
+      x-implemented: true
+      description: Revokes the session named by the access token. Other sessions stay signed in.
       responses:
         "204":
-          description: Not implemented.
+          description: The current session is revoked.
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -196,9 +202,10 @@ paths:
       tags: [auth]
       operationId: putDevice
       summary: Register a push token
+      x-implemented: true
       description: |
-        Not implemented. identity stores the device token. notification reads
-        tokens at send time. Delivery itself is APNs or FCM, outside this API.
+        identity stores the device token. notification reads tokens at send
+        time. Delivery itself is APNs or FCM, outside this API.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -216,7 +223,9 @@ paths:
                   type: string
       responses:
         "204":
-          description: Not implemented.
+          description: The push token is stored for this user and platform.
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
