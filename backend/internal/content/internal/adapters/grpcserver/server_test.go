@@ -10,7 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -83,10 +82,8 @@ func start(t *testing.T, repo app.StoryRepository) contentv1.ContentServiceClien
 	srv := grpcserver.NewServer(app.NewListStories(repo), app.NewGetStory(repo), slog.New(slog.DiscardHandler))
 	go func() {
 		done <- grpcx.Run(ctx, slog.New(slog.DiscardHandler), grpcx.Config{
-			Addr: addr,
-			Register: func(s *grpc.Server) {
-				grpcserver.Register(s, srv)
-			},
+			Addr:     addr,
+			Register: grpcserver.Bind(srv),
 		})
 	}()
 	t.Cleanup(func() {

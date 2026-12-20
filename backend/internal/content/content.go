@@ -8,7 +8,6 @@ import (
 	"log/slog"
 
 	"github.com/caarlos0/env/v11"
-	"google.golang.org/grpc"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/adapters/grpcserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/adapters/httpapi"
@@ -51,10 +50,8 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	errCh := make(chan error, 2)
 	go func() {
 		errCh <- grpcx.Run(runCtx, logger, grpcx.Config{
-			Addr: cfg.GRPCListenAddr,
-			Register: func(s *grpc.Server) {
-				grpcserver.Register(s, grpcAPI)
-			},
+			Addr:     cfg.GRPCListenAddr,
+			Register: grpcserver.Bind(grpcAPI),
 		})
 	}()
 	if err := grpcx.WaitReady(runCtx, cfg.GRPCListenAddr); err != nil {

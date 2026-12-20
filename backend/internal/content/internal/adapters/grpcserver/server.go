@@ -27,9 +27,12 @@ func NewServer(list *app.ListStories, get *app.GetStory, logger *slog.Logger) *S
 	return &Server{list: list, get: get, logger: logger}
 }
 
-// Register attaches ContentService to srv.
-func Register(srv *grpc.Server, s *Server) {
-	contentv1.RegisterContentServiceServer(srv, s)
+// Bind returns a grpcx register hook so the composition root does not
+// import google.golang.org/grpc.
+func Bind(s *Server) func(*grpc.Server) {
+	return func(srv *grpc.Server) {
+		contentv1.RegisterContentServiceServer(srv, s)
+	}
 }
 
 func (s *Server) ListStories(ctx context.Context, _ *contentv1.ListStoriesRequest) (*contentv1.ListStoriesResponse, error) {
