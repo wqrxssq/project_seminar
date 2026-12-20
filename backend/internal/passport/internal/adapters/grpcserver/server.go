@@ -18,14 +18,36 @@ import (
 // Server implements passportv1.PassportServiceServer.
 type Server struct {
 	passportv1.UnimplementedPassportServiceServer
-	create *app.CreateApartment
-	list   *app.ListApartments
-	get    *app.GetApartment
-	logger *slog.Logger
+	create          *app.CreateApartment
+	list            *app.ListApartments
+	get             *app.GetApartment
+	createRoom      *app.CreateRoom
+	updateRoom      *app.UpdateRoom
+	createAppliance *app.CreateAppliance
+	updateAppliance *app.UpdateAppliance
+	logger          *slog.Logger
 }
 
-func NewServer(create *app.CreateApartment, list *app.ListApartments, get *app.GetApartment, logger *slog.Logger) *Server {
-	return &Server{create: create, list: list, get: get, logger: logger}
+func NewServer(
+	create *app.CreateApartment,
+	list *app.ListApartments,
+	get *app.GetApartment,
+	createRoom *app.CreateRoom,
+	updateRoom *app.UpdateRoom,
+	createAppliance *app.CreateAppliance,
+	updateAppliance *app.UpdateAppliance,
+	logger *slog.Logger,
+) *Server {
+	return &Server{
+		create:          create,
+		list:            list,
+		get:             get,
+		createRoom:      createRoom,
+		updateRoom:      updateRoom,
+		createAppliance: createAppliance,
+		updateAppliance: updateAppliance,
+		logger:          logger,
+	}
 }
 
 // Bind returns a grpcx register hook so the composition root does not
@@ -64,11 +86,46 @@ func (s *Server) GetApartment(ctx context.Context, req *passportv1.GetApartmentR
 	return &passportv1.GetApartmentResponse{Apartment: toProto(view)}, nil
 }
 
+func (s *Server) CreateRoom(ctx context.Context, req *passportv1.CreateRoomRequest) (*passportv1.CreateRoomResponse, error) {
+	room, err := s.createRoom.Handle(ctx, req.GetUserId(), req.GetApartmentId(), req.GetName())
+	if err != nil {
+		return nil, s.mapErr(ctx, "CreateRoom", err)
+	}
+	return &passportv1.CreateRoomResponse{Room: roomToProto(room)}, nil
+}
+
+func (s *Server) UpdateRoom(ctx context.Context, req *passportv1.UpdateRoomRequest) (*passportv1.UpdateRoomResponse, error) {
+	room, err := s.updateRoom.Handle(ctx, req.GetUserId(), req.GetApartmentId(), req.GetRoomId(), req.GetName())
+	if err != nil {
+		return nil, s.mapErr(ctx, "UpdateRoom", err)
+	}
+	return &passportv1.UpdateRoomResponse{Room: roomToProto(room)}, nil
+}
+
+func (s *Server) CreateAppliance(ctx context.Context, req *passportv1.CreateApplianceRequest) (*passportv1.CreateApplianceResponse, error) {
+	appliance, err := s.createAppliance.Handle(ctx, req.GetUserId(), req.GetApartmentId(), req.GetName(), req.GetRoomId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "CreateAppliance", err)
+	}
+	return &passportv1.CreateApplianceResponse{Appliance: applianceToProto(appliance)}, nil
+}
+
+func (s *Server) UpdateAppliance(ctx context.Context, req *passportv1.UpdateApplianceRequest) (*passportv1.UpdateApplianceResponse, error) {
+	appliance, err := s.updateAppliance.Handle(ctx, req.GetUserId(), req.GetApartmentId(), req.GetApplianceId(), req.GetName(), req.GetRoomId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "UpdateAppliance", err)
+	}
+	return &passportv1.UpdateApplianceResponse{Appliance: applianceToProto(appliance)}, nil
+}
+
 func (s *Server) mapErr(ctx context.Context, method string, err error) error {
 	switch {
 	case errors.Is(err, domain.ErrInvalidApartmentID),
 		errors.Is(err, domain.ErrInvalidUserID),
-		errors.Is(err, domain.ErrInvalidRole):
+		errors.Is(err, domain.ErrInvalidRole),
+		errors.Is(err, domain.ErrInvalidRoomID),
+		errors.Is(err, domain.ErrInvalidApplianceID),
+		errors.Is(err, domain.ErrInvalidName):
 		return status.Error(codes.InvalidArgument, "invalid argument") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrNotMember):
 		return status.Error(codes.PermissionDenied, "not a member") //nolint:wrapcheck // gRPC status must stay a status error
@@ -76,8 +133,10 @@ func (s *Server) mapErr(ctx context.Context, method string, err error) error {
 		return status.Error(codes.ResourceExhausted, "apartment_limit") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrAlreadyMember):
 		return status.Error(codes.AlreadyExists, "conflict") //nolint:wrapcheck // gRPC status must stay a status error
-	case errors.Is(err, domain.ErrApartmentNotFound):
-		return status.Error(codes.NotFound, "apartment not found") //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrApartmentNotFound),
+		errors.Is(err, domain.ErrRoomNotFound),
+		errors.Is(err, domain.ErrApplianceNotFound):
+		return status.Error(codes.NotFound, "not found") //nolint:wrapcheck // gRPC status must stay a status error
 	default:
 		return s.internal(ctx, method, err)
 	}
@@ -97,12 +156,32 @@ func toProto(view domain.View) *passportv1.Apartment {
 			Owner:  m.Owner,
 		})
 	}
+	rooms := make([]*passportv1.Room, 0, len(view.Rooms))
+	for _, room := range view.Rooms {
+		rooms = append(rooms, roomToProto(room))
+	}
+	appliances := make([]*passportv1.Appliance, 0, len(view.Appliances))
+	for _, appliance := range view.Appliances {
+		appliances = append(appliances, applianceToProto(appliance))
+	}
 	return &passportv1.Apartment{
 		Id:         string(view.Apartment.ID),
 		Role:       string(view.Role),
 		Status:     string(view.Apartment.Status),
-		Rooms:      []*passportv1.Room{},
-		Appliances: []*passportv1.Appliance{},
+		Rooms:      rooms,
+		Appliances: appliances,
 		Members:    members,
 	}
+}
+
+func roomToProto(room domain.Room) *passportv1.Room {
+	return &passportv1.Room{Id: string(room.ID), Name: room.Name}
+}
+
+func applianceToProto(appliance domain.Appliance) *passportv1.Appliance {
+	out := &passportv1.Appliance{Id: string(appliance.ID), Name: appliance.Name}
+	if appliance.RoomID != nil {
+		out.RoomId = string(*appliance.RoomID)
+	}
+	return out
 }

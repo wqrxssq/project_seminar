@@ -61,15 +61,67 @@ func TestCreateListGetApartment(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
+func TestCreateRoomAndApplianceVisibleOnGet(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+
+	created, err := client.CreateApartment(rpcCtx(t), &passportv1.CreateApartmentRequest{
+		UserId: userID,
+		Role:   "landlord",
+	})
+	require.NoError(t, err)
+	apartmentID := created.GetApartment().GetId()
+
+	room, err := client.CreateRoom(rpcCtx(t), &passportv1.CreateRoomRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		Name:        "Кухня",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "Кухня", room.GetRoom().GetName())
+
+	appliance, err := client.CreateAppliance(rpcCtx(t), &passportv1.CreateApplianceRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		Name:        "Плита",
+		RoomId:      room.GetRoom().GetId(),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, room.GetRoom().GetId(), appliance.GetAppliance().GetRoomId())
+
+	got, err := client.GetApartment(rpcCtx(t), &passportv1.GetApartmentRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+	})
+	require.NoError(t, err)
+	require.Len(t, got.GetApartment().GetRooms(), 1)
+	assert.Equal(t, "Кухня", got.GetApartment().GetRooms()[0].GetName())
+	require.Len(t, got.GetApartment().GetAppliances(), 1)
+	assert.Equal(t, room.GetRoom().GetId(), got.GetApartment().GetAppliances()[0].GetRoomId())
+
+	_, err = client.CreateRoom(rpcCtx(t), &passportv1.CreateRoomRequest{
+		UserId:      otherUser,
+		ApartmentId: apartmentID,
+		Name:        "Зал",
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
 func start(t *testing.T) passportv1.PassportServiceClient {
 	t.Helper()
 	store := newMemStore()
 	members := newFakeMembership()
 	logger := slog.New(slog.DiscardHandler)
+	ids := seqIDs{}
 	api := grpcserver.NewServer(
-		app.NewCreateApartment(store, members, billingstub.New(), seqIDs{}, passthroughTx{}),
+		app.NewCreateApartment(store, members, billingstub.New(), ids, passthroughTx{}),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
+		app.NewCreateRoom(store, members, ids),
+		app.NewUpdateRoom(store, members),
+		app.NewCreateAppliance(store, members, ids),
+		app.NewUpdateAppliance(store, members),
 		logger,
 	)
 
