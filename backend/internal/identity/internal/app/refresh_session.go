@@ -27,15 +27,27 @@ func (uc *RefreshSession) Handle(ctx context.Context, rawRefresh string) (Sessio
 		return SessionTokens{}, domain.ErrRefreshRejected
 	}
 	var out SessionTokens
+	var rejected error
 	err := uc.tx.WithinTx(ctx, func(ctx context.Context) error {
 		tokens, err := uc.rotate(ctx, rawRefresh)
+		if errors.Is(err, domain.ErrRefreshRejected) {
+			// Reuse detection revokes the session; that write must commit.
+			rejected = err
+			return nil
+		}
 		if err != nil {
 			return err
 		}
 		out = tokens
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return SessionTokens{}, err
+	}
+	if rejected != nil {
+		return SessionTokens{}, rejected
+	}
+	return out, nil
 }
 
 func (uc *RefreshSession) rotate(ctx context.Context, rawRefresh string) (SessionTokens, error) {

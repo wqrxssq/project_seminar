@@ -72,6 +72,30 @@ func TestCreateSessionLocksAfterMaxAttempts(t *testing.T) {
 	_ = store
 }
 
+func TestCreateSessionKeepsFailedAttemptsWhenTxRollsBackOnError(t *testing.T) {
+	t.Parallel()
+	now := time.Unix(1_700_000_000, 0).UTC()
+	store := newFakeStore()
+	require.NoError(t, store.SaveSignInCode(t.Context(), app.SignInRecord{
+		Phone:     "+79991234567",
+		CodeHash:  fakeHasher{}.Hash("+79991234567", "123456"),
+		ExpiresAt: now.Add(domain.SignInCodeTTL),
+		SentAt:    now,
+	}))
+	uc := app.NewCreateSession(store, rollbackTx{store: store}, fakeHasher{}, fakeRefresh{}, stubSessionIssuer{}, frozenClock{now: now})
+	for range domain.SignInMaxAttempts {
+		_, err := uc.Handle(t.Context(), "+79991234567", "000000")
+		require.ErrorIs(t, err, domain.ErrSignInRejected)
+	}
+	rec, err := store.GetSignInCode(t.Context(), "+79991234567")
+	require.NoError(t, err)
+	assert.Equal(t, domain.SignInMaxAttempts, rec.Attempts)
+	assert.True(t, rec.Consumed)
+
+	_, err = uc.Handle(t.Context(), "+79991234567", "123456")
+	require.ErrorIs(t, err, domain.ErrSignInRejected)
+}
+
 func TestCreateSessionRejectsInvalidPhone(t *testing.T) {
 	t.Parallel()
 	_, uc := primedLogin(t, "123456")

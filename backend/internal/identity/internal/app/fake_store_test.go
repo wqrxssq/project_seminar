@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 	"time"
 
@@ -188,5 +189,50 @@ func (s *fakeStore) UpsertDevice(_ context.Context, userID domain.UserID, platfo
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.devices[string(userID)+"/"+string(platform)] = pushToken
+	return nil
+}
+
+func (s *fakeStore) clone() *fakeStore {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := newFakeStore()
+	out.nextUser = s.nextUser
+	out.nextSess = s.nextSess
+	maps.Copy(out.codes, s.codes)
+	maps.Copy(out.users, s.users)
+	maps.Copy(out.usersID, s.usersID)
+	maps.Copy(out.sessions, s.sessions)
+	maps.Copy(out.byHash, s.byHash)
+	maps.Copy(out.byPrev, s.byPrev)
+	maps.Copy(out.devices, s.devices)
+	return out
+}
+
+func (s *fakeStore) restore(from *fakeStore) {
+	copied := from.clone()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.codes = copied.codes
+	s.users = copied.users
+	s.usersID = copied.usersID
+	s.sessions = copied.sessions
+	s.byHash = copied.byHash
+	s.byPrev = copied.byPrev
+	s.devices = copied.devices
+	s.nextUser = copied.nextUser
+	s.nextSess = copied.nextSess
+}
+
+// rollbackTx matches postgres.TxManager: an error from fn discards writes.
+type rollbackTx struct {
+	store *fakeStore
+}
+
+func (t rollbackTx) WithinTx(ctx context.Context, fn func(context.Context) error) error {
+	snap := t.store.clone()
+	if err := fn(ctx); err != nil {
+		t.store.restore(snap)
+		return err
+	}
 	return nil
 }

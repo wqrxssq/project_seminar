@@ -42,15 +42,27 @@ func (uc *CreateSession) Handle(ctx context.Context, rawPhone, rawCode string) (
 	}
 
 	var out SessionTokens
+	var rejected error
 	err = uc.tx.WithinTx(ctx, func(ctx context.Context) error {
 		tokens, err := uc.exchange(ctx, phone, code)
+		if errors.Is(err, domain.ErrSignInRejected) {
+			// Attempt counters and lockouts must survive the rejection.
+			rejected = err
+			return nil
+		}
 		if err != nil {
 			return err
 		}
 		out = tokens
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return SessionTokens{}, err
+	}
+	if rejected != nil {
+		return SessionTokens{}, rejected
+	}
+	return out, nil
 }
 
 func (uc *CreateSession) exchange(ctx context.Context, phone domain.Phone, code string) (SessionTokens, error) {

@@ -40,6 +40,33 @@ func TestRefreshRotatesAndRejectsReuse(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrRefreshRejected)
 }
 
+func TestRefreshReuseRevokesWhenTxRollsBackOnError(t *testing.T) {
+	t.Parallel()
+	now := time.Unix(1_700_000_000, 0).UTC()
+	store := newFakeStore()
+	require.NoError(t, store.SaveSignInCode(t.Context(), app.SignInRecord{
+		Phone:     "+79991234567",
+		CodeHash:  fakeHasher{}.Hash("+79991234567", "123456"),
+		ExpiresAt: now.Add(domain.SignInCodeTTL),
+		SentAt:    now,
+	}))
+	refresh := &seqRefresh{}
+	tx := rollbackTx{store: store}
+	create := app.NewCreateSession(store, tx, fakeHasher{}, refresh, stubSessionIssuer{}, frozenClock{now: now})
+	created, err := create.Handle(t.Context(), "+79991234567", "123456")
+	require.NoError(t, err)
+
+	uc := app.NewRefreshSession(store, tx, refresh, stubSessionIssuer{}, frozenClock{now: now})
+	got, err := uc.Handle(t.Context(), created.RefreshToken)
+	require.NoError(t, err)
+
+	_, err = uc.Handle(t.Context(), created.RefreshToken)
+	require.ErrorIs(t, err, domain.ErrRefreshRejected)
+
+	_, err = uc.Handle(t.Context(), got.RefreshToken)
+	require.ErrorIs(t, err, domain.ErrRefreshRejected)
+}
+
 func TestRefreshRejectsUnknownToken(t *testing.T) {
 	t.Parallel()
 	uc := app.NewRefreshSession(newFakeStore(), nopTx{}, fakeRefresh{}, stubSessionIssuer{}, frozenClock{now: time.Now().UTC()})
