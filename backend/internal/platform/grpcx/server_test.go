@@ -9,10 +9,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health/grpc_health_v1"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -21,9 +25,10 @@ import (
 )
 
 const (
-	waitMethod   = "/grpcx.test.Waiter/Wait"
-	panicMethod  = "/grpcx.test.Panicker/Boom"
-	echoIDMethod = "/grpcx.test.EchoID/Echo"
+	waitMethod      = "/grpcx.test.Waiter/Wait"
+	panicMethod     = "/grpcx.test.Panicker/Boom"
+	echoIDMethod    = "/grpcx.test.EchoID/Echo"
+	echoTraceMethod = "/grpcx.test.EchoTrace/Echo"
 )
 
 func TestRunServesHealthAndStops(t *testing.T) {
@@ -121,6 +126,88 @@ func TestDialForwardsRequestID(t *testing.T) {
 	defer rpcCancel()
 	require.NoError(t, conn.Invoke(rpcCtx, echoIDMethod, &emptypb.Empty{}, &emptypb.Empty{}))
 	assert.Equal(t, "client-1", <-got)
+
+	cancel()
+	require.NoError(t, <-done)
+}
+
+func TestServerGeneratesRequestIDWhenMissing(t *testing.T) {
+	t.Parallel()
+	addr := freeAddr(t)
+	got := make(chan string, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+	done := make(chan error, 1)
+	go func() {
+		done <- grpcx.Run(ctx, slog.New(slog.DiscardHandler), grpcx.Config{
+			Addr: addr,
+			Register: func(s *grpc.Server) {
+				registerEchoID(s, got)
+			},
+		})
+	}()
+	require.NoError(t, grpcx.WaitReady(t.Context(), addr))
+
+	conn, err := grpcx.Dial(addr)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+
+	rpcCtx, rpcCancel := context.WithTimeout(t.Context(), time.Second)
+	defer rpcCancel()
+	require.NoError(t, conn.Invoke(rpcCtx, echoIDMethod, &emptypb.Empty{}, &emptypb.Empty{}))
+	assert.True(t, reqid.Valid(<-got))
+
+	cancel()
+	require.NoError(t, <-done)
+}
+
+func TestClientAndServerShareTrace(t *testing.T) {
+	sr := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sr), sdktrace.WithSampler(sdktrace.AlwaysSample()))
+	prev := otel.GetTracerProvider()
+	prevProp := otel.GetTextMapPropagator()
+	otel.SetTracerProvider(tp)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+	t.Cleanup(func() {
+		_ = tp.Shutdown(context.Background())
+		otel.SetTracerProvider(prev)
+		otel.SetTextMapPropagator(prevProp)
+	})
+
+	addr := freeAddr(t)
+	got := make(chan string, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+	done := make(chan error, 1)
+	go func() {
+		done <- grpcx.Run(ctx, slog.New(slog.DiscardHandler), grpcx.Config{
+			Addr: addr,
+			Register: func(s *grpc.Server) {
+				registerEchoTrace(s, got)
+			},
+		})
+	}()
+	require.NoError(t, grpcx.WaitReady(t.Context(), addr))
+
+	conn, err := grpcx.Dial(addr)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+
+	rpcCtx, rpcCancel := context.WithTimeout(t.Context(), time.Second)
+	defer rpcCancel()
+	require.NoError(t, conn.Invoke(rpcCtx, echoTraceMethod, &emptypb.Empty{}, &emptypb.Empty{}))
+	serverTrace := <-got
+	require.NotEmpty(t, serverTrace)
+
+	require.Eventually(t, func() bool { return len(sr.Ended()) >= 2 }, 2*time.Second, 10*time.Millisecond)
+	var traces []string
+	for _, span := range sr.Ended() {
+		traces = append(traces, span.SpanContext().TraceID().String())
+	}
+	assert.Contains(t, traces, serverTrace)
+	for _, id := range traces {
+		assert.Equal(t, serverTrace, id)
+	}
 
 	cancel()
 	require.NoError(t, <-done)
@@ -227,6 +314,31 @@ func registerPanic(s *grpc.Server) {
 	}, struct{}{})
 }
 
+func registerEchoTrace(s *grpc.Server, got chan<- string) {
+	s.RegisterService(&grpc.ServiceDesc{
+		ServiceName: "grpcx.test.EchoTrace",
+		HandlerType: (*any)(nil),
+		Methods: []grpc.MethodDesc{{
+			MethodName: "Echo",
+			Handler: func(_ any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+				in := new(emptypb.Empty)
+				if err := dec(in); err != nil {
+					return nil, err
+				}
+				handler := func(ctx context.Context, _ any) (any, error) {
+					got <- trace.SpanContextFromContext(ctx).TraceID().String()
+					return &emptypb.Empty{}, nil
+				}
+				if interceptor == nil {
+					return handler(ctx, in)
+				}
+				info := &grpc.UnaryServerInfo{FullMethod: echoTraceMethod}
+				return interceptor(ctx, in, info, handler)
+			},
+		}},
+	}, struct{}{})
+}
+
 func registerEchoID(s *grpc.Server, got chan<- string) {
 	s.RegisterService(&grpc.ServiceDesc{
 		ServiceName: "grpcx.test.EchoID",
@@ -239,12 +351,7 @@ func registerEchoID(s *grpc.Server, got chan<- string) {
 					return nil, err
 				}
 				handler := func(ctx context.Context, _ any) (any, error) {
-					md, _ := metadata.FromIncomingContext(ctx)
-					id := ""
-					if vals := md.Get(reqid.MetadataKey); len(vals) > 0 {
-						id = vals[0]
-					}
-					got <- id
+					got <- reqid.FromContext(ctx)
 					return &emptypb.Empty{}, nil
 				}
 				if interceptor == nil {

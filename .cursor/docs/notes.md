@@ -2,6 +2,9 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **OTLP exporter при пустом endpoint ходит на localhost:4318**, а не в no-op. Пока коллектора нет, `telemetry.Setup` ставит no-op, если не заданы `OTEL_TRACES_EXPORTER` и OTLP endpoint. Для отладки: `OTEL_TRACES_EXPORTER=console`.
+- 2026-12-20 — **`otelpgx.NewTracer` снимает global TracerProvider в момент вызова**. `process.Main` должен вызвать `telemetry.Setup` до `postgres.Connect`.
+- 2026-12-20 — **`otelriver` v0.12.0 в своём go.mod держит River v0.41.0**, но с нашим v0.51.3 собирается и пишет `river.insert_many`.
 - 2026-12-20 — **River 004 и 006 нельзя в одной транзакции Postgres**: 004 добавляет enum `pending`, 006 строит по нему `IMMUTABLE` функцию. golang-migrate гоняет файл целиком в транзакции, поэтому каждая версия River — свой `NNNNNN_river_00N`.
 - 2026-12-20 — **`make up` стартует content до `make migrate`**. Event pipeline ретраится, `/ping` не ждёт outbox. Иначе `compose up --wait` не дойдёт до migrate.
 - 2026-12-20 — **JetStream stream с `Replicas: 3` на одном узле testcontainers не создаётся**. В тестах `EnsureStreams(..., 1)`, в compose `NATS_STREAM_REPLICAS=3`.

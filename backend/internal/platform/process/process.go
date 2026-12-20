@@ -9,8 +9,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/telemetry"
 )
 
 // RunFunc runs a service until ctx is cancelled.
@@ -29,9 +31,22 @@ func Main(service string, run RunFunc) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("service", service)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 
+	shutdown, err := telemetry.Setup(ctx, service)
+	if err != nil {
+		stop()
+		logger.ErrorContext(ctx, "telemetry", "err", err)
+		os.Exit(1)
+	}
+	logger = telemetry.WrapLogger(logger)
+
 	logger.InfoContext(ctx, "starting")
-	err := run(ctx, logger)
+	err = run(ctx, logger)
 	stop()
+
+	flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	_ = shutdown(flushCtx)
+	cancel()
+
 	if err != nil {
 		logger.ErrorContext(ctx, "exited", "err", err)
 		os.Exit(1)

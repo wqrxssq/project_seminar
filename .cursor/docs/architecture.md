@@ -5,16 +5,17 @@
 ## Процессы
 
 - 13 бинарников `cmd/<svc>`, один `Dockerfile` (`--build-arg SERVICE=<svc>`), один `go.mod`.
-- `platform/process.Main` даёт JSON-логи с полем `service`, завершение по SIGINT/SIGTERM и подкоманду `healthcheck`. Образы собраны `FROM scratch`, поэтому Docker HEALTHCHECK вызывает сам бинарник.
-- `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck. Каждый ответ несёт `X-Request-ID` (`platform/reqid`).
-- `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Клиент — `grpcx.Dial`, он прокидывает request id в metadata `x-request-id`.
+- `platform/process.Main` даёт JSON-логи с полем `service`, поднимает OpenTelemetry (`platform/telemetry`) и гасит его при выходе, завершение по SIGINT/SIGTERM и подкоманду `healthcheck`. Образы собраны `FROM scratch`, поэтому Docker HEALTHCHECK вызывает сам бинарник. Подкоманда `healthcheck` трассер не стартует.
+- `platform/telemetry` ставит TracerProvider и W3C-пропагаторы. Спаны создаются всегда. Пока нет `OTEL_EXPORTER_OTLP_ENDPOINT` и не задан `OTEL_TRACES_EXPORTER=console|otlp`, экспорт — no-op: коллектора в compose нет, дефолтный OTLP иначе стучится в `localhost:4318`. JSON-логи получают `trace_id`, `span_id` и `request_id` из context.
+- `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck. Каждый ответ несёт `X-Request-ID` (`platform/reqid`). `httpserver.Run` оборачивает handler в `otelhttp`; `GET`/`HEAD /ping` не трассируются.
+- `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Сервер и `grpcx.Dial` инструментированы `otelgrpc`. Health RPC не трассируются. Клиент прокидывает request id в metadata `x-request-id`, сервер кладёт его в context (`reqid.Choose`).
 - Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`.
 - `platform/accesstoken` выпускает и проверяет access JWT (`EdDSA`, TTL 15 минут, claims `iss`/`sub`/`iat`/`exp`). Identity подписывает private key, gateway проверяет public key и на запрос в identity не ходит.
-- `platform/postgres.TxManager` открывает транзакцию и кладёт её в `context`. Вложенный вызов присоединяется к внешней транзакции. Адаптер берёт tx через `postgres.DB(ctx, pool)`.
+- `platform/postgres.Connect` вешает `otelpgx` на пул. Параметры запроса в спан не попадают. `TxManager` открывает транзакцию и кладёт её в `context`. Вложенный вызов присоединяется к внешней транзакции. Адаптер берёт tx через `postgres.DB(ctx, pool)`.
 - `platform/outbox` пишет событие в той же транзакции, что и факт, и ставит job River. Publisher после коммита шлёт envelope в JetStream (`Nats-Msg-Id` = id события) и помечает `published_at`. Периодический sweep досылает неопубликованные строки.
 - `platform/inbox` вставляет `event_id`; повторная доставка — no-op.
 - `platform/natsx` поднимает streams `EVENTS` (`events.>`) и `EVENTS_DLQ` (`dlq.>`), durable pull consumer, после `MaxDeliver` копирует сообщение в DLQ.
-- `platform/riverx` собирает River-клиент на том же pgx pool. Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
+- `platform/riverx` собирает River-клиент на том же pgx pool и ставит `otelriver` (insert/work спаны, пропагация trace в metadata job). Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
 - `platform/testkit/natstest` поднимает `nats:2.15-alpine` с JetStream.
 - `identity` больше не заглушка: HTTP `/ping` + gRPC `identity.v1.IssueAccessToken`. Postgres и телефонный login — R2.
 - `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
@@ -120,6 +121,6 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 Порядок постройки — в `.cursor/plans/roadmap.md`:
 
 - S3-presign;
-- OpenTelemetry.
+- трейсы NATS JetStream.
 
 Каждый пункт сначала появляется в `platform/`, потом в сервисе.
