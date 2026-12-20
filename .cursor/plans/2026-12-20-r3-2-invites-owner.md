@@ -2,7 +2,7 @@
 
 - Ветка: `feat/membership-invites-owner`
 - Шаг roadmap: R3.2
-- Статус: in progress
+- Статус: done
 - Требования: FR-3, FR-4, FR-5, FR-6, NFR-6, NFR-10, NFR-11 (второй человек стороны); US-3, US-4, US-5, US-6; TC-03…TC-05, TC-07…TC-10, TC-22 (приглашение другой роли на базе)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -35,7 +35,7 @@
 - [x] 8. Compose: `MEMBERSHIP_GRPC_ADDR` у gateway, stub env, зависимость gateway → membership. Проверка: стек healthy.
 - [x] 9. E2e FR-4/5/6: принятие, 410, повтор, чужая сторона, база и Premium, передача owner, удаление, FR-3. `IMPLEMENTED` и фильтр operationId. Комнаты и billing HTTP остаются 501. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 11. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 11. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -58,6 +58,7 @@
 - [x] 2026-12-20 — шаги 2–7: контракт, domain, use case, postgres, gRPC, gateway.
 - [x] 2026-12-20 — шаги 8–9: compose stub debug, e2e 72 passed.
 - [x] 2026-12-20 — шаг 10: architecture, notes, README, правило контракта.
+- [x] 2026-12-20 — шаг 11: `make -C backend check-all` зелёный, e2e 72 passed.
 
 ## Surprises & Discoveries
 
@@ -78,4 +79,8 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: createInvite, acceptInvite, transferOwnership, removeMember; TTL 7×24h; FR-3 resident→landlord; Premium stub deny/allow/users; e2e FR-4/5/6. `check-all` зелёный.
+
+Не сделано (вне среза): закрытие стороны нанимателя (R3.3), комнаты (R3.4), настоящий billing (R4), River-уборка просроченных ссылок, FR-19 плательщик-арендодатель.
+
+Улучшить позже: заменить stub на gRPC billing, когда появится entitlement; уборка истекших приглашений воркером.
