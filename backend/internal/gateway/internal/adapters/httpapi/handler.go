@@ -30,8 +30,9 @@ func NewServer(stories Stories) *Server {
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and
-// never leak their text to the client.
-func NewHandler(s *Server, logger *slog.Logger) http.Handler {
+// never leak their text to the client. parser checks the access JWT on every
+// route except the public auth posts.
+func NewHandler(s *Server, parser TokenParser, logger *slog.Logger) http.Handler {
 	strict := StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
@@ -54,7 +55,7 @@ func NewHandler(s *Server, logger *slog.Logger) http.Handler {
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
 		},
 	})
-	return JSONErrors(api)
+	return JSONErrors(RequireAccessToken(parser, api))
 }
 
 func notFound(code, msg string) NotFoundJSONResponse {
