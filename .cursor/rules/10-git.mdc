@@ -1,17 +1,18 @@
 ---
-description: Git workflow, branches, commits, push policy
+description: Git workflow, branches, commits, push and stacked PR policy
 alwaysApply: true
 ---
 
 # Git
 
-Модель: trunk-based, squash merge, линейная история. Подробности — в `.cursor/docs/adr/0003-git-workflow.md`.
+Модель: trunk-based, squash merge, линейная история. Подробности — в `.cursor/docs/adr/0009-autonomous-pr-and-stacks.md`.
 
 ## Ветки
 
 - `master` — trunk, всегда зелёный. Напрямую в него не коммить.
 - Ветка на одну задачу живёт от нескольких часов до пары дней: `<type>/<scope>-<slug>`, латиница, kebab-case. Например: `feat/identity-login-code`, `fix/content-empty-deck`, `chore/ci-cache`.
-- Перед началом работы: `git switch master && git pull --ff-only` (pull можно без вопросов), потом `git switch -c <branch>`.
+- Независимая задача: `git switch master && git pull --ff-only`, потом `git switch -c <branch>`.
+- Задача зависит от открытого PR: ветка от головы той ветки, не от `master`.
 
 ## Коммиты — Conventional Commits на английском
 
@@ -38,15 +39,20 @@ alwaysApply: true
 2. `git status` — нет мусора, секретов и бинарников. Новый мусор сначала добавь в `.gitignore`.
 3. lefthook (`lefthook install`) проверяет формат и сообщение. `--no-verify` не используй.
 
-## Push и merge — только с разрешения
+## Push и PR — сам, когда проверки зелёные
 
 - Без вопросов: `commit`, `switch -c`, `rebase` своей неопубликованной ветки, `stash`, `fetch`, `pull --ff-only`.
-- Только после явного «да» пользователя: `push`, создание PR, merge на GitHub, удаление remote-веток, push тегов.
-- Никогда: `push --force` в `master`, переписывание опубликованной истории, коммит секретов.
-- Готовую ветку предлагай так: «ветка `X`, N коммитов, check-all зелёный — пушить и открывать PR?».
+- Сам, без вопроса: `git push -u origin HEAD` и открытие PR, если выполнено определение «готово» (`00-core.mdc`), нужные проверки зелёные (`check-all` для кода, `make check` для docs/rules), `verifier` без блокеров, дерево чистое.
+- Сам, без вопроса: `git push --force-with-lease` в свою feature-ветку после rebase стека. В `master` force запрещён всегда.
+- Только после явного «да»: merge на GitHub, `push --force`, удаление remote-веток, push тегов.
+- Никогда: любой force в `master`, коммит секретов.
+- Если `gh auth status` не залогинен: `GH_TOKEN` из `git credential fill` с вводом `protocol=https` и `host=github.com`. Интерактивный `gh auth login` не запускай. Токен не печатай.
 
-## PR и merge
+## Как открывать PR
 
-- Заголовок PR — будущий коммит в master (Conventional Commits, проверяет `pr-title.yml`).
-- Merge только squash, после зелёного CI. Ветку после merge удалить.
+- Заголовок — будущий коммит в `master` (Conventional Commits, проверяет `pr-title.yml`). Тело — `.github/pull_request_template.md`. PR ready for review, не draft.
+- Независимая задача: `gh pr create --base master`. Такие PR в стек не складывай.
+- Зависимая задача при открытом нижнем PR: `gh pr create --base <ветка-предыдущего>`, затем стек GitHub: `gh extension install github/gh-stack` при необходимости и `gh stack link --open <нижний-pr> <верхний-pr>`. Не запускай интерактивные `gh stack init` без имён и `gh stack submit` без `--auto --open`. Ревьюер видит карту стека и diff только слоя.
+- После открытия PR сообщи URL и можно брать следующую задачу. Merge не делай.
+- Merge только squash, после зелёного CI. Ветку после merge удалить — с разрешения на remote.
 - Релизы — аннотированные теги `vX.Y.Z` на master (SemVer).
