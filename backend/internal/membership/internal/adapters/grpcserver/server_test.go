@@ -53,6 +53,35 @@ func TestClaimOwnerAndAuthorize(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
+func TestCreateInviteAndPremiumRequired(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+	_, err := client.ClaimOwner(rpcCtx(t), &membershipv1.ClaimOwnerRequest{
+		ApartmentId:    apartmentID,
+		UserId:         userID,
+		Role:           "landlord",
+		ApartmentLimit: 5,
+	})
+	require.NoError(t, err)
+
+	created, err := client.CreateInvite(rpcCtx(t), &membershipv1.CreateInviteRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+		Kind:        "counterparty",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "counterparty", created.GetKind())
+	assert.NotEmpty(t, created.GetCode())
+
+	_, err = client.CreateInvite(rpcCtx(t), &membershipv1.CreateInviteRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+		Kind:        "same_side",
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+}
+
 func TestClaimOwnerRejectsBadRole(t *testing.T) {
 	t.Parallel()
 	client := start(t)
@@ -75,6 +104,10 @@ func start(t *testing.T) membershipv1.MembershipServiceClient {
 		app.NewAuthorize(store),
 		app.NewListUserApartments(store),
 		app.NewListMembers(store),
+		app.NewCreateInvite(store, passthroughTx{}, denyPremium{}, systemClock{}, seqCode{}),
+		app.NewAcceptInvite(store, passthroughTx{}, denyPremium{}, systemClock{}),
+		app.NewTransferOwnership(store, passthroughTx{}),
+		app.NewRemoveMember(store, passthroughTx{}),
 		logger,
 	)
 
@@ -116,6 +149,18 @@ func rpcCtx(t *testing.T) context.Context {
 	t.Cleanup(cancel)
 	return ctx
 }
+
+type denyPremium struct{}
+
+func (denyPremium) HasPremium(context.Context, domain.UserID) (bool, error) { return false, nil }
+
+type systemClock struct{}
+
+func (systemClock) Now() time.Time { return time.Now() }
+
+type seqCode struct{}
+
+func (seqCode) NewCode() (string, error) { return "grpc-invite-code", nil }
 
 type passthroughTx struct{}
 
