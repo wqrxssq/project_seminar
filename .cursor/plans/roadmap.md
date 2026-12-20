@@ -17,14 +17,14 @@
 
 - [x] R1.1 `platform/grpcx` + `buf`: proto `content.v1`; gateway ходит в content по gRPC; HTTP домена скрыт за gateway (#6)
 - [x] R1.2 api-gateway: strict server по всему `openapi.yaml`, маршрутизация по тегам, единая ошибка, request id (#7)
-- [ ] R1.3 JWT: выпуск в identity (заглушка ключей), проверка на gateway, e2e без токена → 401 (снять обход security в `test_contract.py` для gateway) — открыт #10
-- [ ] R1.4 `platform/pgx` TxManager, `platform/outbox`/`inbox`, River, `platform/natsx`, testkit NATS. Пример события на content или passport — открыт #11
-- [ ] R1.5 Наблюдаемость: OpenTelemetry (трейсы HTTP, gRPC, pgx), `slog` с trace id — открыт #13
-- [ ] R1.6 Idempotency-Key на gateway (NFR и c4: безопасные повторы) — открыт #14
+- [x] R1.3 JWT: выпуск в identity (заглушка ключей), проверка на gateway, e2e без токена → 401 (снять обход security в `test_contract.py` для gateway) (#10)
+- [x] R1.4 `platform/pgx` TxManager, `platform/outbox`/`inbox`, River, `platform/natsx`, testkit NATS. Пример события на content или passport (#11)
+- [x] R1.5 Наблюдаемость: OpenTelemetry (трейсы HTTP, gRPC, pgx), `slog` с trace id (#13)
+- [x] R1.6 Idempotency-Key на gateway (NFR и c4: безопасные повторы) (#14)
 
 ## R2. Вход — identity (FR-13, частично NFR)
 
-- [ ] Одноразовый код по телефону (SMS-адаптер за портом, в dev — лог), сессии, refresh, устройства
+- [ ] Одноразовый код по телефону (SMS-адаптер за портом, в dev — лог), сессии, refresh, устройства — открыт #16
 
 ## R3. Квартира и доступ — membership + passport (FR-1…FR-8)
 

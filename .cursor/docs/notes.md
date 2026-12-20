@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **Wrap-up R1 оставил R1.3–R1.6 без `[x]`**, потому что PR ещё не были влиты. После merge отметку ставит следующий wrap-up, а не повторная реализация пунктов.
 - 2026-12-20 — **`ConsumeSignInCode` — `:execrows`**. Ноль обновлённых строк значит, что код уже погашен: репозиторий отдаёт `app.ErrNotFound`, use case — `domain.ErrSignInRejected`. Иначе параллельный `POST /v1/auth/sessions` с одним OTP плодит сессии. В той же транзакции строку кода бери `SELECT … FOR UPDATE`.
 - 2026-12-20 — **Проигранная ротация refresh — не Internal**. `RotateSessionRefresh` на 0 строк даёт `app.ErrNotFound`; use case обязан вернуть `domain.ErrRefreshRejected`, иначе gateway отвечает 500. Повтор уже ротированного токена по-прежнему отзывает сессию: запрос, который стартовал после чужого refresh, для сервера неотличим от reuse.
 - 2026-12-20 — **CHECK `attempts <= 5` не должен становиться 500**. `IncrementSignInAttempts` обновляет только `attempts < 5`; шестой инкремент — `ErrNotFound` → 401. `InsertUser` при гонке первого входа — `ON CONFLICT (phone) DO UPDATE … RETURNING`, не unique violation.
