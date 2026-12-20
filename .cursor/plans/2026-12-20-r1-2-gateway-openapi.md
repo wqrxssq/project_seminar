@@ -74,7 +74,7 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 - [x] 2. Полный strict-server: `exclude-tags: [operational]`, generate, обработчики по тегам, content без регрессии, остальные операции `501`. Проверка: `go test ./internal/gateway/...`, `make -C backend check`.
 - [x] 3. Единая JSON-ошибка: 400/404/405/500/501, неизвестный путь больше не `text/plain`, внутренности не утекают, `Allow` на 405 сохраняется. Проверка: unit httpapi, `make -C backend check`.
 - [x] 4. E2e gateway: request id, 501, JSON 404/405/400, сторис как раньше. Schemathesis по-прежнему только `content`. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 5. Документация: `architecture.md`, `notes.md`, правило `24-api-contract.mdc`, `backend/README.md`, описание в `openapi.yaml`. R1.1 в roadmap отметить (уже в master). Проверка: пути и команды совпадают с репозиторием.
+- [x] 5. Документация: `architecture.md`, `notes.md`, правило `24-api-contract.mdc`, `backend/README.md`, описание в `openapi.yaml`. R1.1 в roadmap отметить (уже в master). Проверка: пути и команды совпадают с репозиторием.
 - [ ] 6. verifier + `make -C backend check-all`. Замечания исправить и повторить.
 
 ## Приёмка
@@ -95,6 +95,7 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 - [x] 2026-12-20 13:50 — шаг 2: полный strict-server, 37 операций `501`, сторис без регрессии.
 - [x] 2026-12-20 14:05 — шаг 3: JSON 404/405/400, `Allow` на месте, wrap на всём mux gateway.
 - [x] 2026-12-20 14:15 — шаг 4: e2e 28 passed, curl-приёмка совпала.
+- [x] 2026-12-20 14:25 — шаг 5: документация и правило контракта обновлены, redocly lint зелёный.
 
 ## Surprises & Discoveries
 

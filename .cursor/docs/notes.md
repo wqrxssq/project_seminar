@@ -2,8 +2,10 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **oapi-codegen не проверяет enum path-параметра `StoryId`**. `GET /v1/stories/taxes` доходит до хендлера и даёт 404 `story_not_found`, не 400. UUID в path проверяется на bind и даёт JSON 400.
+- 2026-12-20 — **ServeMux 404/405 пишет `text/plain`**. На gateway это перехватывает `httpapi.JSONErrors`; `Config.Wrap` нужен, чтобы покрыть ещё и `POST /ping`.
 - 2026-12-20 — **gRPC тянет `golang.org/x/net`**. После добавления grpc v1.86.0 govulncheck поймал GO-2026-7051 в `x/net@v0.63.0`; чинится `go get golang.org/x/net@v0.64.0`.
-- 2026-12-20 — **go-arch-lint glob `pkg/**` не матчит сам `pkg`**. Импорт `google.golang.org/grpc` требует vendor `in: [google.golang.org/grpc, google.golang.org/grpc/**]`. У pgx хватает `/**`, потому что импортируется `.../pgx/v5`.
+- 2026-12-20 — **go-arch-lint glob `pkg/**` не матчит сам `pkg`**. Импорт `google.golang.org/grpc` и `github.com/google/uuid` требует vendor `in: [pkg, pkg/**]`. У pgx хватает `/**`, потому что импортируется `.../pgx/v5`.
 - 2026-12-18 — **`t('key', 'fallback')` обходит типизацию ключей i18next**: срабатывает перегрузка с `defaultValue`. Значения по умолчанию не передавай, все строки держи в `ru.json`.
 - 2026-12-18 — **В Node есть полный `Intl`**, поэтому обычные jest-тесты не заметят пропажу полифила Hermes. Тест plural-форм удаляет `Intl.PluralRules` и грузит i18n через `jest.isolateModules`. Динамический `import()` jest-expo не транспилирует, нужен `require`.
 - 2026-12-18 — **`pnpm doctor` — встроенная команда pnpm 12**, она перекрывает одноимённый скрипт. expo-doctor запускай через `pnpm doctor:expo`. Встроенные команды: `pnpm help`.
@@ -18,7 +20,7 @@
 - 2026-12-17 — **Не передавай сигнальный ctx в `http.Server.BaseContext`.** По SIGTERM он отменяет запросы в полёте, и graceful shutdown перестаёт быть мягким. Регрессию ловит `TestShutdownLetsInFlightRequestFinish`.
 - 2026-12-17 — **Между `make up` и `make migrate`** `content` уже healthy, но `GET /v1/stories` на gateway отвечает 500 (таблицы нет). Порядок в CI и в `check-all` — up, migrate, e2e. Миграции при старте сервиса — кандидат в R1.
 - 2026-12-20 — **`content` после R1.1 не отдаёт `/v1/stories` по HTTP**: ответ 404 от ServeMux. Читать сторис нужно с gateway `:8080`. gRPC content слушает `:9090` только в compose-сети.
-- 2026-12-17 — **Пути вне спецификации** (`/v1/stories/`) отдают `text/plain 404` от ServeMux, а не JSON `Error`. Единая ошибка появится на gateway (R1.2).
+- 2026-12-20 — **Пути вне спецификации** на gateway (`/v1/stories/`) отдают JSON `Error` с `code=not_found`. Доменный HTTP по-прежнему только `/ping`.
 - 2026-12-17 — **Интеграционные подтесты** изолированы транзакцией с rollback (`inTx`): один контейнер на пакет, без зависимости от порядка.
 - 2026-12-17 — **Путь к репозиторию содержит пробел** (`project seminar`). В shell пути всегда бери в кавычки. В Makefile используй только относительные пути: `dir` и `patsubst` режут по пробелам. golang-migrate в тестах читает файлы через `iofs`, а не через `file://` URL.
 - 2026-12-17 — **MinIO больше не публикует образы** (archived 2026, `quay.io` отвечает 401). В compose вместо него RustFS (`rustfs/rustfs:1.0.7`), сервис называется `s3` (ADR 0006).

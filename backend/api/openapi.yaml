@@ -10,8 +10,11 @@ info:
 
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories through api-gateway). Every other path
-    below is a contract sketch. Field lists name what the
-    SRS and the domain note already require. They are not a finished schema.
+    below is a contract sketch: api-gateway registers it and answers 501
+    with error.code not_implemented until the domain is wired. Field lists
+    name what the SRS and the domain note already require. They are not a
+    finished schema. Every gateway response carries X-Request-ID. Errors
+    use the Error schema.
 
     Product sources: ../docs/c4.md, ../docs/PRD.md, ../docs/SRS.md.
 

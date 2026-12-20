@@ -15,7 +15,7 @@
 
 ## R1. Платформа
 
-- [ ] R1.1 `platform/grpcx` + `buf`: proto `content.v1`; gateway ходит в content по gRPC; HTTP домена скрыт за gateway
+- [x] R1.1 `platform/grpcx` + `buf`: proto `content.v1`; gateway ходит в content по gRPC; HTTP домена скрыт за gateway
 - [ ] R1.2 api-gateway: strict server по всему `openapi.yaml`, маршрутизация по тегам, единая ошибка, request id
 - [ ] R1.3 JWT: выпуск в identity (заглушка ключей), проверка на gateway, e2e без токена → 401 (снять обход security в `test_contract.py` для gateway)
 - [ ] R1.4 `platform/pgx` TxManager, `platform/outbox`/`inbox`, River, `platform/natsx`, testkit NATS. Пример события на content или passport

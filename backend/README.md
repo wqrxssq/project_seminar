@@ -13,7 +13,7 @@ backend/
   api/openapi.yaml                  external HTTP contract (source for server and client codegen)
   proto/<service>/v1/               gRPC contract (buf)
   cmd/<service>/main.go             one line: process.Main(...)
-  internal/platform/                httpserver, grpcx, process, postgres, testkit
+  internal/platform/                httpserver, grpcx, reqid, process, postgres, testkit
   internal/gen/                     generated gRPC stubs
   internal/gateway/                 api-gateway composition root
   internal/<service>/               composition root + internal/{domain,app,adapters}
@@ -50,7 +50,7 @@ make down              # stop; wipe data with: docker compose -p kvartirnik down
 
 ### What answers
 
-Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. Stories are read from `api-gateway`: `GET /v1/stories`. `content` listens for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
+Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. The phone talks to `api-gateway` on `:8080`: implemented routes include `GET /v1/stories`, other OpenAPI paths currently return `501` `not_implemented`. Every response carries `X-Request-ID`. `content` listens for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
 
 | Process | Host port |
 |---|---|
@@ -78,8 +78,7 @@ Each domain database is its own Postgres 16 container with user and database `<s
 
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
-- full gateway routing for every OpenAPI tag;
-- JWT and `Idempotency-Key`;
+- JWT and stored `Idempotency-Key`;
 - River with outbox and inbox;
 - the domain tables;
 - NATS auth;
