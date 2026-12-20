@@ -21,6 +21,16 @@ var (
 	ErrApartmentLimit = errors.New("apartment limit reached")
 	// ErrAlreadyMember is returned when membership reports a conflicting claim.
 	ErrAlreadyMember = errors.New("already a member")
+	// ErrInvalidRoomID is returned when a room id is not a UUID.
+	ErrInvalidRoomID = errors.New("invalid room id")
+	// ErrInvalidApplianceID is returned when an appliance id is not a UUID.
+	ErrInvalidApplianceID = errors.New("invalid appliance id")
+	// ErrInvalidName is returned when a room or appliance name is empty or too long.
+	ErrInvalidName = errors.New("invalid name")
+	// ErrRoomNotFound is returned when the room is missing from this apartment.
+	ErrRoomNotFound = errors.New("room not found")
+	// ErrApplianceNotFound is returned when the appliance is missing from this apartment.
+	ErrApplianceNotFound = errors.New("appliance not found")
 )
 
 var uuidRE = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -55,6 +65,28 @@ const (
 	RoleTenant   Role = "tenant"
 	RoleResident Role = "resident"
 )
+
+// RoomID is issued by passport when a room is added.
+type RoomID string
+
+// ParseRoomID accepts a UUID room id.
+func ParseRoomID(raw string) (RoomID, error) {
+	if !uuidRE.MatchString(raw) {
+		return "", ErrInvalidRoomID
+	}
+	return RoomID(raw), nil
+}
+
+// ApplianceID is issued by passport when an appliance is added.
+type ApplianceID string
+
+// ParseApplianceID accepts a UUID appliance id.
+func ParseApplianceID(raw string) (ApplianceID, error) {
+	if !uuidRE.MatchString(raw) {
+		return "", ErrInvalidApplianceID
+	}
+	return ApplianceID(raw), nil
+}
 
 // ParseRole accepts landlord, tenant, or resident.
 func ParseRole(raw string) (Role, error) {

@@ -50,9 +50,11 @@ type Member struct {
 	Owner  bool
 }
 
-// View is the passport returned to the caller. Rooms and appliances stay empty in R3.1.
+// View is the passport returned to the caller.
 type View struct {
-	Apartment Apartment
-	Role      Role
-	Members   []Member
+	Apartment  Apartment
+	Role       Role
+	Members    []Member
+	Rooms      []Room
+	Appliances []Appliance
 }
