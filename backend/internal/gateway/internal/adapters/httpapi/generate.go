@@ -1,4 +1,4 @@
-// Package httpapi serves the content slice of api/openapi.yaml.
+// Package httpapi serves api/openapi.yaml for api-gateway.
 package httpapi
 
 //go:generate go tool oapi-codegen -config oapi-codegen.yaml ../../../../../api/openapi.yaml

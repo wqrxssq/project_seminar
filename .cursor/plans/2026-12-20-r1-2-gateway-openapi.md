@@ -71,7 +71,7 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 Каждый шаг — один коммит, у каждого есть проверка.
 
 - [x] 1. `platform/reqid` + request id на всём HTTP (`httpserver`) и проброс в `grpcx.Dial`. Unit: генерация, валидный входящий id, отброс мусора, metadata на gRPC. Проверка: `go test ./internal/platform/reqid ./internal/platform/httpserver ./internal/platform/grpcx`, `make -C backend check`.
-- [ ] 2. Полный strict-server: `exclude-tags: [operational]`, generate, обработчики по тегам, content без регрессии, остальные операции `501`. Проверка: `go test ./internal/gateway/...`, `make -C backend check`.
+- [x] 2. Полный strict-server: `exclude-tags: [operational]`, generate, обработчики по тегам, content без регрессии, остальные операции `501`. Проверка: `go test ./internal/gateway/...`, `make -C backend check`.
 - [ ] 3. Единая JSON-ошибка: 400/404/405/500/501, неизвестный путь больше не `text/plain`, внутренности не утекают, `Allow` на 405 сохраняется. Проверка: unit httpapi, `make -C backend check`.
 - [ ] 4. E2e gateway: request id, 501, JSON 404/405/400, сторис как раньше. Schemathesis по-прежнему только `content`. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 5. Документация: `architecture.md`, `notes.md`, правило `24-api-contract.mdc`, `backend/README.md`, описание в `openapi.yaml`. R1.1 в roadmap отметить (уже в master). Проверка: пути и команды совпадают с репозиторием.
@@ -92,6 +92,7 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 - [x] 2026-12-20 13:10 — ресёрч: R1.1 в `origin/master`, oapi-codegen v2.9.0, полная генерация в `/tmp` даёт 39 операций.
 - [x] 2026-12-20 13:20 — ветка `feat/gateway-openapi-strict` от актуального `master`.
 - [x] 2026-12-20 13:35 — шаг 1: `platform/reqid`, HTTP `X-Request-ID`, gRPC metadata; `make check` зелёный.
+- [x] 2026-12-20 13:50 — шаг 2: полный strict-server, 37 операций `501`, сторис без регрессии.
 
 ## Surprises & Discoveries
 

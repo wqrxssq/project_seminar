@@ -87,6 +87,16 @@ func TestGetStory(t *testing.T) {
 	}
 }
 
+func TestUnimplementedOperationIs501(t *testing.T) {
+	t.Parallel()
+	rec, body := do(t, newHandler(stubStories{}), "/v1/apartments")
+
+	require.Equal(t, http.StatusNotImplemented, rec.Code)
+	assert.Equal(t, map[string]any{
+		"error": map[string]any{"code": "not_implemented", "message": "not implemented"},
+	}, body)
+}
+
 func TestInternalErrorDoesNotLeak(t *testing.T) {
 	t.Parallel()
 	h := newHandler(stubStories{err: errors.New("dial tcp 10.0.0.5:9090")})

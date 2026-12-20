@@ -8,11 +8,476 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for AcceptInviteResultRole.
+const (
+	AcceptInviteResultRoleLandlord AcceptInviteResultRole = "landlord"
+	AcceptInviteResultRoleResident AcceptInviteResultRole = "resident"
+	AcceptInviteResultRoleTenant   AcceptInviteResultRole = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the AcceptInviteResultRole enum.
+func (e AcceptInviteResultRole) Valid() bool {
+	switch e {
+	case AcceptInviteResultRoleLandlord:
+		return true
+	case AcceptInviteResultRoleResident:
+		return true
+	case AcceptInviteResultRoleTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApartmentMembersRole.
+const (
+	ApartmentMembersRoleLandlord ApartmentMembersRole = "landlord"
+	ApartmentMembersRoleResident ApartmentMembersRole = "resident"
+	ApartmentMembersRoleTenant   ApartmentMembersRole = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ApartmentMembersRole enum.
+func (e ApartmentMembersRole) Valid() bool {
+	switch e {
+	case ApartmentMembersRoleLandlord:
+		return true
+	case ApartmentMembersRoleResident:
+		return true
+	case ApartmentMembersRoleTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApartmentRole.
+const (
+	ApartmentRoleLandlord ApartmentRole = "landlord"
+	ApartmentRoleResident ApartmentRole = "resident"
+	ApartmentRoleTenant   ApartmentRole = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ApartmentRole enum.
+func (e ApartmentRole) Valid() bool {
+	switch e {
+	case ApartmentRoleLandlord:
+		return true
+	case ApartmentRoleResident:
+		return true
+	case ApartmentRoleTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApartmentStatus.
+const (
+	Active       ApartmentStatus = "active"
+	Provisioning ApartmentStatus = "provisioning"
+)
+
+// Valid indicates whether the value is a known member of the ApartmentStatus enum.
+func (e ApartmentStatus) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Provisioning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateApartmentRequestRole.
+const (
+	CreateApartmentRequestRoleLandlord CreateApartmentRequestRole = "landlord"
+	CreateApartmentRequestRoleResident CreateApartmentRequestRole = "resident"
+	CreateApartmentRequestRoleTenant   CreateApartmentRequestRole = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CreateApartmentRequestRole enum.
+func (e CreateApartmentRequestRole) Valid() bool {
+	switch e {
+	case CreateApartmentRequestRoleLandlord:
+		return true
+	case CreateApartmentRequestRoleResident:
+		return true
+	case CreateApartmentRequestRoleTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateDocumentRequestType.
+const (
+	CreateDocumentRequestTypeContract CreateDocumentRequestType = "contract"
+	CreateDocumentRequestTypeManual   CreateDocumentRequestType = "manual"
+	CreateDocumentRequestTypeReceipt  CreateDocumentRequestType = "receipt"
+	CreateDocumentRequestTypeWarranty CreateDocumentRequestType = "warranty"
+)
+
+// Valid indicates whether the value is a known member of the CreateDocumentRequestType enum.
+func (e CreateDocumentRequestType) Valid() bool {
+	switch e {
+	case CreateDocumentRequestTypeContract:
+		return true
+	case CreateDocumentRequestTypeManual:
+		return true
+	case CreateDocumentRequestTypeReceipt:
+		return true
+	case CreateDocumentRequestTypeWarranty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateDocumentRequestVisibility.
+const (
+	CreateDocumentRequestVisibilityBothSides CreateDocumentRequestVisibility = "both_sides"
+	CreateDocumentRequestVisibilityOwnSide   CreateDocumentRequestVisibility = "own_side"
+)
+
+// Valid indicates whether the value is a known member of the CreateDocumentRequestVisibility enum.
+func (e CreateDocumentRequestVisibility) Valid() bool {
+	switch e {
+	case CreateDocumentRequestVisibilityBothSides:
+		return true
+	case CreateDocumentRequestVisibilityOwnSide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateMeterRequestKind.
+const (
+	CreateMeterRequestKindColdWater   CreateMeterRequestKind = "cold_water"
+	CreateMeterRequestKindCustom      CreateMeterRequestKind = "custom"
+	CreateMeterRequestKindElectricity CreateMeterRequestKind = "electricity"
+	CreateMeterRequestKindGas         CreateMeterRequestKind = "gas"
+	CreateMeterRequestKindHotWater    CreateMeterRequestKind = "hot_water"
+)
+
+// Valid indicates whether the value is a known member of the CreateMeterRequestKind enum.
+func (e CreateMeterRequestKind) Valid() bool {
+	switch e {
+	case CreateMeterRequestKindColdWater:
+		return true
+	case CreateMeterRequestKindCustom:
+		return true
+	case CreateMeterRequestKindElectricity:
+		return true
+	case CreateMeterRequestKindGas:
+		return true
+	case CreateMeterRequestKindHotWater:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentStatus.
+const (
+	DocumentStatusAvailable      DocumentStatus = "available"
+	DocumentStatusAwaitingUpload DocumentStatus = "awaiting_upload"
+)
+
+// Valid indicates whether the value is a known member of the DocumentStatus enum.
+func (e DocumentStatus) Valid() bool {
+	switch e {
+	case DocumentStatusAvailable:
+		return true
+	case DocumentStatusAwaitingUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentType.
+const (
+	DocumentTypeContract DocumentType = "contract"
+	DocumentTypeManual   DocumentType = "manual"
+	DocumentTypeReceipt  DocumentType = "receipt"
+	DocumentTypeWarranty DocumentType = "warranty"
+)
+
+// Valid indicates whether the value is a known member of the DocumentType enum.
+func (e DocumentType) Valid() bool {
+	switch e {
+	case DocumentTypeContract:
+		return true
+	case DocumentTypeManual:
+		return true
+	case DocumentTypeReceipt:
+		return true
+	case DocumentTypeWarranty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentVisibility.
+const (
+	DocumentVisibilityBothSides DocumentVisibility = "both_sides"
+	DocumentVisibilityOwnSide   DocumentVisibility = "own_side"
+)
+
+// Valid indicates whether the value is a known member of the DocumentVisibility enum.
+func (e DocumentVisibility) Valid() bool {
+	switch e {
+	case DocumentVisibilityBothSides:
+		return true
+	case DocumentVisibilityOwnSide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntitlementApartmentLimit.
+const (
+	N1 EntitlementApartmentLimit = 1
+	N5 EntitlementApartmentLimit = 5
+)
+
+// Valid indicates whether the value is a known member of the EntitlementApartmentLimit enum.
+func (e EntitlementApartmentLimit) Valid() bool {
+	switch e {
+	case N1:
+		return true
+	case N5:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntitlementPlan.
+const (
+	Base    EntitlementPlan = "base"
+	Premium EntitlementPlan = "premium"
+)
+
+// Valid indicates whether the value is a known member of the EntitlementPlan enum.
+func (e EntitlementPlan) Valid() bool {
+	switch e {
+	case Base:
+		return true
+	case Premium:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileIntentContentType.
+const (
+	FileIntentContentTypeApplicationpdf FileIntentContentType = "application/pdf"
+	FileIntentContentTypeImagejpeg      FileIntentContentType = "image/jpeg"
+	FileIntentContentTypeImagepng       FileIntentContentType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the FileIntentContentType enum.
+func (e FileIntentContentType) Valid() bool {
+	switch e {
+	case FileIntentContentTypeApplicationpdf:
+		return true
+	case FileIntentContentTypeImagejpeg:
+		return true
+	case FileIntentContentTypeImagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileWriteResultStatus.
+const (
+	FileWriteResultStatusAwaitingUpload FileWriteResultStatus = "awaiting_upload"
+	FileWriteResultStatusCommitted      FileWriteResultStatus = "committed"
+)
+
+// Valid indicates whether the value is a known member of the FileWriteResultStatus enum.
+func (e FileWriteResultStatus) Valid() bool {
+	switch e {
+	case FileWriteResultStatusAwaitingUpload:
+		return true
+	case FileWriteResultStatusCommitted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HistoryEntryKind.
+const (
+	ApplianceReplaced    HistoryEntryKind = "appliance_replaced"
+	MaintenanceCompleted HistoryEntryKind = "maintenance_completed"
+	PaymentSettled       HistoryEntryKind = "payment_settled"
+)
+
+// Valid indicates whether the value is a known member of the HistoryEntryKind enum.
+func (e HistoryEntryKind) Valid() bool {
+	switch e {
+	case ApplianceReplaced:
+		return true
+	case MaintenanceCompleted:
+		return true
+	case PaymentSettled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InviteKind.
+const (
+	InviteKindCounterparty InviteKind = "counterparty"
+	InviteKindSameSide     InviteKind = "same_side"
+)
+
+// Valid indicates whether the value is a known member of the InviteKind enum.
+func (e InviteKind) Valid() bool {
+	switch e {
+	case InviteKindCounterparty:
+		return true
+	case InviteKindSameSide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LandlordApartmentRole.
+const (
+	LandlordApartmentRoleLandlord LandlordApartmentRole = "landlord"
+	LandlordApartmentRoleResident LandlordApartmentRole = "resident"
+)
+
+// Valid indicates whether the value is a known member of the LandlordApartmentRole enum.
+func (e LandlordApartmentRole) Valid() bool {
+	switch e {
+	case LandlordApartmentRoleLandlord:
+		return true
+	case LandlordApartmentRoleResident:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MeterKind.
+const (
+	MeterKindColdWater   MeterKind = "cold_water"
+	MeterKindCustom      MeterKind = "custom"
+	MeterKindElectricity MeterKind = "electricity"
+	MeterKindGas         MeterKind = "gas"
+	MeterKindHotWater    MeterKind = "hot_water"
+)
+
+// Valid indicates whether the value is a known member of the MeterKind enum.
+func (e MeterKind) Valid() bool {
+	switch e {
+	case MeterKindColdWater:
+		return true
+	case MeterKindCustom:
+		return true
+	case MeterKindElectricity:
+		return true
+	case MeterKindGas:
+		return true
+	case MeterKindHotWater:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentStatus.
+const (
+	PaymentStatusConfirmed       PaymentStatus = "confirmed"
+	PaymentStatusOpen            PaymentStatus = "open"
+	PaymentStatusReceiptAttached PaymentStatus = "receipt_attached"
+)
+
+// Valid indicates whether the value is a known member of the PaymentStatus enum.
+func (e PaymentStatus) Valid() bool {
+	switch e {
+	case PaymentStatusConfirmed:
+		return true
+	case PaymentStatusOpen:
+		return true
+	case PaymentStatusReceiptAttached:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PhotoIntentContentType.
+const (
+	PhotoIntentContentTypeImagejpeg PhotoIntentContentType = "image/jpeg"
+	PhotoIntentContentTypeImagepng  PhotoIntentContentType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the PhotoIntentContentType enum.
+func (e PhotoIntentContentType) Valid() bool {
+	switch e {
+	case PhotoIntentContentTypeImagejpeg:
+		return true
+	case PhotoIntentContentTypeImagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PresignedUploadMethod.
+const (
+	PUT PresignedUploadMethod = "PUT"
+)
+
+// Valid indicates whether the value is a known member of the PresignedUploadMethod enum.
+func (e PresignedUploadMethod) Valid() bool {
+	switch e {
+	case PUT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingStatus.
+const (
+	ReadingStatusAwaitingUpload ReadingStatus = "awaiting_upload"
+	ReadingStatusCommitted      ReadingStatus = "committed"
+)
+
+// Valid indicates whether the value is a known member of the ReadingStatus enum.
+func (e ReadingStatus) Valid() bool {
+	switch e {
+	case ReadingStatusAwaitingUpload:
+		return true
+	case ReadingStatusCommitted:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for StoryId.
 const (
@@ -38,6 +503,233 @@ func (e StoryId) Valid() bool {
 	}
 }
 
+// Defines values for TaskKind.
+const (
+	TaskKindMaintenance TaskKind = "maintenance"
+	TaskKindPayment     TaskKind = "payment"
+	TaskKindReading     TaskKind = "reading"
+)
+
+// Valid indicates whether the value is a known member of the TaskKind enum.
+func (e TaskKind) Valid() bool {
+	switch e {
+	case TaskKindMaintenance:
+		return true
+	case TaskKindPayment:
+		return true
+	case TaskKindReading:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskStatus.
+const (
+	TaskStatusClosed TaskStatus = "closed"
+	TaskStatusOpen   TaskStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the TaskStatus enum.
+func (e TaskStatus) Valid() bool {
+	switch e {
+	case TaskStatusClosed:
+		return true
+	case TaskStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateInviteJSONBodyKind.
+const (
+	CreateInviteJSONBodyKindCounterparty CreateInviteJSONBodyKind = "counterparty"
+	CreateInviteJSONBodyKindSameSide     CreateInviteJSONBodyKind = "same_side"
+)
+
+// Valid indicates whether the value is a known member of the CreateInviteJSONBodyKind enum.
+func (e CreateInviteJSONBodyKind) Valid() bool {
+	switch e {
+	case CreateInviteJSONBodyKindCounterparty:
+		return true
+	case CreateInviteJSONBodyKindSameSide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitPurchaseJSONBodyStore.
+const (
+	AppStore   SubmitPurchaseJSONBodyStore = "app_store"
+	GooglePlay SubmitPurchaseJSONBodyStore = "google_play"
+)
+
+// Valid indicates whether the value is a known member of the SubmitPurchaseJSONBodyStore enum.
+func (e SubmitPurchaseJSONBodyStore) Valid() bool {
+	switch e {
+	case AppStore:
+		return true
+	case GooglePlay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PutDeviceJSONBodyPlatform.
+const (
+	Android PutDeviceJSONBodyPlatform = "android"
+	Ios     PutDeviceJSONBodyPlatform = "ios"
+)
+
+// Valid indicates whether the value is a known member of the PutDeviceJSONBodyPlatform enum.
+func (e PutDeviceJSONBodyPlatform) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Ios:
+		return true
+	default:
+		return false
+	}
+}
+
+// AcceptInviteResult defines model for AcceptInviteResult.
+type AcceptInviteResult struct {
+	ApartmentId UUID                   `json:"apartment_id"`
+	Owner       *bool                  `json:"owner,omitempty"`
+	Role        AcceptInviteResultRole `json:"role"`
+}
+
+// AcceptInviteResultRole defines model for AcceptInviteResult.Role.
+type AcceptInviteResultRole string
+
+// Apartment defines model for Apartment.
+type Apartment struct {
+	Appliances *[]Appliance `json:"appliances,omitempty"`
+	Id         UUID         `json:"id"`
+
+	// Members From membership. A sketch so the client can address an owner transfer.
+	Members *[]struct {
+		Owner  bool                 `json:"owner"`
+		Role   ApartmentMembersRole `json:"role"`
+		UserId UUID                 `json:"user_id"`
+	} `json:"members,omitempty"`
+
+	// Role The caller's role on this apartment.
+	Role   ApartmentRole   `json:"role"`
+	Rooms  *[]Room         `json:"rooms,omitempty"`
+	Status ApartmentStatus `json:"status"`
+}
+
+// ApartmentMembersRole defines model for Apartment.Members.Role.
+type ApartmentMembersRole string
+
+// ApartmentRole The caller's role on this apartment.
+type ApartmentRole string
+
+// ApartmentStatus defines model for Apartment.Status.
+type ApartmentStatus string
+
+// Appliance defines model for Appliance.
+type Appliance struct {
+	Id     UUID                `json:"id"`
+	Name   string              `json:"name"`
+	RoomId *openapi_types.UUID `json:"room_id"`
+}
+
+// ApplianceWrite defines model for ApplianceWrite.
+type ApplianceWrite struct {
+	Name string `json:"name"`
+
+	// RoomId Null keeps the appliance on the apartment.
+	RoomId *openapi_types.UUID `json:"room_id"`
+}
+
+// CreateApartmentRequest defines model for CreateApartmentRequest.
+type CreateApartmentRequest struct {
+	// Role landlord is the арендодатель, tenant is the наниматель,
+	// resident is the жилец-владелец.
+	Role CreateApartmentRequestRole `json:"role"`
+}
+
+// CreateApartmentRequestRole landlord is the арендодатель, tenant is the наниматель,
+// resident is the жилец-владелец.
+type CreateApartmentRequestRole string
+
+// CreateDocumentRequest defines model for CreateDocumentRequest.
+type CreateDocumentRequest struct {
+	ExpiresOn *openapi_types.Date `json:"expires_on"`
+
+	// File JPEG, PNG, or PDF, up to 20 MB.
+	File       FileIntent                       `json:"file"`
+	Title      string                           `json:"title"`
+	Type       CreateDocumentRequestType        `json:"type"`
+	Visibility *CreateDocumentRequestVisibility `json:"visibility,omitempty"`
+}
+
+// CreateDocumentRequestType defines model for CreateDocumentRequest.Type.
+type CreateDocumentRequestType string
+
+// CreateDocumentRequestVisibility defines model for CreateDocumentRequest.Visibility.
+type CreateDocumentRequestVisibility string
+
+// CreateMeterRequest defines model for CreateMeterRequest.
+type CreateMeterRequest struct {
+	Kind CreateMeterRequestKind `json:"kind"`
+
+	// Name Required when kind is custom. Example from the SRS is отопление.
+	Name *string `json:"name,omitempty"`
+}
+
+// CreateMeterRequestKind defines model for CreateMeterRequest.Kind.
+type CreateMeterRequestKind string
+
+// Document defines model for Document.
+type Document struct {
+	ExpiresOn  *openapi_types.Date `json:"expires_on"`
+	Id         UUID                `json:"id"`
+	Status     *DocumentStatus     `json:"status,omitempty"`
+	Title      string              `json:"title"`
+	Type       DocumentType        `json:"type"`
+	Visibility DocumentVisibility  `json:"visibility"`
+}
+
+// DocumentStatus defines model for Document.Status.
+type DocumentStatus string
+
+// DocumentType defines model for Document.Type.
+type DocumentType string
+
+// DocumentVisibility defines model for Document.Visibility.
+type DocumentVisibility string
+
+// DocumentWriteResult defines model for DocumentWriteResult.
+type DocumentWriteResult struct {
+	Document Document `json:"document"`
+
+	// Upload The phone PUTs the bytes to object storage. The domain command stays
+	// pending until media checks the bytes and emits object.committed.
+	Upload *PresignedUpload `json:"upload,omitempty"`
+}
+
+// Entitlement defines model for Entitlement.
+type Entitlement struct {
+	ApartmentLimit EntitlementApartmentLimit `json:"apartment_limit"`
+
+	// MonthlyPriceRub One price inside this range. The draft does not choose it.
+	MonthlyPriceRub *int            `json:"monthly_price_rub"`
+	Plan            EntitlementPlan `json:"plan"`
+}
+
+// EntitlementApartmentLimit defines model for Entitlement.ApartmentLimit.
+type EntitlementApartmentLimit int
+
+// EntitlementPlan defines model for Entitlement.Plan.
+type EntitlementPlan string
+
 // Error defines model for Error.
 type Error struct {
 	Error struct {
@@ -51,6 +743,182 @@ type Error struct {
 		Code    string `json:"code"`
 		Message string `json:"message"`
 	} `json:"error"`
+}
+
+// FileIntent JPEG, PNG, or PDF, up to 20 MB.
+type FileIntent struct {
+	ByteSize    int                   `json:"byte_size"`
+	ContentType FileIntentContentType `json:"content_type"`
+}
+
+// FileIntentContentType defines model for FileIntent.ContentType.
+type FileIntentContentType string
+
+// FileWriteResult defines model for FileWriteResult.
+type FileWriteResult struct {
+	Status *FileWriteResultStatus `json:"status,omitempty"`
+
+	// Upload The phone PUTs the bytes to object storage. The domain command stays
+	// pending until media checks the bytes and emits object.committed.
+	Upload *PresignedUpload `json:"upload,omitempty"`
+}
+
+// FileWriteResultStatus defines model for FileWriteResult.Status.
+type FileWriteResultStatus string
+
+// HistoryEntry defines model for HistoryEntry.
+type HistoryEntry struct {
+	At   time.Time        `json:"at"`
+	Id   UUID             `json:"id"`
+	Kind HistoryEntryKind `json:"kind"`
+
+	// Text Text the feed already stored. Closing a tenant side leaves it in place.
+	Text *string `json:"text,omitempty"`
+}
+
+// HistoryEntryKind defines model for HistoryEntry.Kind.
+type HistoryEntryKind string
+
+// Invite defines model for Invite.
+type Invite struct {
+	Code string `json:"code"`
+
+	// ExpiresAt Seven days after creation for a counterparty link.
+	ExpiresAt time.Time  `json:"expires_at"`
+	Kind      InviteKind `json:"kind"`
+}
+
+// InviteKind defines model for Invite.Kind.
+type InviteKind string
+
+// LandlordApartment defines model for LandlordApartment.
+type LandlordApartment struct {
+	ApartmentId UUID `json:"apartment_id"`
+
+	// Month Calendar month.
+	//
+	// Example: 2026-10
+	Month            Month `json:"month"`
+	PaymentConfirmed bool  `json:"payment_confirmed"`
+
+	// ReadingsComplete True when every meter has a current reading for the month.
+	ReadingsComplete bool                  `json:"readings_complete"`
+	Role             LandlordApartmentRole `json:"role"`
+}
+
+// LandlordApartmentRole defines model for LandlordApartment.Role.
+type LandlordApartmentRole string
+
+// Meter defines model for Meter.
+type Meter struct {
+	Id   UUID      `json:"id"`
+	Kind MeterKind `json:"kind"`
+	Name *string   `json:"name,omitempty"`
+}
+
+// MeterKind defines model for Meter.Kind.
+type MeterKind string
+
+// Month Calendar month.
+//
+// Example: 2026-10
+type Month = string
+
+// NotificationPreferences Omitted fields on PATCH stay unchanged. A new user has all four enabled.
+type NotificationPreferences struct {
+	DocumentDeadlines *bool `json:"document_deadlines,omitempty"`
+	Maintenance       *bool `json:"maintenance,omitempty"`
+	Payments          *bool `json:"payments,omitempty"`
+	Readings          *bool `json:"readings,omitempty"`
+}
+
+// Payment defines model for Payment.
+type Payment struct {
+	// Month Calendar month.
+	//
+	// Example: 2026-10
+	Month           Month               `json:"month"`
+	ReceiptObjectId *openapi_types.UUID `json:"receipt_object_id"`
+
+	// Status receipt_attached still leaves a two-sided month open.
+	// confirmed closes the month.
+	Status PaymentStatus `json:"status"`
+}
+
+// PaymentStatus receipt_attached still leaves a two-sided month open.
+// confirmed closes the month.
+type PaymentStatus string
+
+// PhotoIntent Optional photo. JPEG or PNG, up to 20 MB. PDF is rejected.
+type PhotoIntent struct {
+	ByteSize    int                    `json:"byte_size"`
+	ContentType PhotoIntentContentType `json:"content_type"`
+}
+
+// PhotoIntentContentType defines model for PhotoIntent.ContentType.
+type PhotoIntentContentType string
+
+// PresignedUpload The phone PUTs the bytes to object storage. The domain command stays
+// pending until media checks the bytes and emits object.committed.
+type PresignedUpload struct {
+	ExpiresAt *time.Time            `json:"expires_at,omitempty"`
+	Headers   *map[string]string    `json:"headers,omitempty"`
+	Method    PresignedUploadMethod `json:"method"`
+	Url       string                `json:"url"`
+}
+
+// PresignedUploadMethod defines model for PresignedUpload.Method.
+type PresignedUploadMethod string
+
+// PutReadingRequest defines model for PutReadingRequest.
+type PutReadingRequest struct {
+	// Photo Optional photo. JPEG or PNG, up to 20 MB. PDF is rejected.
+	Photo  *PhotoIntent       `json:"photo,omitempty"`
+	ReadOn openapi_types.Date `json:"read_on"`
+	Value  float32            `json:"value"`
+}
+
+// Reading defines model for Reading.
+type Reading struct {
+	MeterId UUID `json:"meter_id"`
+
+	// Month Calendar month.
+	//
+	// Example: 2026-10
+	Month         Month               `json:"month"`
+	PhotoObjectId *openapi_types.UUID `json:"photo_object_id"`
+	ReadOn        openapi_types.Date  `json:"read_on"`
+	Status        ReadingStatus       `json:"status"`
+	Value         float32             `json:"value"`
+}
+
+// ReadingStatus defines model for Reading.Status.
+type ReadingStatus string
+
+// ReadingWriteResult defines model for ReadingWriteResult.
+type ReadingWriteResult struct {
+	Reading Reading `json:"reading"`
+
+	// Upload The phone PUTs the bytes to object storage. The domain command stays
+	// pending until media checks the bytes and emits object.committed.
+	Upload *PresignedUpload `json:"upload,omitempty"`
+}
+
+// Room defines model for Room.
+type Room struct {
+	Id   UUID   `json:"id"`
+	Name string `json:"name"`
+}
+
+// Session defines model for Session.
+type Session struct {
+	AccessToken string `json:"access_token"`
+
+	// ExpiresIn Access token lifetime in seconds. Draft value is 900.
+	//
+	// Example: 900
+	ExpiresIn    int    `json:"expires_in"`
+	RefreshToken string `json:"refresh_token"`
 }
 
 // Story defines model for Story.
@@ -72,14 +940,451 @@ type Story struct {
 // registration is «Регистрация в квартире».
 type StoryId string
 
+// Task defines model for Task.
+type Task struct {
+	DueOn   *openapi_types.Date `json:"due_on,omitempty"`
+	Id      UUID                `json:"id"`
+	Kind    TaskKind            `json:"kind"`
+	MeterId *openapi_types.UUID `json:"meter_id"`
+
+	// Month Calendar month.
+	//
+	// Example: 2026-10
+	Month  *Month     `json:"month,omitempty"`
+	Status TaskStatus `json:"status"`
+
+	// Title Set for a maintenance task.
+	Title *string `json:"title,omitempty"`
+}
+
+// TaskKind defines model for Task.Kind.
+type TaskKind string
+
+// TaskStatus defines model for Task.Status.
+type TaskStatus string
+
+// UUID defines model for UUID.
+type UUID = openapi_types.UUID
+
+// ApartmentId defines model for ApartmentId.
+type ApartmentId = UUID
+
+// ApplianceId defines model for ApplianceId.
+type ApplianceId = UUID
+
+// DocumentId defines model for DocumentId.
+type DocumentId = UUID
+
+// IdempotencyKey defines model for IdempotencyKey.
+type IdempotencyKey = string
+
+// InviteCode defines model for InviteCode.
+type InviteCode = string
+
+// MeterId defines model for MeterId.
+type MeterId = UUID
+
+// RoomId defines model for RoomId.
+type RoomId = UUID
+
+// UserId defines model for UserId.
+type UserId = UUID
+
+// BadRequest defines model for BadRequest.
+type BadRequest = Error
+
+// Conflict defines model for Conflict.
+type Conflict = Error
+
+// Forbidden defines model for Forbidden.
+type Forbidden = Error
+
+// Gone defines model for Gone.
+type Gone = Error
+
 // NotFound defines model for NotFound.
 type NotFound = Error
 
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
 
+// CreateApartmentParams defines parameters for CreateApartment.
+type CreateApartmentParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateApplianceParams defines parameters for CreateAppliance.
+type CreateApplianceParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateDocumentParams defines parameters for CreateDocument.
+type CreateDocumentParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteDocumentParams defines parameters for DeleteDocument.
+type DeleteDocumentParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateInviteJSONBody defines body for CreateInvite for application/json ContentType.
+type CreateInviteJSONBody struct {
+	Kind CreateInviteJSONBodyKind `json:"kind"`
+}
+
+// CreateInviteParams defines parameters for CreateInvite.
+type CreateInviteParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateInviteJSONBodyKind defines model for CreateInviteJSONBody.Kind.
+type CreateInviteJSONBodyKind string
+
+// RemoveMemberParams defines parameters for RemoveMember.
+type RemoveMemberParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateMeterParams defines parameters for CreateMeter.
+type CreateMeterParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// PutReadingParams defines parameters for PutReading.
+type PutReadingParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// TransferOwnershipJSONBody defines body for TransferOwnership for application/json ContentType.
+type TransferOwnershipJSONBody struct {
+	UserId UUID `json:"user_id"`
+}
+
+// TransferOwnershipParams defines parameters for TransferOwnership.
+type TransferOwnershipParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ConfirmPaymentParams defines parameters for ConfirmPayment.
+type ConfirmPaymentParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// AttachPaymentReceiptParams defines parameters for AttachPaymentReceipt.
+type AttachPaymentReceiptParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// SubmitPaymentParams defines parameters for SubmitPayment.
+type SubmitPaymentParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateRoomJSONBody defines body for CreateRoom for application/json ContentType.
+type CreateRoomJSONBody struct {
+	// Name Example: Кухня
+	Name string `json:"name"`
+}
+
+// CreateRoomParams defines parameters for CreateRoom.
+type CreateRoomParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateRoomJSONBody defines body for UpdateRoom for application/json ContentType.
+type UpdateRoomJSONBody struct {
+	Name string `json:"name"`
+}
+
+// ListTasksParams defines parameters for ListTasks.
+type ListTasksParams struct {
+	// Month Calendar month. The product day is the device calendar date.
+	Month *Month `form:"month,omitempty" json:"month,omitempty"`
+}
+
+// CreateMaintenanceTaskJSONBody defines body for CreateMaintenanceTask for application/json ContentType.
+type CreateMaintenanceTaskJSONBody struct {
+	DueOn openapi_types.Date `json:"due_on"`
+	Title string             `json:"title"`
+}
+
+// CreateMaintenanceTaskParams defines parameters for CreateMaintenanceTask.
+type CreateMaintenanceTaskParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CloseTenantSideParams defines parameters for CloseTenantSide.
+type CloseTenantSideParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RequestSignInCodeJSONBody defines body for RequestSignInCode for application/json ContentType.
+type RequestSignInCodeJSONBody struct {
+	// Phone Example: +79991234567
+	Phone string `json:"phone"`
+}
+
+// CreateSessionJSONBody defines body for CreateSession for application/json ContentType.
+type CreateSessionJSONBody struct {
+	Code  string `json:"code"`
+	Phone string `json:"phone"`
+}
+
+// CreateSessionParams defines parameters for CreateSession.
+type CreateSessionParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RefreshSessionJSONBody defines body for RefreshSession for application/json ContentType.
+type RefreshSessionJSONBody struct {
+	RefreshToken string `json:"refresh_token"`
+}
+
+// SubmitPurchaseJSONBody defines body for SubmitPurchase for application/json ContentType.
+type SubmitPurchaseJSONBody struct {
+	// Receipt Store payload. Opaque to this draft.
+	Receipt string                      `json:"receipt"`
+	Store   SubmitPurchaseJSONBodyStore `json:"store"`
+}
+
+// SubmitPurchaseParams defines parameters for SubmitPurchase.
+type SubmitPurchaseParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// SubmitPurchaseJSONBodyStore defines model for SubmitPurchaseJSONBody.Store.
+type SubmitPurchaseJSONBodyStore string
+
+// AcceptInviteParams defines parameters for AcceptInvite.
+type AcceptInviteParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListLandlordApartmentsParams defines parameters for ListLandlordApartments.
+type ListLandlordApartmentsParams struct {
+	Month *Month `form:"month,omitempty" json:"month,omitempty"`
+}
+
+// PutDeviceJSONBody defines body for PutDevice for application/json ContentType.
+type PutDeviceJSONBody struct {
+	Platform  PutDeviceJSONBodyPlatform `json:"platform"`
+	PushToken string                    `json:"push_token"`
+}
+
+// PutDeviceParams defines parameters for PutDevice.
+type PutDeviceParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The draft servers do not read the header yet.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// PutDeviceJSONBodyPlatform defines model for PutDeviceJSONBody.Platform.
+type PutDeviceJSONBodyPlatform string
+
+// CreateApartmentJSONRequestBody defines body for CreateApartment for application/json ContentType.
+type CreateApartmentJSONRequestBody = CreateApartmentRequest
+
+// CreateApplianceJSONRequestBody defines body for CreateAppliance for application/json ContentType.
+type CreateApplianceJSONRequestBody = ApplianceWrite
+
+// UpdateApplianceJSONRequestBody defines body for UpdateAppliance for application/json ContentType.
+type UpdateApplianceJSONRequestBody = ApplianceWrite
+
+// CreateDocumentJSONRequestBody defines body for CreateDocument for application/json ContentType.
+type CreateDocumentJSONRequestBody = CreateDocumentRequest
+
+// CreateInviteJSONRequestBody defines body for CreateInvite for application/json ContentType.
+type CreateInviteJSONRequestBody CreateInviteJSONBody
+
+// CreateMeterJSONRequestBody defines body for CreateMeter for application/json ContentType.
+type CreateMeterJSONRequestBody = CreateMeterRequest
+
+// PutReadingJSONRequestBody defines body for PutReading for application/json ContentType.
+type PutReadingJSONRequestBody = PutReadingRequest
+
+// TransferOwnershipJSONRequestBody defines body for TransferOwnership for application/json ContentType.
+type TransferOwnershipJSONRequestBody TransferOwnershipJSONBody
+
+// AttachPaymentReceiptJSONRequestBody defines body for AttachPaymentReceipt for application/json ContentType.
+type AttachPaymentReceiptJSONRequestBody = FileIntent
+
+// CreateRoomJSONRequestBody defines body for CreateRoom for application/json ContentType.
+type CreateRoomJSONRequestBody CreateRoomJSONBody
+
+// UpdateRoomJSONRequestBody defines body for UpdateRoom for application/json ContentType.
+type UpdateRoomJSONRequestBody UpdateRoomJSONBody
+
+// CreateMaintenanceTaskJSONRequestBody defines body for CreateMaintenanceTask for application/json ContentType.
+type CreateMaintenanceTaskJSONRequestBody CreateMaintenanceTaskJSONBody
+
+// RequestSignInCodeJSONRequestBody defines body for RequestSignInCode for application/json ContentType.
+type RequestSignInCodeJSONRequestBody RequestSignInCodeJSONBody
+
+// CreateSessionJSONRequestBody defines body for CreateSession for application/json ContentType.
+type CreateSessionJSONRequestBody CreateSessionJSONBody
+
+// RefreshSessionJSONRequestBody defines body for RefreshSession for application/json ContentType.
+type RefreshSessionJSONRequestBody RefreshSessionJSONBody
+
+// SubmitPurchaseJSONRequestBody defines body for SubmitPurchase for application/json ContentType.
+type SubmitPurchaseJSONRequestBody SubmitPurchaseJSONBody
+
+// PutDeviceJSONRequestBody defines body for PutDevice for application/json ContentType.
+type PutDeviceJSONRequestBody PutDeviceJSONBody
+
+// UpdateNotificationPreferencesJSONRequestBody defines body for UpdateNotificationPreferences for application/json ContentType.
+type UpdateNotificationPreferencesJSONRequestBody = NotificationPreferences
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListApartments List apartments the caller belongs to
+	// (GET /v1/apartments)
+	ListApartments(w http.ResponseWriter, r *http.Request)
+	// CreateApartment Create an apartment
+	// (POST /v1/apartments)
+	CreateApartment(w http.ResponseWriter, r *http.Request, params CreateApartmentParams)
+	// GetApartment Open one apartment passport
+	// (GET /v1/apartments/{apartmentId})
+	GetApartment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId)
+	// CreateAppliance Add an appliance
+	// (POST /v1/apartments/{apartmentId}/appliances)
+	CreateAppliance(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateApplianceParams)
+	// UpdateAppliance Edit an appliance
+	// (PATCH /v1/apartments/{apartmentId}/appliances/{applianceId})
+	UpdateAppliance(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, applianceId ApplianceId)
+	// ListDocuments List documents the caller may see
+	// (GET /v1/apartments/{apartmentId}/documents)
+	ListDocuments(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId)
+	// CreateDocument Add a document
+	// (POST /v1/apartments/{apartmentId}/documents)
+	CreateDocument(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateDocumentParams)
+	// DeleteDocument Delete a document
+	// (DELETE /v1/apartments/{apartmentId}/documents/{documentId})
+	DeleteDocument(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, documentId DocumentId, params DeleteDocumentParams)
+	// ListHistory Read the maintenance history
+	// (GET /v1/apartments/{apartmentId}/history)
+	ListHistory(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId)
+	// CreateInvite Create an invite link
+	// (POST /v1/apartments/{apartmentId}/invites)
+	CreateInvite(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateInviteParams)
+	// RemoveMember Close one co-member on the caller's side
+	// (DELETE /v1/apartments/{apartmentId}/members/{userId})
+	RemoveMember(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, userId UserId, params RemoveMemberParams)
+	// ListMeters List meters
+	// (GET /v1/apartments/{apartmentId}/meters)
+	ListMeters(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId)
+	// CreateMeter Add a meter
+	// (POST /v1/apartments/{apartmentId}/meters)
+	CreateMeter(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateMeterParams)
+	// ListReadings List readings of one meter
+	// (GET /v1/apartments/{apartmentId}/meters/{meterId}/readings)
+	ListReadings(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, meterId MeterId)
+	// GetReading Read the current value for a month
+	// (GET /v1/apartments/{apartmentId}/meters/{meterId}/readings/{month})
+	GetReading(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, meterId MeterId, month Month)
+	// PutReading Submit the reading for a month
+	// (PUT /v1/apartments/{apartmentId}/meters/{meterId}/readings/{month})
+	PutReading(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, meterId MeterId, month Month, params PutReadingParams)
+	// TransferOwnership Hand owner to another member of the same side
+	// (POST /v1/apartments/{apartmentId}/ownership)
+	TransferOwnership(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params TransferOwnershipParams)
+	// GetPayment Read one month's payment marker
+	// (GET /v1/apartments/{apartmentId}/payments/{month})
+	GetPayment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month)
+	// ConfirmPayment Landlord confirms a two-sided month
+	// (POST /v1/apartments/{apartmentId}/payments/{month}/confirmation)
+	ConfirmPayment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month, params ConfirmPaymentParams)
+	// AttachPaymentReceipt Attach a receipt to a month
+	// (POST /v1/apartments/{apartmentId}/payments/{month}/receipt)
+	AttachPaymentReceipt(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month, params AttachPaymentReceiptParams)
+	// SubmitPayment Close the month when the apartment has one side
+	// (POST /v1/apartments/{apartmentId}/payments/{month}/submission)
+	SubmitPayment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month, params SubmitPaymentParams)
+	// CreateRoom Add a room
+	// (POST /v1/apartments/{apartmentId}/rooms)
+	CreateRoom(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateRoomParams)
+	// UpdateRoom Rename a room
+	// (PATCH /v1/apartments/{apartmentId}/rooms/{roomId})
+	UpdateRoom(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, roomId RoomId)
+	// ListTasks List calendar tasks
+	// (GET /v1/apartments/{apartmentId}/tasks)
+	ListTasks(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params ListTasksParams)
+	// CreateMaintenanceTask Add a maintenance task
+	// (POST /v1/apartments/{apartmentId}/tasks)
+	CreateMaintenanceTask(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateMaintenanceTaskParams)
+	// CloseTenantSide Close the whole tenant side
+	// (POST /v1/apartments/{apartmentId}/tenant-side/closure)
+	CloseTenantSide(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CloseTenantSideParams)
+	// RequestSignInCode Send a one-time sign-in code
+	// (POST /v1/auth/codes)
+	RequestSignInCode(w http.ResponseWriter, r *http.Request)
+	// CreateSession Exchange a code for tokens
+	// (POST /v1/auth/sessions)
+	CreateSession(w http.ResponseWriter, r *http.Request, params CreateSessionParams)
+	// DeleteCurrentSession End the current session
+	// (DELETE /v1/auth/sessions/current)
+	DeleteCurrentSession(w http.ResponseWriter, r *http.Request)
+	// RefreshSession Refresh an access token
+	// (POST /v1/auth/sessions/refresh)
+	RefreshSession(w http.ResponseWriter, r *http.Request)
+	// SubmitPurchase Submit a store receipt for Premium
+	// (POST /v1/billing/purchases)
+	SubmitPurchase(w http.ResponseWriter, r *http.Request, params SubmitPurchaseParams)
+	// AcceptInvite Accept an invite
+	// (POST /v1/invites/{code}/acceptance)
+	AcceptInvite(w http.ResponseWriter, r *http.Request, code InviteCode, params AcceptInviteParams)
+	// ListLandlordApartments Landlord month board
+	// (GET /v1/landlord/apartments)
+	ListLandlordApartments(w http.ResponseWriter, r *http.Request, params ListLandlordApartmentsParams)
+	// PutDevice Register a push token
+	// (PUT /v1/me/devices)
+	PutDevice(w http.ResponseWriter, r *http.Request, params PutDeviceParams)
+	// GetEntitlement Read the caller's plan
+	// (GET /v1/me/entitlement)
+	GetEntitlement(w http.ResponseWriter, r *http.Request)
+	// GetNotificationPreferences Read push type switches
+	// (GET /v1/me/notification-preferences)
+	GetNotificationPreferences(w http.ResponseWriter, r *http.Request)
+	// UpdateNotificationPreferences Change push type switches
+	// (PATCH /v1/me/notification-preferences)
+	UpdateNotificationPreferences(w http.ResponseWriter, r *http.Request)
 	// ListStories List the four stories
 	// (GET /v1/stories)
 	ListStories(w http.ResponseWriter, r *http.Request)
@@ -96,6 +1401,1520 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListApartments operation middleware
+func (siw *ServerInterfaceWrapper) ListApartments(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApartments(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateApartment operation middleware
+func (siw *ServerInterfaceWrapper) CreateApartment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateApartmentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateApartment(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApartment operation middleware
+func (siw *ServerInterfaceWrapper) GetApartment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApartment(w, r, apartmentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAppliance operation middleware
+func (siw *ServerInterfaceWrapper) CreateAppliance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateApplianceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAppliance(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAppliance operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAppliance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "applianceId" -------------
+	var applianceId ApplianceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "applianceId", r.PathValue("applianceId"), &applianceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "applianceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAppliance(w, r, apartmentId, applianceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListDocuments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocuments(w, r, apartmentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocument operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocument(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDocument operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocument(w, r, apartmentId, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListHistory(w, r, apartmentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateInvite operation middleware
+func (siw *ServerInterfaceWrapper) CreateInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateInviteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateInvite(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveMember(w, r, apartmentId, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMeters operation middleware
+func (siw *ServerInterfaceWrapper) ListMeters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMeters(w, r, apartmentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMeter operation middleware
+func (siw *ServerInterfaceWrapper) CreateMeter(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateMeterParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMeter(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListReadings operation middleware
+func (siw *ServerInterfaceWrapper) ListReadings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "meterId" -------------
+	var meterId MeterId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "meterId", r.PathValue("meterId"), &meterId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "meterId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListReadings(w, r, apartmentId, meterId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReading operation middleware
+func (siw *ServerInterfaceWrapper) GetReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "meterId" -------------
+	var meterId MeterId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "meterId", r.PathValue("meterId"), &meterId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "meterId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "month" -------------
+	var month Month
+
+	err = runtime.BindStyledParameterWithOptions("simple", "month", r.PathValue("month"), &month, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReading(w, r, apartmentId, meterId, month)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutReading operation middleware
+func (siw *ServerInterfaceWrapper) PutReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "meterId" -------------
+	var meterId MeterId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "meterId", r.PathValue("meterId"), &meterId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "meterId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "month" -------------
+	var month Month
+
+	err = runtime.BindStyledParameterWithOptions("simple", "month", r.PathValue("month"), &month, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutReadingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutReading(w, r, apartmentId, meterId, month, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TransferOwnership operation middleware
+func (siw *ServerInterfaceWrapper) TransferOwnership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TransferOwnershipParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TransferOwnership(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPayment operation middleware
+func (siw *ServerInterfaceWrapper) GetPayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "month" -------------
+	var month Month
+
+	err = runtime.BindStyledParameterWithOptions("simple", "month", r.PathValue("month"), &month, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPayment(w, r, apartmentId, month)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmPayment operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmPayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "month" -------------
+	var month Month
+
+	err = runtime.BindStyledParameterWithOptions("simple", "month", r.PathValue("month"), &month, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmPaymentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmPayment(w, r, apartmentId, month, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AttachPaymentReceipt operation middleware
+func (siw *ServerInterfaceWrapper) AttachPaymentReceipt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "month" -------------
+	var month Month
+
+	err = runtime.BindStyledParameterWithOptions("simple", "month", r.PathValue("month"), &month, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AttachPaymentReceiptParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AttachPaymentReceipt(w, r, apartmentId, month, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitPayment operation middleware
+func (siw *ServerInterfaceWrapper) SubmitPayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "month" -------------
+	var month Month
+
+	err = runtime.BindStyledParameterWithOptions("simple", "month", r.PathValue("month"), &month, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SubmitPaymentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitPayment(w, r, apartmentId, month, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRoom operation middleware
+func (siw *ServerInterfaceWrapper) CreateRoom(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateRoomParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRoom(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRoom operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRoom(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "roomId" -------------
+	var roomId RoomId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "roomId", r.PathValue("roomId"), &roomId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "roomId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRoom(w, r, apartmentId, roomId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTasks operation middleware
+func (siw *ServerInterfaceWrapper) ListTasks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTasksParams
+
+	// ------------- Optional query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTasks(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMaintenanceTask operation middleware
+func (siw *ServerInterfaceWrapper) CreateMaintenanceTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateMaintenanceTaskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMaintenanceTask(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloseTenantSide operation middleware
+func (siw *ServerInterfaceWrapper) CloseTenantSide(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apartmentId" -------------
+	var apartmentId ApartmentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apartmentId", r.PathValue("apartmentId"), &apartmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apartmentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CloseTenantSideParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloseTenantSide(w, r, apartmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestSignInCode operation middleware
+func (siw *ServerInterfaceWrapper) RequestSignInCode(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestSignInCode(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSessionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSession(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCurrentSession operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCurrentSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCurrentSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshSession operation middleware
+func (siw *ServerInterfaceWrapper) RefreshSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitPurchase operation middleware
+func (siw *ServerInterfaceWrapper) SubmitPurchase(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SubmitPurchaseParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitPurchase(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AcceptInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code InviteCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AcceptInviteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptInvite(w, r, code, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLandlordApartments operation middleware
+func (siw *ServerInterfaceWrapper) ListLandlordApartments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLandlordApartmentsParams
+
+	// ------------- Optional query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLandlordApartments(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutDevice operation middleware
+func (siw *ServerInterfaceWrapper) PutDevice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutDeviceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutDevice(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEntitlement operation middleware
+func (siw *ServerInterfaceWrapper) GetEntitlement(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEntitlement(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetNotificationPreferences operation middleware
+func (siw *ServerInterfaceWrapper) GetNotificationPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetNotificationPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateNotificationPreferences operation middleware
+func (siw *ServerInterfaceWrapper) UpdateNotificationPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateNotificationPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListStories operation middleware
 func (siw *ServerInterfaceWrapper) ListStories(w http.ResponseWriter, r *http.Request) {
@@ -257,15 +3076,1964 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/auth/codes", wrapper.RequestSignInCode)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/auth/sessions", wrapper.CreateSession)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/auth/sessions/refresh", wrapper.RefreshSession)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/auth/sessions/current", wrapper.DeleteCurrentSession)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/me/devices", wrapper.PutDevice)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments", wrapper.ListApartments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments", wrapper.CreateApartment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}", wrapper.GetApartment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/rooms", wrapper.CreateRoom)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/v1/apartments/{apartmentId}/rooms/{roomId}", wrapper.UpdateRoom)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/appliances", wrapper.CreateAppliance)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/v1/apartments/{apartmentId}/appliances/{applianceId}", wrapper.UpdateAppliance)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters", wrapper.ListMeters)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters", wrapper.CreateMeter)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters/{meterId}/readings", wrapper.ListReadings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters/{meterId}/readings/{month}", wrapper.GetReading)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters/{meterId}/readings/{month}", wrapper.PutReading)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/tasks", wrapper.ListTasks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/tasks", wrapper.CreateMaintenanceTask)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/payments/{month}", wrapper.GetPayment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/payments/{month}/receipt", wrapper.AttachPaymentReceipt)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/payments/{month}/submission", wrapper.SubmitPayment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/payments/{month}/confirmation", wrapper.ConfirmPayment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/documents", wrapper.ListDocuments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/documents", wrapper.CreateDocument)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/apartments/{apartmentId}/documents/{documentId}", wrapper.DeleteDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/invites", wrapper.CreateInvite)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/invites/{code}/acceptance", wrapper.AcceptInvite)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/ownership", wrapper.TransferOwnership)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/apartments/{apartmentId}/members/{userId}", wrapper.RemoveMember)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/tenant-side/closure", wrapper.CloseTenantSide)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/landlord/apartments", wrapper.ListLandlordApartments)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/history", wrapper.ListHistory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/me/entitlement", wrapper.GetEntitlement)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/billing/purchases", wrapper.SubmitPurchase)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/me/notification-preferences", wrapper.GetNotificationPreferences)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/v1/me/notification-preferences", wrapper.UpdateNotificationPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/stories", wrapper.ListStories)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/stories/{storyId}", wrapper.GetStory)
 
 	return m
 }
 
+type BadRequestJSONResponse Error
+
+type ConflictJSONResponse Error
+
+type ForbiddenJSONResponse Error
+
+type GoneJSONResponse Error
+
 type NotFoundJSONResponse Error
 
 type UnauthorizedJSONResponse Error
+
+type ListApartmentsRequestObject struct {
+}
+
+type ListApartmentsResponseObject interface {
+	VisitListApartmentsResponse(w http.ResponseWriter) error
+}
+
+type ListApartments200JSONResponse struct {
+	Apartments []Apartment `json:"apartments"`
+}
+
+func (response ListApartments200JSONResponse) VisitListApartmentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListApartments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListApartments401JSONResponse) VisitListApartmentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApartmentRequestObject struct {
+	Params CreateApartmentParams
+	Body   *CreateApartmentJSONRequestBody
+}
+
+type CreateApartmentResponseObject interface {
+	VisitCreateApartmentResponse(w http.ResponseWriter) error
+}
+
+type CreateApartment201JSONResponse Apartment
+
+func (response CreateApartment201JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApartment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateApartment401JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApartment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateApartment403JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApartmentRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+}
+
+type GetApartmentResponseObject interface {
+	VisitGetApartmentResponse(w http.ResponseWriter) error
+}
+
+type GetApartment200JSONResponse Apartment
+
+func (response GetApartment200JSONResponse) VisitGetApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApartment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetApartment401JSONResponse) VisitGetApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApartment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetApartment403JSONResponse) VisitGetApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApartment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetApartment404JSONResponse) VisitGetApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApplianceRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CreateApplianceParams
+	Body        *CreateApplianceJSONRequestBody
+}
+
+type CreateApplianceResponseObject interface {
+	VisitCreateApplianceResponse(w http.ResponseWriter) error
+}
+
+type CreateAppliance201JSONResponse Appliance
+
+func (response CreateAppliance201JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppliance401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateAppliance401JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppliance403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateAppliance403JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateApplianceRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	ApplianceId ApplianceId `json:"applianceId"`
+	Body        *UpdateApplianceJSONRequestBody
+}
+
+type UpdateApplianceResponseObject interface {
+	VisitUpdateApplianceResponse(w http.ResponseWriter) error
+}
+
+type UpdateAppliance200JSONResponse Appliance
+
+func (response UpdateAppliance200JSONResponse) VisitUpdateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAppliance401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateAppliance401JSONResponse) VisitUpdateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAppliance403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateAppliance403JSONResponse) VisitUpdateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAppliance404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateAppliance404JSONResponse) VisitUpdateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentsRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+}
+
+type ListDocumentsResponseObject interface {
+	VisitListDocumentsResponse(w http.ResponseWriter) error
+}
+
+type ListDocuments200JSONResponse struct {
+	Documents []Document `json:"documents"`
+}
+
+func (response ListDocuments200JSONResponse) VisitListDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocuments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDocuments401JSONResponse) VisitListDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocuments403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListDocuments403JSONResponse) VisitListDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CreateDocumentParams
+	Body        *CreateDocumentJSONRequestBody
+}
+
+type CreateDocumentResponseObject interface {
+	VisitCreateDocumentResponse(w http.ResponseWriter) error
+}
+
+type CreateDocument201JSONResponse DocumentWriteResult
+
+func (response CreateDocument201JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateDocument400JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateDocument401JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocument403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateDocument403JSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	DocumentId  DocumentId  `json:"documentId"`
+	Params      DeleteDocumentParams
+}
+
+type DeleteDocumentResponseObject interface {
+	VisitDeleteDocumentResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocument204Response struct {
+}
+
+func (response DeleteDocument204Response) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteDocument401JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteDocument403JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteDocument404JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListHistoryRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+}
+
+type ListHistoryResponseObject interface {
+	VisitListHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListHistory200JSONResponse struct {
+	Entries []HistoryEntry `json:"entries"`
+}
+
+func (response ListHistory200JSONResponse) VisitListHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListHistory401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListHistory401JSONResponse) VisitListHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListHistory403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListHistory403JSONResponse) VisitListHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInviteRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CreateInviteParams
+	Body        *CreateInviteJSONRequestBody
+}
+
+type CreateInviteResponseObject interface {
+	VisitCreateInviteResponse(w http.ResponseWriter) error
+}
+
+type CreateInvite201JSONResponse Invite
+
+func (response CreateInvite201JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateInvite401JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateInvite403JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMemberRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	UserId      UserId      `json:"userId"`
+	Params      RemoveMemberParams
+}
+
+type RemoveMemberResponseObject interface {
+	VisitRemoveMemberResponse(w http.ResponseWriter) error
+}
+
+type RemoveMember204Response struct {
+}
+
+func (response RemoveMember204Response) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveMember401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveMember401JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveMember403JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMetersRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+}
+
+type ListMetersResponseObject interface {
+	VisitListMetersResponse(w http.ResponseWriter) error
+}
+
+type ListMeters200JSONResponse struct {
+	Meters []Meter `json:"meters"`
+}
+
+func (response ListMeters200JSONResponse) VisitListMetersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMeters401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMeters401JSONResponse) VisitListMetersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMeters403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListMeters403JSONResponse) VisitListMetersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeterRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CreateMeterParams
+	Body        *CreateMeterJSONRequestBody
+}
+
+type CreateMeterResponseObject interface {
+	VisitCreateMeterResponse(w http.ResponseWriter) error
+}
+
+type CreateMeter201JSONResponse Meter
+
+func (response CreateMeter201JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeter400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateMeter400JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeter401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateMeter401JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMeter403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateMeter403JSONResponse) VisitCreateMeterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReadingsRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	MeterId     MeterId     `json:"meterId"`
+}
+
+type ListReadingsResponseObject interface {
+	VisitListReadingsResponse(w http.ResponseWriter) error
+}
+
+type ListReadings200JSONResponse struct {
+	Readings []Reading `json:"readings"`
+}
+
+func (response ListReadings200JSONResponse) VisitListReadingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReadings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListReadings401JSONResponse) VisitListReadingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReadings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListReadings403JSONResponse) VisitListReadingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReadingRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	MeterId     MeterId     `json:"meterId"`
+	Month       Month       `json:"month"`
+}
+
+type GetReadingResponseObject interface {
+	VisitGetReadingResponse(w http.ResponseWriter) error
+}
+
+type GetReading200JSONResponse Reading
+
+func (response GetReading200JSONResponse) VisitGetReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReading401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetReading401JSONResponse) VisitGetReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReading403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetReading403JSONResponse) VisitGetReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReading404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetReading404JSONResponse) VisitGetReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReadingRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	MeterId     MeterId     `json:"meterId"`
+	Month       Month       `json:"month"`
+	Params      PutReadingParams
+	Body        *PutReadingJSONRequestBody
+}
+
+type PutReadingResponseObject interface {
+	VisitPutReadingResponse(w http.ResponseWriter) error
+}
+
+type PutReading200JSONResponse ReadingWriteResult
+
+func (response PutReading200JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReading400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutReading400JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReading401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutReading401JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReading403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutReading403JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferOwnershipRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      TransferOwnershipParams
+	Body        *TransferOwnershipJSONRequestBody
+}
+
+type TransferOwnershipResponseObject interface {
+	VisitTransferOwnershipResponse(w http.ResponseWriter) error
+}
+
+type TransferOwnership204Response struct {
+}
+
+func (response TransferOwnership204Response) VisitTransferOwnershipResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type TransferOwnership401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response TransferOwnership401JSONResponse) VisitTransferOwnershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferOwnership403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response TransferOwnership403JSONResponse) VisitTransferOwnershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Month       Month       `json:"month"`
+}
+
+type GetPaymentResponseObject interface {
+	VisitGetPaymentResponse(w http.ResponseWriter) error
+}
+
+type GetPayment200JSONResponse Payment
+
+func (response GetPayment200JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPayment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetPayment401JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPayment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetPayment403JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPaymentRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Month       Month       `json:"month"`
+	Params      ConfirmPaymentParams
+}
+
+type ConfirmPaymentResponseObject interface {
+	VisitConfirmPaymentResponse(w http.ResponseWriter) error
+}
+
+type ConfirmPayment200JSONResponse Payment
+
+func (response ConfirmPayment200JSONResponse) VisitConfirmPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPayment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ConfirmPayment401JSONResponse) VisitConfirmPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPayment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ConfirmPayment403JSONResponse) VisitConfirmPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachPaymentReceiptRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Month       Month       `json:"month"`
+	Params      AttachPaymentReceiptParams
+	Body        *AttachPaymentReceiptJSONRequestBody
+}
+
+type AttachPaymentReceiptResponseObject interface {
+	VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error
+}
+
+type AttachPaymentReceipt200JSONResponse FileWriteResult
+
+func (response AttachPaymentReceipt200JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachPaymentReceipt400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AttachPaymentReceipt400JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachPaymentReceipt401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AttachPaymentReceipt401JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachPaymentReceipt403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AttachPaymentReceipt403JSONResponse) VisitAttachPaymentReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPaymentRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Month       Month       `json:"month"`
+	Params      SubmitPaymentParams
+}
+
+type SubmitPaymentResponseObject interface {
+	VisitSubmitPaymentResponse(w http.ResponseWriter) error
+}
+
+type SubmitPayment200JSONResponse Payment
+
+func (response SubmitPayment200JSONResponse) VisitSubmitPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPayment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SubmitPayment401JSONResponse) VisitSubmitPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPayment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SubmitPayment403JSONResponse) VisitSubmitPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoomRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CreateRoomParams
+	Body        *CreateRoomJSONRequestBody
+}
+
+type CreateRoomResponseObject interface {
+	VisitCreateRoomResponse(w http.ResponseWriter) error
+}
+
+type CreateRoom201JSONResponse Room
+
+func (response CreateRoom201JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoom401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateRoom401JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoom403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateRoom403JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRoomRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	RoomId      RoomId      `json:"roomId"`
+	Body        *UpdateRoomJSONRequestBody
+}
+
+type UpdateRoomResponseObject interface {
+	VisitUpdateRoomResponse(w http.ResponseWriter) error
+}
+
+type UpdateRoom200JSONResponse Room
+
+func (response UpdateRoom200JSONResponse) VisitUpdateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRoom401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateRoom401JSONResponse) VisitUpdateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRoom403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateRoom403JSONResponse) VisitUpdateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRoom404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateRoom404JSONResponse) VisitUpdateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTasksRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      ListTasksParams
+}
+
+type ListTasksResponseObject interface {
+	VisitListTasksResponse(w http.ResponseWriter) error
+}
+
+type ListTasks200JSONResponse struct {
+	Tasks []Task `json:"tasks"`
+}
+
+func (response ListTasks200JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTasks401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListTasks401JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTasks403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListTasks403JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTaskRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CreateMaintenanceTaskParams
+	Body        *CreateMaintenanceTaskJSONRequestBody
+}
+
+type CreateMaintenanceTaskResponseObject interface {
+	VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error
+}
+
+type CreateMaintenanceTask201JSONResponse Task
+
+func (response CreateMaintenanceTask201JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTask401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateMaintenanceTask401JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTask403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateMaintenanceTask403JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTenantSideRequestObject struct {
+	ApartmentId ApartmentId `json:"apartmentId"`
+	Params      CloseTenantSideParams
+}
+
+type CloseTenantSideResponseObject interface {
+	VisitCloseTenantSideResponse(w http.ResponseWriter) error
+}
+
+type CloseTenantSide204Response struct {
+}
+
+func (response CloseTenantSide204Response) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CloseTenantSide401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CloseTenantSide401JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTenantSide403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CloseTenantSide403JSONResponse) VisitCloseTenantSideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestSignInCodeRequestObject struct {
+	Body *RequestSignInCodeJSONRequestBody
+}
+
+type RequestSignInCodeResponseObject interface {
+	VisitRequestSignInCodeResponse(w http.ResponseWriter) error
+}
+
+type RequestSignInCode202Response struct {
+}
+
+func (response RequestSignInCode202Response) VisitRequestSignInCodeResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RequestSignInCode400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RequestSignInCode400JSONResponse) VisitRequestSignInCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSessionRequestObject struct {
+	Params CreateSessionParams
+	Body   *CreateSessionJSONRequestBody
+}
+
+type CreateSessionResponseObject interface {
+	VisitCreateSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateSession200JSONResponse Session
+
+func (response CreateSession200JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateSession400JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateSession401JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCurrentSessionRequestObject struct {
+}
+
+type DeleteCurrentSessionResponseObject interface {
+	VisitDeleteCurrentSessionResponse(w http.ResponseWriter) error
+}
+
+type DeleteCurrentSession204Response struct {
+}
+
+func (response DeleteCurrentSession204Response) VisitDeleteCurrentSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteCurrentSession401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteCurrentSession401JSONResponse) VisitDeleteCurrentSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshSessionRequestObject struct {
+	Body *RefreshSessionJSONRequestBody
+}
+
+type RefreshSessionResponseObject interface {
+	VisitRefreshSessionResponse(w http.ResponseWriter) error
+}
+
+type RefreshSession200JSONResponse Session
+
+func (response RefreshSession200JSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshSession401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RefreshSession401JSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPurchaseRequestObject struct {
+	Params SubmitPurchaseParams
+	Body   *SubmitPurchaseJSONRequestBody
+}
+
+type SubmitPurchaseResponseObject interface {
+	VisitSubmitPurchaseResponse(w http.ResponseWriter) error
+}
+
+type SubmitPurchase200JSONResponse Entitlement
+
+func (response SubmitPurchase200JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPurchase401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SubmitPurchase401JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPurchase403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SubmitPurchase403JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPurchase409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SubmitPurchase409JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInviteRequestObject struct {
+	Code   InviteCode `json:"code"`
+	Params AcceptInviteParams
+}
+
+type AcceptInviteResponseObject interface {
+	VisitAcceptInviteResponse(w http.ResponseWriter) error
+}
+
+type AcceptInvite200JSONResponse AcceptInviteResult
+
+func (response AcceptInvite200JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AcceptInvite401JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AcceptInvite403JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AcceptInvite409JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite410JSONResponse struct{ GoneJSONResponse }
+
+func (response AcceptInvite410JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLandlordApartmentsRequestObject struct {
+	Params ListLandlordApartmentsParams
+}
+
+type ListLandlordApartmentsResponseObject interface {
+	VisitListLandlordApartmentsResponse(w http.ResponseWriter) error
+}
+
+type ListLandlordApartments200JSONResponse struct {
+	Apartments []LandlordApartment `json:"apartments"`
+}
+
+func (response ListLandlordApartments200JSONResponse) VisitListLandlordApartmentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLandlordApartments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListLandlordApartments401JSONResponse) VisitListLandlordApartmentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutDeviceRequestObject struct {
+	Params PutDeviceParams
+	Body   *PutDeviceJSONRequestBody
+}
+
+type PutDeviceResponseObject interface {
+	VisitPutDeviceResponse(w http.ResponseWriter) error
+}
+
+type PutDevice204Response struct {
+}
+
+func (response PutDevice204Response) VisitPutDeviceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PutDevice401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutDevice401JSONResponse) VisitPutDeviceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEntitlementRequestObject struct {
+}
+
+type GetEntitlementResponseObject interface {
+	VisitGetEntitlementResponse(w http.ResponseWriter) error
+}
+
+type GetEntitlement200JSONResponse Entitlement
+
+func (response GetEntitlement200JSONResponse) VisitGetEntitlementResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEntitlement401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetEntitlement401JSONResponse) VisitGetEntitlementResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNotificationPreferencesRequestObject struct {
+}
+
+type GetNotificationPreferencesResponseObject interface {
+	VisitGetNotificationPreferencesResponse(w http.ResponseWriter) error
+}
+
+type GetNotificationPreferences200JSONResponse NotificationPreferences
+
+func (response GetNotificationPreferences200JSONResponse) VisitGetNotificationPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNotificationPreferences401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetNotificationPreferences401JSONResponse) VisitGetNotificationPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNotificationPreferencesRequestObject struct {
+	Body *UpdateNotificationPreferencesJSONRequestBody
+}
+
+type UpdateNotificationPreferencesResponseObject interface {
+	VisitUpdateNotificationPreferencesResponse(w http.ResponseWriter) error
+}
+
+type UpdateNotificationPreferences200JSONResponse NotificationPreferences
+
+func (response UpdateNotificationPreferences200JSONResponse) VisitUpdateNotificationPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNotificationPreferences401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateNotificationPreferences401JSONResponse) VisitUpdateNotificationPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type ListStoriesRequestObject struct {
 }
@@ -356,6 +5124,117 @@ func (response GetStory404JSONResponse) VisitGetStoryResponse(w http.ResponseWri
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ListApartments List apartments the caller belongs to
+	// (GET /v1/apartments)
+	ListApartments(ctx context.Context, request ListApartmentsRequestObject) (ListApartmentsResponseObject, error)
+	// CreateApartment Create an apartment
+	// (POST /v1/apartments)
+	CreateApartment(ctx context.Context, request CreateApartmentRequestObject) (CreateApartmentResponseObject, error)
+	// GetApartment Open one apartment passport
+	// (GET /v1/apartments/{apartmentId})
+	GetApartment(ctx context.Context, request GetApartmentRequestObject) (GetApartmentResponseObject, error)
+	// CreateAppliance Add an appliance
+	// (POST /v1/apartments/{apartmentId}/appliances)
+	CreateAppliance(ctx context.Context, request CreateApplianceRequestObject) (CreateApplianceResponseObject, error)
+	// UpdateAppliance Edit an appliance
+	// (PATCH /v1/apartments/{apartmentId}/appliances/{applianceId})
+	UpdateAppliance(ctx context.Context, request UpdateApplianceRequestObject) (UpdateApplianceResponseObject, error)
+	// ListDocuments List documents the caller may see
+	// (GET /v1/apartments/{apartmentId}/documents)
+	ListDocuments(ctx context.Context, request ListDocumentsRequestObject) (ListDocumentsResponseObject, error)
+	// CreateDocument Add a document
+	// (POST /v1/apartments/{apartmentId}/documents)
+	CreateDocument(ctx context.Context, request CreateDocumentRequestObject) (CreateDocumentResponseObject, error)
+	// DeleteDocument Delete a document
+	// (DELETE /v1/apartments/{apartmentId}/documents/{documentId})
+	DeleteDocument(ctx context.Context, request DeleteDocumentRequestObject) (DeleteDocumentResponseObject, error)
+	// ListHistory Read the maintenance history
+	// (GET /v1/apartments/{apartmentId}/history)
+	ListHistory(ctx context.Context, request ListHistoryRequestObject) (ListHistoryResponseObject, error)
+	// CreateInvite Create an invite link
+	// (POST /v1/apartments/{apartmentId}/invites)
+	CreateInvite(ctx context.Context, request CreateInviteRequestObject) (CreateInviteResponseObject, error)
+	// RemoveMember Close one co-member on the caller's side
+	// (DELETE /v1/apartments/{apartmentId}/members/{userId})
+	RemoveMember(ctx context.Context, request RemoveMemberRequestObject) (RemoveMemberResponseObject, error)
+	// ListMeters List meters
+	// (GET /v1/apartments/{apartmentId}/meters)
+	ListMeters(ctx context.Context, request ListMetersRequestObject) (ListMetersResponseObject, error)
+	// CreateMeter Add a meter
+	// (POST /v1/apartments/{apartmentId}/meters)
+	CreateMeter(ctx context.Context, request CreateMeterRequestObject) (CreateMeterResponseObject, error)
+	// ListReadings List readings of one meter
+	// (GET /v1/apartments/{apartmentId}/meters/{meterId}/readings)
+	ListReadings(ctx context.Context, request ListReadingsRequestObject) (ListReadingsResponseObject, error)
+	// GetReading Read the current value for a month
+	// (GET /v1/apartments/{apartmentId}/meters/{meterId}/readings/{month})
+	GetReading(ctx context.Context, request GetReadingRequestObject) (GetReadingResponseObject, error)
+	// PutReading Submit the reading for a month
+	// (PUT /v1/apartments/{apartmentId}/meters/{meterId}/readings/{month})
+	PutReading(ctx context.Context, request PutReadingRequestObject) (PutReadingResponseObject, error)
+	// TransferOwnership Hand owner to another member of the same side
+	// (POST /v1/apartments/{apartmentId}/ownership)
+	TransferOwnership(ctx context.Context, request TransferOwnershipRequestObject) (TransferOwnershipResponseObject, error)
+	// GetPayment Read one month's payment marker
+	// (GET /v1/apartments/{apartmentId}/payments/{month})
+	GetPayment(ctx context.Context, request GetPaymentRequestObject) (GetPaymentResponseObject, error)
+	// ConfirmPayment Landlord confirms a two-sided month
+	// (POST /v1/apartments/{apartmentId}/payments/{month}/confirmation)
+	ConfirmPayment(ctx context.Context, request ConfirmPaymentRequestObject) (ConfirmPaymentResponseObject, error)
+	// AttachPaymentReceipt Attach a receipt to a month
+	// (POST /v1/apartments/{apartmentId}/payments/{month}/receipt)
+	AttachPaymentReceipt(ctx context.Context, request AttachPaymentReceiptRequestObject) (AttachPaymentReceiptResponseObject, error)
+	// SubmitPayment Close the month when the apartment has one side
+	// (POST /v1/apartments/{apartmentId}/payments/{month}/submission)
+	SubmitPayment(ctx context.Context, request SubmitPaymentRequestObject) (SubmitPaymentResponseObject, error)
+	// CreateRoom Add a room
+	// (POST /v1/apartments/{apartmentId}/rooms)
+	CreateRoom(ctx context.Context, request CreateRoomRequestObject) (CreateRoomResponseObject, error)
+	// UpdateRoom Rename a room
+	// (PATCH /v1/apartments/{apartmentId}/rooms/{roomId})
+	UpdateRoom(ctx context.Context, request UpdateRoomRequestObject) (UpdateRoomResponseObject, error)
+	// ListTasks List calendar tasks
+	// (GET /v1/apartments/{apartmentId}/tasks)
+	ListTasks(ctx context.Context, request ListTasksRequestObject) (ListTasksResponseObject, error)
+	// CreateMaintenanceTask Add a maintenance task
+	// (POST /v1/apartments/{apartmentId}/tasks)
+	CreateMaintenanceTask(ctx context.Context, request CreateMaintenanceTaskRequestObject) (CreateMaintenanceTaskResponseObject, error)
+	// CloseTenantSide Close the whole tenant side
+	// (POST /v1/apartments/{apartmentId}/tenant-side/closure)
+	CloseTenantSide(ctx context.Context, request CloseTenantSideRequestObject) (CloseTenantSideResponseObject, error)
+	// RequestSignInCode Send a one-time sign-in code
+	// (POST /v1/auth/codes)
+	RequestSignInCode(ctx context.Context, request RequestSignInCodeRequestObject) (RequestSignInCodeResponseObject, error)
+	// CreateSession Exchange a code for tokens
+	// (POST /v1/auth/sessions)
+	CreateSession(ctx context.Context, request CreateSessionRequestObject) (CreateSessionResponseObject, error)
+	// DeleteCurrentSession End the current session
+	// (DELETE /v1/auth/sessions/current)
+	DeleteCurrentSession(ctx context.Context, request DeleteCurrentSessionRequestObject) (DeleteCurrentSessionResponseObject, error)
+	// RefreshSession Refresh an access token
+	// (POST /v1/auth/sessions/refresh)
+	RefreshSession(ctx context.Context, request RefreshSessionRequestObject) (RefreshSessionResponseObject, error)
+	// SubmitPurchase Submit a store receipt for Premium
+	// (POST /v1/billing/purchases)
+	SubmitPurchase(ctx context.Context, request SubmitPurchaseRequestObject) (SubmitPurchaseResponseObject, error)
+	// AcceptInvite Accept an invite
+	// (POST /v1/invites/{code}/acceptance)
+	AcceptInvite(ctx context.Context, request AcceptInviteRequestObject) (AcceptInviteResponseObject, error)
+	// ListLandlordApartments Landlord month board
+	// (GET /v1/landlord/apartments)
+	ListLandlordApartments(ctx context.Context, request ListLandlordApartmentsRequestObject) (ListLandlordApartmentsResponseObject, error)
+	// PutDevice Register a push token
+	// (PUT /v1/me/devices)
+	PutDevice(ctx context.Context, request PutDeviceRequestObject) (PutDeviceResponseObject, error)
+	// GetEntitlement Read the caller's plan
+	// (GET /v1/me/entitlement)
+	GetEntitlement(ctx context.Context, request GetEntitlementRequestObject) (GetEntitlementResponseObject, error)
+	// GetNotificationPreferences Read push type switches
+	// (GET /v1/me/notification-preferences)
+	GetNotificationPreferences(ctx context.Context, request GetNotificationPreferencesRequestObject) (GetNotificationPreferencesResponseObject, error)
+	// UpdateNotificationPreferences Change push type switches
+	// (PATCH /v1/me/notification-preferences)
+	UpdateNotificationPreferences(ctx context.Context, request UpdateNotificationPreferencesRequestObject) (UpdateNotificationPreferencesResponseObject, error)
 	// ListStories List the four stories
 	// (GET /v1/stories)
 	ListStories(ctx context.Context, request ListStoriesRequestObject) (ListStoriesResponseObject, error)
@@ -404,6 +5283,1109 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ListApartments operation middleware
+func (sh *strictHandler) ListApartments(w http.ResponseWriter, r *http.Request) {
+	var request ListApartmentsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListApartments(ctx, request.(ListApartmentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListApartments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListApartmentsResponseObject); ok {
+		if err := validResponse.VisitListApartmentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateApartment operation middleware
+func (sh *strictHandler) CreateApartment(w http.ResponseWriter, r *http.Request, params CreateApartmentParams) {
+	var request CreateApartmentRequestObject
+
+	request.Params = params
+
+	var body CreateApartmentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateApartment(ctx, request.(CreateApartmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateApartment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateApartmentResponseObject); ok {
+		if err := validResponse.VisitCreateApartmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApartment operation middleware
+func (sh *strictHandler) GetApartment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId) {
+	var request GetApartmentRequestObject
+
+	request.ApartmentId = apartmentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetApartment(ctx, request.(GetApartmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApartment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetApartmentResponseObject); ok {
+		if err := validResponse.VisitGetApartmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAppliance operation middleware
+func (sh *strictHandler) CreateAppliance(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateApplianceParams) {
+	var request CreateApplianceRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body CreateApplianceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAppliance(ctx, request.(CreateApplianceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAppliance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateApplianceResponseObject); ok {
+		if err := validResponse.VisitCreateApplianceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAppliance operation middleware
+func (sh *strictHandler) UpdateAppliance(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, applianceId ApplianceId) {
+	var request UpdateApplianceRequestObject
+
+	request.ApartmentId = apartmentId
+	request.ApplianceId = applianceId
+
+	var body UpdateApplianceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAppliance(ctx, request.(UpdateApplianceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAppliance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateApplianceResponseObject); ok {
+		if err := validResponse.VisitUpdateApplianceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocuments operation middleware
+func (sh *strictHandler) ListDocuments(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId) {
+	var request ListDocumentsRequestObject
+
+	request.ApartmentId = apartmentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocuments(ctx, request.(ListDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocuments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentsResponseObject); ok {
+		if err := validResponse.VisitListDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocument operation middleware
+func (sh *strictHandler) CreateDocument(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateDocumentParams) {
+	var request CreateDocumentRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body CreateDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDocument(ctx, request.(CreateDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDocument operation middleware
+func (sh *strictHandler) DeleteDocument(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, documentId DocumentId, params DeleteDocumentParams) {
+	var request DeleteDocumentRequestObject
+
+	request.ApartmentId = apartmentId
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDocument(ctx, request.(DeleteDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListHistory operation middleware
+func (sh *strictHandler) ListHistory(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId) {
+	var request ListHistoryRequestObject
+
+	request.ApartmentId = apartmentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListHistory(ctx, request.(ListHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListHistoryResponseObject); ok {
+		if err := validResponse.VisitListHistoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateInvite operation middleware
+func (sh *strictHandler) CreateInvite(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateInviteParams) {
+	var request CreateInviteRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body CreateInviteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateInvite(ctx, request.(CreateInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateInviteResponseObject); ok {
+		if err := validResponse.VisitCreateInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveMember operation middleware
+func (sh *strictHandler) RemoveMember(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, userId UserId, params RemoveMemberParams) {
+	var request RemoveMemberRequestObject
+
+	request.ApartmentId = apartmentId
+	request.UserId = userId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveMember(ctx, request.(RemoveMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveMemberResponseObject); ok {
+		if err := validResponse.VisitRemoveMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMeters operation middleware
+func (sh *strictHandler) ListMeters(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId) {
+	var request ListMetersRequestObject
+
+	request.ApartmentId = apartmentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMeters(ctx, request.(ListMetersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMeters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMetersResponseObject); ok {
+		if err := validResponse.VisitListMetersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMeter operation middleware
+func (sh *strictHandler) CreateMeter(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateMeterParams) {
+	var request CreateMeterRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body CreateMeterJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateMeter(ctx, request.(CreateMeterRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMeter")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMeterResponseObject); ok {
+		if err := validResponse.VisitCreateMeterResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListReadings operation middleware
+func (sh *strictHandler) ListReadings(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, meterId MeterId) {
+	var request ListReadingsRequestObject
+
+	request.ApartmentId = apartmentId
+	request.MeterId = meterId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListReadings(ctx, request.(ListReadingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListReadings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListReadingsResponseObject); ok {
+		if err := validResponse.VisitListReadingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReading operation middleware
+func (sh *strictHandler) GetReading(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, meterId MeterId, month Month) {
+	var request GetReadingRequestObject
+
+	request.ApartmentId = apartmentId
+	request.MeterId = meterId
+	request.Month = month
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReading(ctx, request.(GetReadingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReading")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReadingResponseObject); ok {
+		if err := validResponse.VisitGetReadingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutReading operation middleware
+func (sh *strictHandler) PutReading(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, meterId MeterId, month Month, params PutReadingParams) {
+	var request PutReadingRequestObject
+
+	request.ApartmentId = apartmentId
+	request.MeterId = meterId
+	request.Month = month
+	request.Params = params
+
+	var body PutReadingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutReading(ctx, request.(PutReadingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutReading")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutReadingResponseObject); ok {
+		if err := validResponse.VisitPutReadingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TransferOwnership operation middleware
+func (sh *strictHandler) TransferOwnership(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params TransferOwnershipParams) {
+	var request TransferOwnershipRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body TransferOwnershipJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TransferOwnership(ctx, request.(TransferOwnershipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TransferOwnership")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TransferOwnershipResponseObject); ok {
+		if err := validResponse.VisitTransferOwnershipResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPayment operation middleware
+func (sh *strictHandler) GetPayment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month) {
+	var request GetPaymentRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Month = month
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPayment(ctx, request.(GetPaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPaymentResponseObject); ok {
+		if err := validResponse.VisitGetPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmPayment operation middleware
+func (sh *strictHandler) ConfirmPayment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month, params ConfirmPaymentParams) {
+	var request ConfirmPaymentRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Month = month
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfirmPayment(ctx, request.(ConfirmPaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmPayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmPaymentResponseObject); ok {
+		if err := validResponse.VisitConfirmPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AttachPaymentReceipt operation middleware
+func (sh *strictHandler) AttachPaymentReceipt(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month, params AttachPaymentReceiptParams) {
+	var request AttachPaymentReceiptRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Month = month
+	request.Params = params
+
+	var body AttachPaymentReceiptJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AttachPaymentReceipt(ctx, request.(AttachPaymentReceiptRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AttachPaymentReceipt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AttachPaymentReceiptResponseObject); ok {
+		if err := validResponse.VisitAttachPaymentReceiptResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitPayment operation middleware
+func (sh *strictHandler) SubmitPayment(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, month Month, params SubmitPaymentParams) {
+	var request SubmitPaymentRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Month = month
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubmitPayment(ctx, request.(SubmitPaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitPayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitPaymentResponseObject); ok {
+		if err := validResponse.VisitSubmitPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRoom operation middleware
+func (sh *strictHandler) CreateRoom(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateRoomParams) {
+	var request CreateRoomRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body CreateRoomJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateRoom(ctx, request.(CreateRoomRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRoom")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRoomResponseObject); ok {
+		if err := validResponse.VisitCreateRoomResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateRoom operation middleware
+func (sh *strictHandler) UpdateRoom(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, roomId RoomId) {
+	var request UpdateRoomRequestObject
+
+	request.ApartmentId = apartmentId
+	request.RoomId = roomId
+
+	var body UpdateRoomJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateRoom(ctx, request.(UpdateRoomRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateRoom")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateRoomResponseObject); ok {
+		if err := validResponse.VisitUpdateRoomResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTasks operation middleware
+func (sh *strictHandler) ListTasks(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params ListTasksParams) {
+	var request ListTasksRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTasks(ctx, request.(ListTasksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTasks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTasksResponseObject); ok {
+		if err := validResponse.VisitListTasksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMaintenanceTask operation middleware
+func (sh *strictHandler) CreateMaintenanceTask(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CreateMaintenanceTaskParams) {
+	var request CreateMaintenanceTaskRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	var body CreateMaintenanceTaskJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateMaintenanceTask(ctx, request.(CreateMaintenanceTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMaintenanceTask")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMaintenanceTaskResponseObject); ok {
+		if err := validResponse.VisitCreateMaintenanceTaskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloseTenantSide operation middleware
+func (sh *strictHandler) CloseTenantSide(w http.ResponseWriter, r *http.Request, apartmentId ApartmentId, params CloseTenantSideParams) {
+	var request CloseTenantSideRequestObject
+
+	request.ApartmentId = apartmentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CloseTenantSide(ctx, request.(CloseTenantSideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloseTenantSide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloseTenantSideResponseObject); ok {
+		if err := validResponse.VisitCloseTenantSideResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestSignInCode operation middleware
+func (sh *strictHandler) RequestSignInCode(w http.ResponseWriter, r *http.Request) {
+	var request RequestSignInCodeRequestObject
+
+	var body RequestSignInCodeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RequestSignInCode(ctx, request.(RequestSignInCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestSignInCode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RequestSignInCodeResponseObject); ok {
+		if err := validResponse.VisitRequestSignInCodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSession operation middleware
+func (sh *strictHandler) CreateSession(w http.ResponseWriter, r *http.Request, params CreateSessionParams) {
+	var request CreateSessionRequestObject
+
+	request.Params = params
+
+	var body CreateSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSession(ctx, request.(CreateSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSessionResponseObject); ok {
+		if err := validResponse.VisitCreateSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCurrentSession operation middleware
+func (sh *strictHandler) DeleteCurrentSession(w http.ResponseWriter, r *http.Request) {
+	var request DeleteCurrentSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteCurrentSession(ctx, request.(DeleteCurrentSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCurrentSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCurrentSessionResponseObject); ok {
+		if err := validResponse.VisitDeleteCurrentSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshSession operation middleware
+func (sh *strictHandler) RefreshSession(w http.ResponseWriter, r *http.Request) {
+	var request RefreshSessionRequestObject
+
+	var body RefreshSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshSession(ctx, request.(RefreshSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshSessionResponseObject); ok {
+		if err := validResponse.VisitRefreshSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitPurchase operation middleware
+func (sh *strictHandler) SubmitPurchase(w http.ResponseWriter, r *http.Request, params SubmitPurchaseParams) {
+	var request SubmitPurchaseRequestObject
+
+	request.Params = params
+
+	var body SubmitPurchaseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubmitPurchase(ctx, request.(SubmitPurchaseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitPurchase")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitPurchaseResponseObject); ok {
+		if err := validResponse.VisitSubmitPurchaseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptInvite operation middleware
+func (sh *strictHandler) AcceptInvite(w http.ResponseWriter, r *http.Request, code InviteCode, params AcceptInviteParams) {
+	var request AcceptInviteRequestObject
+
+	request.Code = code
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AcceptInvite(ctx, request.(AcceptInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AcceptInviteResponseObject); ok {
+		if err := validResponse.VisitAcceptInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLandlordApartments operation middleware
+func (sh *strictHandler) ListLandlordApartments(w http.ResponseWriter, r *http.Request, params ListLandlordApartmentsParams) {
+	var request ListLandlordApartmentsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListLandlordApartments(ctx, request.(ListLandlordApartmentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLandlordApartments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLandlordApartmentsResponseObject); ok {
+		if err := validResponse.VisitListLandlordApartmentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutDevice operation middleware
+func (sh *strictHandler) PutDevice(w http.ResponseWriter, r *http.Request, params PutDeviceParams) {
+	var request PutDeviceRequestObject
+
+	request.Params = params
+
+	var body PutDeviceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutDevice(ctx, request.(PutDeviceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutDevice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutDeviceResponseObject); ok {
+		if err := validResponse.VisitPutDeviceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEntitlement operation middleware
+func (sh *strictHandler) GetEntitlement(w http.ResponseWriter, r *http.Request) {
+	var request GetEntitlementRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEntitlement(ctx, request.(GetEntitlementRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEntitlement")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEntitlementResponseObject); ok {
+		if err := validResponse.VisitGetEntitlementResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetNotificationPreferences operation middleware
+func (sh *strictHandler) GetNotificationPreferences(w http.ResponseWriter, r *http.Request) {
+	var request GetNotificationPreferencesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetNotificationPreferences(ctx, request.(GetNotificationPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetNotificationPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetNotificationPreferencesResponseObject); ok {
+		if err := validResponse.VisitGetNotificationPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateNotificationPreferences operation middleware
+func (sh *strictHandler) UpdateNotificationPreferences(w http.ResponseWriter, r *http.Request) {
+	var request UpdateNotificationPreferencesRequestObject
+
+	var body UpdateNotificationPreferencesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateNotificationPreferences(ctx, request.(UpdateNotificationPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateNotificationPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateNotificationPreferencesResponseObject); ok {
+		if err := validResponse.VisitUpdateNotificationPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ListStories operation middleware
