@@ -69,7 +69,8 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 ## Progress
 
 - [x] 2026-12-20 15:40 — ресёрч: R1 в master, auth HTTP 501, identity без Postgres в процессе, OTP-параметры сверены с OWASP/NIST 2025–2026.
-- [ ] 2026-12-20 — шаг 1: план и ADR 0011.
+- [x] 2026-12-20 15:45 — шаг 1: план и ADR 0011.
+- [x] 2026-12-20 15:50 — шаг 2: миграция `000002_login`, sqlc identity, `make check` зелёный.
 
 ## Surprises & Discoveries
 
