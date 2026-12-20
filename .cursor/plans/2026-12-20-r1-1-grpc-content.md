@@ -64,7 +64,7 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 - [x] 2. `platform/grpcx`: listen, graceful stop по ctx, health service, `Dial`. Unit-тесты на подъём, health и остановку. Проверка: `go test ./internal/platform/grpcx`.
 - [x] 3. `content` отдаёт `ContentService` по gRPC и по-прежнему HTTP-сторис. HTTP и gRPC живут в одном процессе; `/ping` поднимается после того, как gRPC уже слушает. Проверка: unit grpcserver (list, get, not found, внутренняя ошибка без утечки).
 - [x] 4. `api-gateway`: HTTP `/v1/stories*` → gRPC content. Compose: `CONTENT_GRPC_ADDR`, `depends_on: content`. Проверка: unit httpapi gateway с фейковым клиентом; `make up migrate ping`; `curl localhost:8080/v1/stories` возвращает 4 карточки.
-- [ ] 5. Снять HTTP-сторис с `content`, e2e и schemathesis ходят в gateway, отдельный тест: `content:18092/v1/stories` больше не 200. Удалить неиспользуемый `content` httpapi. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 5. Снять HTTP-сторис с `content`, e2e и schemathesis ходят в gateway, отдельный тест: `content:18092/v1/stories` больше не 200. Удалить неиспользуемый `content` httpapi. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 6. Документация: ADR 0008 (раскладка proto/gen), `architecture.md`, `notes.md`, README backend, правило архитектуры, `backend/README.md`. Проверка: пути и команды в доках совпадают с репозиторием.
 - [ ] 7. verifier + `make -C backend check-all`. Замечания исправить и повторить.
 
@@ -85,6 +85,7 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 - [x] 2026-12-20 12:45 — шаг 2: `platform/grpcx`, health, graceful stop, panic → Internal.
 - [x] 2026-12-20 13:00 — шаг 3: content слушает gRPC `:9090`, HTTP-сторис пока на месте.
 - [x] 2026-12-20 13:15 — шаг 4: gateway отдаёт `/v1/stories` через gRPC; curl на 8080 вернул 4 карточки.
+- [x] 2026-12-20 13:25 — шаг 5: HTTP-сторис сняты с content, e2e 20 passed.
 
 ## Surprises & Discoveries
 

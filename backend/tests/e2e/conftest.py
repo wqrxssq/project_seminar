@@ -31,6 +31,12 @@ def base_url(service: str) -> str:
 
 
 @pytest.fixture(scope="session")
+def gateway() -> Iterator[httpx.Client]:
+    with httpx.Client(base_url=base_url("api-gateway"), timeout=5) as client:
+        yield client
+
+
+@pytest.fixture(scope="session")
 def content() -> Iterator[httpx.Client]:
     with httpx.Client(base_url=base_url("content"), timeout=5) as client:
         yield client

@@ -10,7 +10,6 @@ import (
 	"github.com/caarlos0/env/v11"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/adapters/grpcserver"
-	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/adapters/postgres"
 	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
@@ -39,10 +38,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	defer pool.Close()
 
 	repo := postgres.NewRepository(pool)
-	list := app.NewListStories(repo)
-	get := app.NewGetStory(repo)
-	httpAPI := httpapi.NewServer(list, get)
-	grpcAPI := grpcserver.NewServer(list, get, logger)
+	grpcAPI := grpcserver.NewServer(app.NewListStories(repo), app.NewGetStory(repo), logger)
 
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -66,7 +62,6 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		errCh <- httpserver.Run(runCtx, logger, httpserver.Config{
 			Service: Name,
 			Addr:    cfg.ListenAddr,
-			Routes:  httpapi.NewHandler(httpAPI, logger),
 		})
 	}()
 
