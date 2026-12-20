@@ -11,6 +11,7 @@ import (
 	"net"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -34,7 +35,10 @@ func Run(ctx context.Context, logger *slog.Logger, cfg Config) error {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 
-	srv := grpc.NewServer(grpc.ChainUnaryInterceptor(recoverUnary(logger)))
+	srv := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler(otelgrpc.WithFilter(traceRPC))),
+		grpc.ChainUnaryInterceptor(copyRequestID, recoverUnary(logger)),
+	)
 	healthSrv := health.NewServer()
 	healthpb.RegisterHealthServer(srv, healthSrv)
 	if cfg.Register != nil {
