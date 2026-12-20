@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **JetStream KV принимает в ключе только `[-/_=.a-zA-Z0-9]`**. Сырой `Idempotency-Key` из OpenAPI может быть любой строкой 1–200, поэтому в бакет пишем SHA-256 от `userID + key`.
+- 2026-12-20 — **Gateway без `NATS_URL` не стартует**. Compose должен ждать healthy nats-1..3: бакет `IDEMPOTENCY` создаётся при старте, реплики как у `NATS_STREAM_REPLICAS`.
 - 2026-12-20 — **OTLP exporter при пустом endpoint ходит на localhost:4318**, а не в no-op. Пока коллектора нет, `telemetry.Setup` ставит no-op, если не заданы `OTEL_TRACES_EXPORTER` и OTLP endpoint. Для отладки: `OTEL_TRACES_EXPORTER=console`.
 - 2026-12-20 — **`otelpgx.NewTracer` снимает global TracerProvider в момент вызова**. `process.Main` должен вызвать `telemetry.Setup` до `postgres.Connect`.
 - 2026-12-20 — **`otelriver` v0.12.0 в своём go.mod держит River v0.41.0**, но с нашим v0.51.3 собирается и пишет `river.insert_many`.

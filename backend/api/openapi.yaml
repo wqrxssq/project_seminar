@@ -23,7 +23,9 @@ info:
     Access JWT lifetime in the architecture draft is 15 minutes. The gateway
     checks the signature itself. Apartment rules stay in the domains.
     Unsafe retries send Idempotency-Key. The same key and the same body are
-    safe to repeat. A payment is a mark for a calendar month. The system does
+    safe to repeat: the gateway replays the stored status and body for 24 hours.
+    The same key with a different body is 422. A retry while the first request
+    is still running is 409. A payment is a mark for a calendar month. The system does
     not move money. Premium is a store receipt.
 
 servers:
@@ -143,6 +145,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/auth/sessions/refresh:
     post:
@@ -211,6 +219,12 @@ paths:
           description: Not implemented.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments:
     get:
@@ -266,6 +280,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}:
     get:
@@ -322,6 +342,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/rooms/{roomId}:
     patch:
@@ -385,6 +411,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/appliances/{applianceId}:
     patch:
@@ -470,6 +502,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/meters/{meterId}/readings:
     get:
@@ -562,6 +600,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/tasks:
     get:
@@ -634,6 +678,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/payments/{month}:
     get:
@@ -691,6 +741,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/payments/{month}/submission:
     post:
@@ -716,6 +772,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/payments/{month}/confirmation:
     post:
@@ -742,6 +804,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/documents:
     get:
@@ -805,6 +873,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/documents/{documentId}:
     delete:
@@ -828,6 +902,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/invites:
     post:
@@ -870,6 +950,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/invites/{code}/acceptance:
     post:
@@ -900,6 +986,10 @@ paths:
           $ref: "#/components/responses/Conflict"
         "410":
           $ref: "#/components/responses/Gone"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/ownership:
     post:
@@ -930,6 +1020,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/members/{userId}:
     delete:
@@ -950,6 +1046,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/tenant-side/closure:
     post:
@@ -972,6 +1074,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/landlord/apartments:
     get:
@@ -1100,6 +1208,10 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/me/notification-preferences:
     get:
@@ -1207,7 +1319,10 @@ components:
       required: true
       description: |
         Retries of the same command with the same key and body are safe.
-        The draft servers do not read the header yet.
+        The gateway stores the first completed response for 24 hours and
+        replays it. The same key with a different method, path, query, or
+        body is 422 idempotency_key_reused. A retry while the first request
+        is still running is 409 idempotency_in_progress.
       schema:
         type: string
         minLength: 1
@@ -1300,6 +1415,21 @@ components:
       description: |
         The command clashes with an existing fact, such as a duplicate store
         receipt or a second side for someone who is already on one side.
+        Also used when a retry arrives while the first request with the same
+        Idempotency-Key is still running (idempotency_in_progress).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unprocessable:
+      description: |
+        Idempotency-Key was reused with a different method, path, query, or body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: The idempotency store is unavailable, so the write is refused.
       content:
         application/json:
           schema:

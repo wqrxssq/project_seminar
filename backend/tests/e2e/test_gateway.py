@@ -1,6 +1,9 @@
+import uuid
+
 import httpx
 
 REQUEST_ID = "X-Request-ID"
+IDEMPOTENCY_KEY = "Idempotency-Key"
 
 
 def test_stories_response_carries_request_id(authed: httpx.Client) -> None:
@@ -73,3 +76,29 @@ def test_missing_idempotency_key_is_400(authed: httpx.Client) -> None:
 
     assert resp.status_code == 400
     assert resp.json()["error"]["code"] == "bad_request"
+
+
+def test_idempotency_replay_returns_stored_response(authed: httpx.Client) -> None:
+    key = str(uuid.uuid4())
+    headers = {IDEMPOTENCY_KEY: key}
+    first = authed.post("/v1/apartments", json={"role": "resident"}, headers=headers)
+    second = authed.post("/v1/apartments", json={"role": "resident"}, headers=headers)
+
+    assert first.status_code == 501
+    assert second.status_code == 501
+    assert first.json() == second.json()
+    assert first.json()["error"]["code"] == "not_implemented"
+    assert first.headers[REQUEST_ID]
+    assert second.headers[REQUEST_ID]
+
+
+def test_idempotency_key_reuse_with_different_body_is_422(authed: httpx.Client) -> None:
+    key = str(uuid.uuid4())
+    headers = {IDEMPOTENCY_KEY: key}
+    first = authed.post("/v1/apartments", json={"role": "resident"}, headers=headers)
+    conflict = authed.post("/v1/apartments", json={"role": "landlord"}, headers=headers)
+
+    assert first.status_code == 501
+    assert conflict.status_code == 422
+    assert conflict.json()["error"]["code"] == "idempotency_key_reused"
+    assert conflict.headers[REQUEST_ID]

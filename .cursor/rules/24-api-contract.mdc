@@ -11,6 +11,7 @@ alwaysApply: false
 - HTTP по `openapi.yaml` генерирует `api-gateway` (`internal/gateway/internal/adapters/httpapi`) по всему контракту, кроме тега `operational` (`GET /ping` остаётся у `httpserver`). Домен отдаёт те же операции по gRPC. Пока домен не подключён, его операции отвечают `501` `not_implemented`.
 - У реализованной операции стоит `x-implemented: true`, а из `description` убрано «Not implemented».
 - Глобальный `security: bearerAuth`. Публичные операции помечены `security: []`. Gateway проверяет access JWT сам; нет токена или токен битый — `401` `unauthorized`. Публичные auth POST пока `501`.
+- Небезопасный повтор несёт `Idempotency-Key`. Тот же ключ и то же тело отдают сохранённый ответ. Тот же ключ с другим телом — `422` `idempotency_key_reused`. Повтор, пока первый запрос ещё идёт — `409` `idempotency_in_progress`.
 - Ошибки отдаются схемой `Error` с машинным `code` в snake_case (`story_not_found`, `premium_required`, `not_implemented`, `bad_request`, `not_found`, `method_not_allowed`, `unauthorized`). Каждый ответ несёт `X-Request-ID`.
 - `operationId` пишется в camelCase и уникален, теги совпадают с доменами из `docs/c4.md`.
 - Ломающие изменения (удалить поле, сделать необязательное обязательным, сменить тип) — только через новую версию пути или deprecated-период. Отметь их в PR.

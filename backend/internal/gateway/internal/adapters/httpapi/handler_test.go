@@ -18,6 +18,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 )
 
 const testUserID = "11111111-1111-4111-8111-111111111111"
@@ -58,12 +59,17 @@ func newAPI(t *testing.T, stories httpapi.Stories) testAPI {
 	token, _, err := accesstoken.NewSigner(priv).Issue(testUserID)
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories), accesstoken.NewParser(pub), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
 
 func do(t *testing.T, api testAPI, method, path string, body []byte, auth bool) (*httptest.ResponseRecorder, map[string]any) {
+	t.Helper()
+	return doKey(t, api, method, path, body, auth, "")
+}
+
+func doKey(t *testing.T, api testAPI, method, path string, body []byte, auth bool, key string) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
 	var rdr *bytes.Reader
 	if body != nil {
@@ -77,6 +83,9 @@ func do(t *testing.T, api testAPI, method, path string, body []byte, auth bool) 
 	}
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+api.token)
+	}
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
 	}
 	rec := httptest.NewRecorder()
 	api.handler.ServeHTTP(rec, req)
@@ -216,6 +225,22 @@ func TestMissingIdempotencyKeyIsBadRequest(t *testing.T) {
 
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	assert.Equal(t, "bad_request", body["error"].(map[string]any)["code"])
+}
+
+func TestIdempotencyReplayAndConflict(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	first, firstBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"resident"}`), true, "apt-1")
+	require.Equal(t, http.StatusNotImplemented, first.Code)
+	assert.Equal(t, "not_implemented", firstBody["error"].(map[string]any)["code"])
+
+	replay, replayBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"resident"}`), true, "apt-1")
+	require.Equal(t, http.StatusNotImplemented, replay.Code)
+	assert.Equal(t, firstBody, replayBody)
+
+	conflict, conflictBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"landlord"}`), true, "apt-1")
+	require.Equal(t, http.StatusUnprocessableEntity, conflict.Code)
+	assert.Equal(t, "idempotency_key_reused", conflictBody["error"].(map[string]any)["code"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {
