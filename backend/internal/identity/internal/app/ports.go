@@ -12,6 +12,7 @@ import (
 // TokenIssuer signs an access JWT. adapters/tokensigner implements it.
 type TokenIssuer interface {
 	Issue(userID domain.UserID) (token string, expiresIn int, err error)
+	IssueSession(userID domain.UserID, sessionID domain.SessionID) (token string, expiresIn int, err error)
 }
 
 // Clock supplies the current time so expiry tests do not sleep.

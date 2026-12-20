@@ -23,6 +23,10 @@ func (s *stubIssuer) Issue(userID domain.UserID) (string, int, error) {
 	return s.token, s.expiresIn, s.err
 }
 
+func (s *stubIssuer) IssueSession(userID domain.UserID, _ domain.SessionID) (string, int, error) {
+	return s.Issue(userID)
+}
+
 func TestIssueAccessToken(t *testing.T) {
 	t.Parallel()
 	issuer := &stubIssuer{token: "tok", expiresIn: 900}

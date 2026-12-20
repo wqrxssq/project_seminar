@@ -73,6 +73,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 15:50 — шаг 2: миграция `000002_login`, sqlc identity, `make check` зелёный.
 - [x] 2026-12-20 15:55 — шаг 3: domain Phone, OTP, platform, unit зелёные.
 - [x] 2026-12-20 16:05 — шаг 4: запрос кода, HMAC, log SMS, unit зелёные.
+- [x] 2026-12-20 16:15 — шаг 5: обмен кода на сессию, unit зелёные.
 
 ## Surprises & Discoveries
 
