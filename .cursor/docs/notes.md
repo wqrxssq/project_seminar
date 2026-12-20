@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **gRPC тянет `golang.org/x/net`**. После добавления grpc v1.86.0 govulncheck поймал GO-2026-7051 в `x/net@v0.63.0`; чинится `go get golang.org/x/net@v0.64.0`.
 - 2026-12-20 — **go-arch-lint glob `pkg/**` не матчит сам `pkg`**. Импорт `google.golang.org/grpc` требует vendor `in: [google.golang.org/grpc, google.golang.org/grpc/**]`. У pgx хватает `/**`, потому что импортируется `.../pgx/v5`.
 - 2026-12-18 — **`t('key', 'fallback')` обходит типизацию ключей i18next**: срабатывает перегрузка с `defaultValue`. Значения по умолчанию не передавай, все строки держи в `ru.json`.
 - 2026-12-18 — **В Node есть полный `Intl`**, поэтому обычные jest-тесты не заметят пропажу полифила Hermes. Тест plural-форм удаляет `Intl.PluralRules` и грузит i18n через `jest.isolateModules`. Динамический `import()` jest-expo не транспилирует, нужен `require`.
