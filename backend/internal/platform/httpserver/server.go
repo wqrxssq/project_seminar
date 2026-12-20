@@ -45,7 +45,14 @@ type pingBody struct {
 // NewMux returns GET /ping plus the service routes.
 func NewMux(service string, routes http.Handler) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
+	// Register /ping without a method so it wins over the "/" routes mount.
+	// Otherwise POST /ping would fall through to domain routes and become 404.
+	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
 		body, err := json.Marshal(pingBody{Service: service, Status: "ok"})
 		if err != nil {
 			http.Error(w, "encode", http.StatusInternalServerError)
@@ -53,6 +60,9 @@ func NewMux(service string, routes http.Handler) http.Handler {
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
+		if r.Method == http.MethodHead {
+			return
+		}
 		_, _ = w.Write(body)
 		_, _ = w.Write([]byte("\n"))
 	})

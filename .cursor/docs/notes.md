@@ -3,6 +3,7 @@
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
 - 2026-12-20 — **oapi-codegen не проверяет enum path-параметра `StoryId`**. `GET /v1/stories/taxes` доходит до хендлера и даёт 404 `story_not_found`, не 400. UUID в path проверяется на bind и даёт JSON 400.
+- 2026-12-20 — **`mux.Handle("/", routes)` перехватывает `POST /ping`**, если `/ping` зарегистрирован как `GET /ping`. Регистрируй `/ping` без метода и сам отвечай 405 на остальные.
 - 2026-12-20 — **ServeMux 404/405 пишет `text/plain`**. На gateway это перехватывает `httpapi.JSONErrors`; `Config.Wrap` нужен, чтобы покрыть ещё и `POST /ping`.
 - 2026-12-20 — **gRPC тянет `golang.org/x/net`**. После добавления grpc v1.86.0 govulncheck поймал GO-2026-7051 в `x/net@v0.63.0`; чинится `go get golang.org/x/net@v0.64.0`.
 - 2026-12-20 — **go-arch-lint glob `pkg/**` не матчит сам `pkg`**. Импорт `google.golang.org/grpc` и `github.com/google/uuid` требует vendor `in: [pkg, pkg/**]`. У pgx хватает `/**`, потому что импортируется `.../pgx/v5`.

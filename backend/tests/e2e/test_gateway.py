@@ -43,6 +43,15 @@ def test_unknown_path_is_json_404(gateway: httpx.Client) -> None:
     assert resp.json()["error"]["code"] == "not_found"
 
 
+def test_post_ping_is_json_405(gateway: httpx.Client) -> None:
+    resp = gateway.post("/ping")
+
+    assert resp.status_code == 405
+    assert resp.headers["content-type"].startswith("application/json")
+    assert resp.json()["error"]["code"] == "method_not_allowed"
+    assert "GET" in resp.headers.get("allow", "")
+
+
 def test_method_not_allowed_is_json_405(gateway: httpx.Client) -> None:
     resp = gateway.post("/v1/stories", json={"id": "taxes"})
 

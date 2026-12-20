@@ -102,6 +102,7 @@ Request id: заголовок `X-Request-ID`. Валидный входящий
 - Локальный `master` отставал от `origin/master` на squash R1.1 (`#6`) и отметки roadmap (`#5`). R1.1 в `roadmap.md` на master всё ещё не отмечен.
 - Roadmap R1.1 в рабочем дереве до pull ещё выглядел как до merge; после `git pull --ff-only` код R1.1 на месте.
 - go-arch-lint glob `github.com/google/uuid/**` не матчит сам пакет; нужен `[github.com/google/uuid, github.com/google/uuid/**]`, как у grpc.
+- `mux.Handle("/", routes)` перехватывал `POST /ping`, пока `/ping` был зарегистрирован как `GET /ping`. После монтирования полного gateway это давало 404 вместо 405.
 
 ## Decision Log
 

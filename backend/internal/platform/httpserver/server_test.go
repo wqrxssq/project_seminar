@@ -110,6 +110,17 @@ func TestRoutesAreMounted(t *testing.T) {
 	assert.Equal(t, http.StatusOK, get(t, h, http.MethodGet, "/ping").Code)
 }
 
+func TestPostPingStaysMethodNotAllowedWhenRoutesMounted(t *testing.T) {
+	t.Parallel()
+	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	})
+	rec := get(t, httpserver.NewMux("api-gateway", routes), http.MethodPost, "/ping")
+
+	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	assert.Equal(t, "GET, HEAD", rec.Header().Get("Allow"))
+}
+
 func TestListenAddr(t *testing.T) {
 	t.Setenv("LISTEN_ADDR", "")
 	assert.Equal(t, ":8080", httpserver.ListenAddr())
