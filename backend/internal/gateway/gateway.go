@@ -14,14 +14,18 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/natsx"
 )
 
 const Name = "api-gateway"
 
 type Config struct {
-	ListenAddr      string `env:"LISTEN_ADDR"        envDefault:":8080"`
-	ContentGRPCAddr string `env:"CONTENT_GRPC_ADDR,required"`
-	JWTPublicKey    string `env:"JWT_PUBLIC_KEY,required"`
+	ListenAddr         string `env:"LISTEN_ADDR"        envDefault:":8080"`
+	ContentGRPCAddr    string `env:"CONTENT_GRPC_ADDR,required"`
+	JWTPublicKey       string `env:"JWT_PUBLIC_KEY,required"`
+	NATSURL            string `env:"NATS_URL,required"`
+	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
 }
 
 func Run(ctx context.Context, logger *slog.Logger) error {
@@ -41,11 +45,22 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 
+	natsConn, err := natsx.Connect(ctx, cfg.NATSURL, Name)
+	if err != nil {
+		return err
+	}
+	defer natsConn.Close()
+
+	store, err := idempotency.OpenNATS(ctx, natsConn, cfg.NATSStreamReplicas)
+	if err != nil {
+		return err
+	}
+
 	api := httpapi.NewServer(contentgrpc.New(conn))
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,
 		Addr:    cfg.ListenAddr,
-		Routes:  httpapi.NewHandler(api, accesstoken.NewParser(pub), logger),
+		Routes:  httpapi.NewHandler(api, accesstoken.NewParser(pub), store, logger),
 		Wrap:    httpapi.JSONErrors,
 	})
 }

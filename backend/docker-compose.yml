@@ -49,8 +49,16 @@ services:
         -----BEGIN PUBLIC KEY-----
         MCowBQYDK2VwAyEAjESqgw0ql3rwyq/un4xpKNDNA5CNn+G0l2EDEbmDhyg=
         -----END PUBLIC KEY-----
+      NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      NATS_STREAM_REPLICAS: "3"
     depends_on:
       content:
+        condition: service_healthy
+      nats-1:
+        condition: service_healthy
+      nats-2:
+        condition: service_healthy
+      nats-3:
         condition: service_healthy
 
   identity:
