@@ -14,7 +14,7 @@ func recoverUnary(logger *slog.Logger) grpc.UnaryServerInterceptor {
 		defer func() {
 			if rec := recover(); rec != nil {
 				logger.ErrorContext(ctx, "grpc panic", "method", info.FullMethod, "panic", rec)
-				err = status.Error(codes.Internal, "internal error")
+				err = status.Error(codes.Internal, "internal error") //nolint:wrapcheck // gRPC status must stay a status error
 			}
 		}()
 		return handler(ctx, req)

@@ -33,7 +33,7 @@ deps:
     mayDependOn: [service-root, platform]
   service-root:
     mayDependOn: [domain, app, adapters, platform]
-    canUse: [env]
+    canUse: [env, grpc]
   domain:
     mayDependOn: [domain]
   app:

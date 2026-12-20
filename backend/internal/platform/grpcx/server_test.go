@@ -80,6 +80,19 @@ func TestShutdownLetsInFlightRPCFinish(t *testing.T) {
 	require.NoError(t, <-done)
 }
 
+func TestWaitReadySucceedsAfterRun(t *testing.T) {
+	t.Parallel()
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- grpcx.Run(ctx, slog.New(slog.DiscardHandler), grpcx.Config{Addr: addr})
+	}()
+	require.NoError(t, grpcx.WaitReady(t.Context(), addr))
+	cancel()
+	require.NoError(t, <-done)
+}
+
 func TestPanicBecomesInternal(t *testing.T) {
 	t.Parallel()
 	addr := freeAddr(t)

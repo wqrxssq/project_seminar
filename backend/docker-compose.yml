@@ -229,6 +229,7 @@ services:
       - "18092:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://content:content-draft@content-db:5432/content?sslmode=disable"
 
     depends_on:

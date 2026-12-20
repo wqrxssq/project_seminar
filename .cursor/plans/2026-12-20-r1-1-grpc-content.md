@@ -62,7 +62,7 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 
 - [x] 1. Тулчейн buf и proto `content.v1`: зависимости, `buf.yaml`/`buf.gen.yaml`, генерация в `internal/gen`, `make generate` вызывает `buf generate`, CI ставит buf, `.go-arch-lint.yml` знает `gen` и grpc/protobuf. Проверка: `buf lint`, `buf generate`, `test -f internal/gen/content/v1/content_grpc.pb.go`, `make -C backend check`.
 - [x] 2. `platform/grpcx`: listen, graceful stop по ctx, health service, `Dial`. Unit-тесты на подъём, health и остановку. Проверка: `go test ./internal/platform/grpcx`.
-- [ ] 3. `content` отдаёт `ContentService` по gRPC и по-прежнему HTTP-сторис. HTTP и gRPC живут в одном процессе; `/ping` поднимается после того, как gRPC уже слушает. Проверка: unit grpcserver (list, get, not found, внутренняя ошибка без утечки).
+- [x] 3. `content` отдаёт `ContentService` по gRPC и по-прежнему HTTP-сторис. HTTP и gRPC живут в одном процессе; `/ping` поднимается после того, как gRPC уже слушает. Проверка: unit grpcserver (list, get, not found, внутренняя ошибка без утечки).
 - [ ] 4. `api-gateway`: HTTP `/v1/stories*` → gRPC content. Compose: `CONTENT_GRPC_ADDR`, `depends_on: content`. Проверка: unit httpapi gateway с фейковым клиентом; `make up migrate ping`; `curl localhost:8080/v1/stories` возвращает 4 карточки.
 - [ ] 5. Снять HTTP-сторис с `content`, e2e и schemathesis ходят в gateway, отдельный тест: `content:18092/v1/stories` больше не 200. Удалить неиспользуемый `content` httpapi. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 6. Документация: ADR 0008 (раскладка proto/gen), `architecture.md`, `notes.md`, README backend, правило архитектуры, `backend/README.md`. Проверка: пути и команды в доках совпадают с репозиторием.
@@ -83,6 +83,7 @@ HTTP `/ping` остаётся у всех процессов. На gRPC-серв
 - [x] 2026-12-20 12:25 — ветка `feat/platform-content-grpc` от актуального `master`.
 - [x] 2026-12-20 12:35 — шаг 1: buf 1.76.0, proto `content.v1`, stubs в `internal/gen`, `make check` зелёный.
 - [x] 2026-12-20 12:45 — шаг 2: `platform/grpcx`, health, graceful stop, panic → Internal.
+- [x] 2026-12-20 13:00 — шаг 3: content слушает gRPC `:9090`, HTTP-сторис пока на месте.
 
 ## Surprises & Discoveries
 
