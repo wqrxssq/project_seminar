@@ -2,7 +2,7 @@
 
 - Ветка: `docs/rules-drive-plan`
 - Шаг roadmap: нет (процесс агента)
-- Статус: in progress
+- Статус: done
 - Требования: пользователь 2026-12-20 — назвать точку плана, дальше сабагенты до этой точки, в конце заключительный PR
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -25,7 +25,7 @@
 
 - [x] 1. Скилл `drive-plan`, сабагенты `plan-runner` и `plan-worker`, ссылки в правилах и `AGENTS.md`, `.cursor/skills/` в `.gitignore`. Проверка: файлы на месте, `git check-ignore .cursor/skills/` не срабатывает, `make -C backend check`.
 - [x] 2. Замечания verifier: PR только после PASS, kebab-case slug ветки wrap-up, worktree командой с кавычками, `roadmap.md` в `00-core` после merge. Проверка: повторный `verifier`.
-- [ ] 3. PR в `master`. Проверка: URL PR, заголовок Conventional Commits.
+- [x] 3. PR в `master`. Проверка: URL PR, заголовок Conventional Commits.
 
 ## Приёмка
 
@@ -39,6 +39,7 @@
 - [x] 2026-12-20 13:47 — скилл и агенты добавлены, `make -C backend check` зелёный.
 - [x] 2026-12-20 13:50 — коммит `docs(rules): add drive-plan skill and plan-runner`.
 - [x] 2026-12-20 13:52 — первый verifier FAIL: порядок PR/verifier, slug ветки, worktree, roadmap в 00-core.
+- [x] 2026-12-20 13:55 — повторный verifier PASS.
 
 ## Surprises & Discoveries
 
@@ -53,4 +54,4 @@
 
 ## Outcomes & Retrospective
 
-Пока PR не открыт.
+Скилл `drive-plan` и сабагенты `plan-runner` / `plan-worker` ведут roadmap до названной точки. Воркер открывает PR только после `verifier` PASS. Заключительный PR сводит саммери, планы и документацию. Живой прогон «до R1.4» в этом PR не запускался.
