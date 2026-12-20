@@ -71,8 +71,8 @@ API и worker content в R1.4 живут в одном процессе: отд�
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan (этот файл). Проверка: файл на месте, шаблон заполнен.
-- [ ] 2. `platform/postgres.TxManager`, tx в context, unit + integration commit/rollback. Проверка: `go test ./internal/platform/postgres`, `make -C backend check`.
+- [x] 1. ExecPlan (этот файл). Проверка: файл на месте, шаблон заполнен.
+- [x] 2. `platform/postgres.TxManager`, tx в context, unit + integration commit/rollback. Проверка: `go test ./internal/platform/postgres`, `make -C backend check`.
 - [ ] 3. `platform/natsx` + `testkit/natstest`, зависимость nats.go v1.56.0, vendor в go-arch-lint. Integration: publish/consume на JetStream. Проверка: `go test -tags=integration ./internal/platform/natsx ./internal/platform/testkit/natstest`, `make -C backend check`.
 - [ ] 4. Outbox, inbox, River client, миграции content (River по файлу на версию + outbox/inbox). Integration: запись outbox в tx, publisher в JetStream, inbox на повтор — no-op, rollback не оставляет job. Проверка: `go test -tags=integration ./internal/platform/outbox ./internal/platform/inbox`, `make -C backend check`.
 - [ ] 5. Content: `AnnounceDeck`, consumer inbox, compose `NATS_URL` и healthcheck NATS, API+worker в `Run`. Unit use case. Integration: после announce в outbox есть опубликованное событие и inbox. Проверка: `go test ./internal/content/...`, `make -C backend check`.
@@ -91,6 +91,8 @@ API и worker content в R1.4 живут в одном процессе: отд�
 ## Progress
 
 - [x] 2026-12-20 14:40 — ресёрч: content без write/событий c4, passport R3 не трогаем; версии nats.go v1.56.0, river v0.51.3, testcontainers nats v0.45.0; TxManager в `platform/postgres`; River 004 и 006 нельзя в одной транзакции.
+- [x] 2026-12-20 14:50 — шаг 1: план записан, ветка `feat/platform-outbox-nats`.
+- [x] 2026-12-20 14:55 — шаг 2: `TxManager` в `platform/postgres`, unit и integration зелёные, `make check` зелёный.
 
 ## Surprises & Discoveries
 
