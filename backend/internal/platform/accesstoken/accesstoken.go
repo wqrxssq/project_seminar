@@ -136,3 +136,26 @@ func (p *Parser) Parse(raw string) (string, error) {
 	}
 	return claims.Subject, nil
 }
+
+// ParseSession returns the subject and sid of a product access token.
+// Stub tokens without sid are rejected: logout needs the current session.
+func (p *Parser) ParseSession(raw string) (string, string, error) {
+	userID, err := p.Parse(raw)
+	if err != nil {
+		return "", "", err
+	}
+	claims := registeredClaims{}
+	token, err := jwt.ParseWithClaims(raw, &claims, func(t *jwt.Token) (any, error) {
+		if t.Method != jwt.SigningMethodEdDSA {
+			return nil, ErrInvalidToken
+		}
+		return p.key, nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}), jwt.WithIssuer(Issuer), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
+	if err != nil || token == nil || !token.Valid {
+		return "", "", ErrInvalidToken
+	}
+	if _, err := uuid.Parse(claims.SessionID); err != nil {
+		return "", "", ErrInvalidToken
+	}
+	return userID, claims.SessionID, nil
+}
