@@ -2,8 +2,10 @@
 
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import httpx
+import jwt
 import pytest
 
 HOST = os.environ.get("E2E_HOST", "127.0.0.1")
@@ -25,14 +27,51 @@ SERVICES: dict[str, int] = {
     "content": 18092,
 }
 
+# Draft Ed25519 key from docker-compose.yml. Product login is R2; until then
+# e2e signs the same stub access JWT that identity would issue.
+STUB_JWT_PRIVATE_KEY = os.environ.get(
+    "JWT_PRIVATE_KEY",
+    """-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIBqeRehZy3Us9D43Fagm6Ofwr8KZFDFWoIlYY9jJjmS0
+-----END PRIVATE KEY-----
+""",
+)
+STUB_USER_ID = "11111111-1111-4111-8111-111111111111"
+
 
 def base_url(service: str) -> str:
     return f"http://{HOST}:{SERVICES[service]}"
 
 
+def issue_access_token() -> str:
+    now = datetime.now(UTC)
+    return jwt.encode(
+        {
+            "iss": "kvartirnik",
+            "sub": STUB_USER_ID,
+            "iat": now,
+            "exp": now + timedelta(minutes=15),
+        },
+        STUB_JWT_PRIVATE_KEY,
+        algorithm="EdDSA",
+    )
+
+
+@pytest.fixture(scope="session")
+def access_token() -> str:
+    return issue_access_token()
+
+
 @pytest.fixture(scope="session")
 def gateway() -> Iterator[httpx.Client]:
     with httpx.Client(base_url=base_url("api-gateway"), timeout=5) as client:
+        yield client
+
+
+@pytest.fixture(scope="session")
+def authed(access_token: str) -> Iterator[httpx.Client]:
+    headers = {"Authorization": f"Bearer {access_token}"}
+    with httpx.Client(base_url=base_url("api-gateway"), timeout=5, headers=headers) as client:
         yield client
 
 

@@ -3,8 +3,8 @@ import httpx
 DISPLAY_ORDER = ["utilities", "electricity_modes", "insurance", "registration"]
 
 
-def test_list_returns_four_stories_in_display_order(gateway: httpx.Client) -> None:
-    resp = gateway.get("/v1/stories")
+def test_list_returns_four_stories_in_display_order(authed: httpx.Client) -> None:
+    resp = authed.get("/v1/stories")
 
     assert resp.status_code == 200
     stories = resp.json()["stories"]
@@ -12,24 +12,24 @@ def test_list_returns_four_stories_in_display_order(gateway: httpx.Client) -> No
     assert all(s["title"] and s["body"] for s in stories)
 
 
-def test_get_one_story_matches_list(gateway: httpx.Client) -> None:
-    listed = {s["id"]: s for s in gateway.get("/v1/stories").json()["stories"]}
+def test_get_one_story_matches_list(authed: httpx.Client) -> None:
+    listed = {s["id"]: s for s in authed.get("/v1/stories").json()["stories"]}
 
-    resp = gateway.get("/v1/stories/insurance")
+    resp = authed.get("/v1/stories/insurance")
 
     assert resp.status_code == 200
     assert resp.json() == listed["insurance"]
 
 
-def test_unknown_story_is_404_with_error_body(gateway: httpx.Client) -> None:
-    resp = gateway.get("/v1/stories/taxes")
+def test_unknown_story_is_404_with_error_body(authed: httpx.Client) -> None:
+    resp = authed.get("/v1/stories/taxes")
 
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "story_not_found"
 
 
-def test_stories_are_read_only(gateway: httpx.Client) -> None:
-    resp = gateway.post("/v1/stories", json={"id": "taxes"})
+def test_stories_are_read_only(authed: httpx.Client) -> None:
+    resp = authed.post("/v1/stories", json={"id": "taxes"})
 
     assert resp.status_code == 405
 
