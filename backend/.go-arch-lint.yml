@@ -31,6 +31,7 @@ vendors:
   jwt:      { in: [github.com/golang-jwt/jwt/v5, github.com/golang-jwt/jwt/v5/**] }
   nats:     { in: [github.com/nats-io/nats.go, github.com/nats-io/nats.go/**] }
   river:    { in: [github.com/riverqueue/river, github.com/riverqueue/river/**] }
+  otel:     { in: [go.opentelemetry.io/otel, go.opentelemetry.io/otel/**] }
 
 deps:
   cmd:
@@ -47,7 +48,7 @@ deps:
     canUse: [pgx, oapi, grpc, protobuf, uuid]
   platform:
     mayDependOn: [platform]
-    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river]
+    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river, otel]
   gen:
     mayDependOn: [gen]
     canUse: [grpc, protobuf]
