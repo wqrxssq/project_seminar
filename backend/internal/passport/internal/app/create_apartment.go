@@ -71,7 +71,11 @@ func (uc *CreateApartment) Handle(ctx context.Context, rawUserID, rawRole string
 	if err != nil {
 		return domain.View{}, fmt.Errorf("list members: %w", err)
 	}
-	return domain.View{Apartment: active, Role: role, Members: members}, nil
+	rooms, appliances, err := loadInventory(ctx, uc.store, active.ID)
+	if err != nil {
+		return domain.View{}, err
+	}
+	return domain.View{Apartment: active, Role: role, Members: members, Rooms: rooms, Appliances: appliances}, nil
 }
 
 func (uc *CreateApartment) claimOrCompensate(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID, role domain.Role, limit int) error {
@@ -155,7 +159,11 @@ func (uc *CreateApartment) recoverPending(ctx context.Context, userID domain.Use
 		if err != nil {
 			return domain.View{}, false, fmt.Errorf("list members: %w", err)
 		}
-		view := domain.View{Apartment: active, Role: link.Role, Members: members}
+		rooms, appliances, err := loadInventory(ctx, uc.store, active.ID)
+		if err != nil {
+			return domain.View{}, false, err
+		}
+		view := domain.View{Apartment: active, Role: link.Role, Members: members, Rooms: rooms, Appliances: appliances}
 		recovered = &view
 	}
 	if recovered != nil {

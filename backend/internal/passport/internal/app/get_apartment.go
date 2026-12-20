@@ -48,5 +48,9 @@ func (uc *GetApartment) Handle(ctx context.Context, rawUserID, rawApartmentID st
 	if err != nil {
 		return domain.View{}, fmt.Errorf("list members: %w", err)
 	}
-	return domain.View{Apartment: apt, Role: role, Members: members}, nil
+	rooms, appliances, err := loadInventory(ctx, uc.store, apt.ID)
+	if err != nil {
+		return domain.View{}, err
+	}
+	return domain.View{Apartment: apt, Role: role, Members: members, Rooms: rooms, Appliances: appliances}, nil
 }

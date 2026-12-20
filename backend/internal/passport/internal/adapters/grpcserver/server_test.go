@@ -124,12 +124,26 @@ func (seqIDs) NewApartmentID() domain.ApartmentID {
 	return "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 }
 
+func (seqIDs) NewRoomID() domain.RoomID {
+	return "11111111-1111-4111-8111-111111111111"
+}
+
+func (seqIDs) NewApplianceID() domain.ApplianceID {
+	return "22222222-2222-4222-8222-222222222222"
+}
+
 type memStore struct {
-	rows map[domain.ApartmentID]domain.Apartment
+	rows       map[domain.ApartmentID]domain.Apartment
+	rooms      map[domain.RoomID]domain.Room
+	appliances map[domain.ApplianceID]domain.Appliance
 }
 
 func newMemStore() *memStore {
-	return &memStore{rows: make(map[domain.ApartmentID]domain.Apartment)}
+	return &memStore{
+		rows:       make(map[domain.ApartmentID]domain.Apartment),
+		rooms:      make(map[domain.RoomID]domain.Room),
+		appliances: make(map[domain.ApplianceID]domain.Appliance),
+	}
 }
 
 func (s *memStore) Insert(_ context.Context, apt domain.Apartment) error {
@@ -163,6 +177,98 @@ func (s *memStore) ListActiveByIDs(_ context.Context, ids []domain.ApartmentID) 
 		apt, ok := s.rows[id]
 		if ok && apt.Status == domain.StatusActive {
 			out = append(out, apt)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) InsertRoom(_ context.Context, room domain.Room) error {
+	s.rooms[room.ID] = room
+	return nil
+}
+
+func (s *memStore) GetRoom(_ context.Context, apartmentID domain.ApartmentID, roomID domain.RoomID) (domain.Room, error) {
+	room, ok := s.rooms[roomID]
+	if !ok || room.ApartmentID != apartmentID {
+		return domain.Room{}, app.ErrNotFound
+	}
+	return room, nil
+}
+
+func (s *memStore) UpdateRoom(_ context.Context, room domain.Room) error {
+	current, ok := s.rooms[room.ID]
+	if !ok || current.ApartmentID != room.ApartmentID {
+		return app.ErrNotFound
+	}
+	s.rooms[room.ID] = room
+	return nil
+}
+
+func (s *memStore) ListRooms(_ context.Context, apartmentID domain.ApartmentID) ([]domain.Room, error) {
+	var out []domain.Room
+	for _, room := range s.rooms {
+		if room.ApartmentID == apartmentID {
+			out = append(out, room)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) ListRoomsByApartmentIDs(_ context.Context, ids []domain.ApartmentID) ([]domain.Room, error) {
+	want := make(map[domain.ApartmentID]struct{}, len(ids))
+	for _, id := range ids {
+		want[id] = struct{}{}
+	}
+	var out []domain.Room
+	for _, room := range s.rooms {
+		if _, ok := want[room.ApartmentID]; ok {
+			out = append(out, room)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) InsertAppliance(_ context.Context, appliance domain.Appliance) error {
+	s.appliances[appliance.ID] = appliance
+	return nil
+}
+
+func (s *memStore) GetAppliance(_ context.Context, apartmentID domain.ApartmentID, applianceID domain.ApplianceID) (domain.Appliance, error) {
+	appliance, ok := s.appliances[applianceID]
+	if !ok || appliance.ApartmentID != apartmentID {
+		return domain.Appliance{}, app.ErrNotFound
+	}
+	return appliance, nil
+}
+
+func (s *memStore) UpdateAppliance(_ context.Context, appliance domain.Appliance) error {
+	current, ok := s.appliances[appliance.ID]
+	if !ok || current.ApartmentID != appliance.ApartmentID {
+		return app.ErrNotFound
+	}
+	s.appliances[appliance.ID] = appliance
+	return nil
+}
+
+func (s *memStore) ListAppliances(_ context.Context, apartmentID domain.ApartmentID) ([]domain.Appliance, error) {
+	var out []domain.Appliance
+	for _, appliance := range s.appliances {
+		if appliance.ApartmentID == apartmentID {
+			out = append(out, appliance)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) ListAppliancesByApartmentIDs(_ context.Context, ids []domain.ApartmentID) ([]domain.Appliance, error) {
+	want := make(map[domain.ApartmentID]struct{}, len(ids))
+	for _, id := range ids {
+		want[id] = struct{}{}
+	}
+	var out []domain.Appliance
+	for _, appliance := range s.appliances {
+		if _, ok := want[appliance.ApartmentID]; ok {
+			out = append(out, appliance)
 		}
 	}
 	return out, nil

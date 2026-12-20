@@ -18,3 +18,11 @@ func New() Generator { return Generator{} }
 func (Generator) NewApartmentID() domain.ApartmentID {
 	return domain.ApartmentID(uuid.NewString())
 }
+
+func (Generator) NewRoomID() domain.RoomID {
+	return domain.RoomID(uuid.NewString())
+}
+
+func (Generator) NewApplianceID() domain.ApplianceID {
+	return domain.ApplianceID(uuid.NewString())
+}
