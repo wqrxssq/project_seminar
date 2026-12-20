@@ -114,6 +114,27 @@ func (s *Server) RemoveMember(ctx context.Context, req RemoveMemberRequestObject
 	return RemoveMember204Response{}, nil
 }
 
+func (s *Server) CloseTenantSide(ctx context.Context, req CloseTenantSideRequestObject) (CloseTenantSideResponseObject, error) {
+	userID := UserIDFromContext(ctx)
+	if userID == "" {
+		return CloseTenantSide401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
+	}
+	err := s.membership.CloseTenantSide(ctx, req.ApartmentId.String(), userID)
+	if errors.Is(err, membershipgrpc.ErrNotMember) || errors.Is(err, membershipgrpc.ErrNotOwner) || errors.Is(err, membershipgrpc.ErrWrongSide) {
+		return CloseTenantSide403JSONResponse{ForbiddenJSONResponse: forbidden(ownerCode(err), err.Error())}, nil
+	}
+	if errors.Is(err, membershipgrpc.ErrConflict) {
+		return CloseTenantSide409JSONResponse{ConflictJSONResponse: conflict("tenant side closure conflict")}, nil
+	}
+	if errors.Is(err, membershipgrpc.ErrInvalidArgument) {
+		return CloseTenantSide400JSONResponse{BadRequestJSONResponse: badRequest("invalid tenant side closure")}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return CloseTenantSide204Response{}, nil
+}
+
 func inviteErrorCreate(err error) (CreateInviteResponseObject, bool) {
 	if err == nil {
 		return nil, false

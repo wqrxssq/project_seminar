@@ -403,6 +403,8 @@ func (stubMembership) TransferOwnership(context.Context, string, string, string)
 
 func (stubMembership) RemoveMember(context.Context, string, string, string) error { return nil }
 
+func (stubMembership) CloseTenantSide(context.Context, string, string) error { return nil }
+
 func TestCreateInviteAndPremiumRequired(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
@@ -426,6 +428,13 @@ func TestAcceptInviteMapsExpiryAndMissing(t *testing.T) {
 	missing, missingBody := doKey(t, api, http.MethodPost, "/v1/invites/missing/acceptance", []byte(`{}`), true, "acc-2")
 	require.Equal(t, http.StatusNotFound, missing.Code)
 	assert.Equal(t, "not_found", missingBody["error"].(map[string]any)["code"])
+}
+
+func TestCloseTenantSideReturnsNoContent(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	rec, _ := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/tenant-side/closure", nil, true, "close-1")
+	require.Equal(t, http.StatusNoContent, rec.Code)
 }
 
 func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {

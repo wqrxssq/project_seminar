@@ -43,13 +43,14 @@ type Membership interface {
 	AcceptInvite(ctx context.Context, code, userID string) (membershipgrpc.AcceptResult, error)
 	TransferOwnership(ctx context.Context, apartmentID, userID, newOwnerID string) error
 	RemoveMember(ctx context.Context, apartmentID, userID, memberID string) error
+	CloseTenantSide(ctx context.Context, apartmentID, userID string) error
 }
 
 var _ StrictServerInterface = (*Server)(nil)
 
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
-// invites, owner transfer, and co-member removal are live; every other
-// operation returns errNotImplemented until its domain is wired.
+// invites, owner transfer, co-member removal, and tenant-side closure are
+// live; every other operation returns errNotImplemented until its domain is wired.
 type Server struct {
 	stories    Stories
 	identity   Identity

@@ -14,12 +14,6 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// membership: closeTenantSide stays unimplemented until R3.3
-
-func (s *Server) CloseTenantSide(context.Context, CloseTenantSideRequestObject) (CloseTenantSideResponseObject, error) {
-	return notImplemented[CloseTenantSideResponseObject]()
-}
-
 // passport rooms and appliances stay unimplemented until R3.4
 
 func (s *Server) CreateRoom(context.Context, CreateRoomRequestObject) (CreateRoomResponseObject, error) {
