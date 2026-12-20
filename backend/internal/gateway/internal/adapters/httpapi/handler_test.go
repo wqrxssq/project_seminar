@@ -89,9 +89,15 @@ func TestGetStory(t *testing.T) {
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {
 	t.Parallel()
-	rec, body := do(t, newHandler(stubStories{err: errors.New("dial tcp 10.0.0.5:9090")}), "/v1/stories")
+	h := newHandler(stubStories{err: errors.New("dial tcp 10.0.0.5:9090")})
 
-	assert.Equal(t, http.StatusInternalServerError, rec.Code)
-	assert.NotContains(t, rec.Body.String(), "10.0.0.5")
-	assert.Equal(t, "internal", body["error"].(map[string]any)["code"])
+	for _, path := range []string{"/v1/stories", "/v1/stories/insurance"} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+			rec, body := do(t, h, path)
+			assert.Equal(t, http.StatusInternalServerError, rec.Code)
+			assert.NotContains(t, rec.Body.String(), "10.0.0.5")
+			assert.Equal(t, "internal", body["error"].(map[string]any)["code"])
+		})
+	}
 }

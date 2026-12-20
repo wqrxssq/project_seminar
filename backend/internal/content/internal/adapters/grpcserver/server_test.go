@@ -72,6 +72,11 @@ func TestInternalErrorDoesNotLeak(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, codes.Internal, status.Code(err))
 	assert.NotContains(t, err.Error(), "10.0.0.5")
+
+	_, err = client.GetStory(rpcCtx(t), &contentv1.GetStoryRequest{StoryId: "insurance"})
+	require.Error(t, err)
+	assert.Equal(t, codes.Internal, status.Code(err))
+	assert.NotContains(t, err.Error(), "10.0.0.5")
 }
 
 func start(t *testing.T, repo app.StoryRepository) contentv1.ContentServiceClient {

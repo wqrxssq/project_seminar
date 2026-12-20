@@ -35,6 +35,8 @@ def test_stories_are_read_only(gateway: httpx.Client) -> None:
 
 
 def test_content_http_does_not_serve_stories(content: httpx.Client) -> None:
-    resp = content.get("/v1/stories")
+    listed = content.get("/v1/stories")
+    one = content.get("/v1/stories/insurance")
 
-    assert resp.status_code != 200
+    assert listed.status_code != 200
+    assert one.status_code != 200

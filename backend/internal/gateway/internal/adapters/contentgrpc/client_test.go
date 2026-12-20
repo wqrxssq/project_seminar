@@ -34,9 +34,30 @@ func (stubContent) GetStory(_ context.Context, req *contentv1.GetStoryRequest) (
 	return &contentv1.GetStoryResponse{Story: &contentv1.Story{Id: "insurance", Title: "t", Body: "b"}}, nil
 }
 
+type failContent struct {
+	contentv1.UnimplementedContentServiceServer
+}
+
+func (failContent) ListStories(context.Context, *contentv1.ListStoriesRequest) (*contentv1.ListStoriesResponse, error) {
+	return nil, status.Error(codes.Internal, "dial tcp 10.0.0.5:5432")
+}
+
+func (failContent) GetStory(context.Context, *contentv1.GetStoryRequest) (*contentv1.GetStoryResponse, error) {
+	return nil, status.Error(codes.Internal, "dial tcp 10.0.0.5:5432")
+}
+
+type slowContent struct {
+	contentv1.UnimplementedContentServiceServer
+}
+
+func (slowContent) ListStories(ctx context.Context, _ *contentv1.ListStoriesRequest) (*contentv1.ListStoriesResponse, error) {
+	<-ctx.Done()
+	return nil, ctx.Err() //nolint:wrapcheck // test stub returns the RPC context error as-is
+}
+
 func TestClientMapsStoriesAndNotFound(t *testing.T) {
 	t.Parallel()
-	client := start(t)
+	client := start(t, stubContent{})
 
 	stories, err := client.ListStories(t.Context())
 	require.NoError(t, err)
@@ -50,7 +71,29 @@ func TestClientMapsStoriesAndNotFound(t *testing.T) {
 	assert.ErrorIs(t, err, contentgrpc.ErrStoryNotFound)
 }
 
-func start(t *testing.T) *contentgrpc.Client {
+func TestClientPropagatesInternal(t *testing.T) {
+	t.Parallel()
+	client := start(t, failContent{})
+
+	_, err := client.ListStories(t.Context())
+	require.Error(t, err)
+	assert.Equal(t, codes.Internal, status.Code(err))
+
+	_, err = client.GetStory(t.Context(), "insurance")
+	require.Error(t, err)
+	assert.Equal(t, codes.Internal, status.Code(err))
+}
+
+func TestClientDeadlineExceeded(t *testing.T) {
+	t.Parallel()
+	client := start(t, slowContent{})
+
+	_, err := client.ListStories(t.Context())
+	require.Error(t, err)
+	assert.Equal(t, codes.DeadlineExceeded, status.Code(err))
+}
+
+func start(t *testing.T, srv contentv1.ContentServiceServer) *contentgrpc.Client {
 	t.Helper()
 	addr := freeAddr(t)
 	ctx, cancel := context.WithCancel(t.Context())
@@ -59,7 +102,7 @@ func start(t *testing.T) *contentgrpc.Client {
 		done <- grpcx.Run(ctx, slog.New(slog.DiscardHandler), grpcx.Config{
 			Addr: addr,
 			Register: func(s *grpc.Server) {
-				contentv1.RegisterContentServiceServer(s, stubContent{})
+				contentv1.RegisterContentServiceServer(s, srv)
 			},
 		})
 	}()
