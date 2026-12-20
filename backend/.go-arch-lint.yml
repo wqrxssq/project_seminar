@@ -29,6 +29,7 @@ vendors:
   protobuf: { in: [google.golang.org/protobuf, google.golang.org/protobuf/**] }
   uuid:     { in: [github.com/google/uuid, github.com/google/uuid/**] }
   jwt:      { in: [github.com/golang-jwt/jwt/v5, github.com/golang-jwt/jwt/v5/**] }
+  nats:     { in: [github.com/nats-io/nats.go, github.com/nats-io/nats.go/**] }
 
 deps:
   cmd:
@@ -45,7 +46,7 @@ deps:
     canUse: [pgx, oapi, grpc, protobuf]
   platform:
     mayDependOn: [platform]
-    canUse: [pgx, migrate, testing, grpc, uuid, jwt]
+    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats]
   gen:
     mayDependOn: [gen]
     canUse: [grpc, protobuf]
