@@ -38,9 +38,14 @@
 1. Собери незакрытые пункты среза в порядке roadmap.
 2. Нарежь на волны: внутри волны только взаимно независимые пункты; следующий пункт с зависимостью ждёт предыдущую волну.
 3. Волна из одного пункта или из пересекающихся — строго по одному `plan-worker`.
-4. Волна из двух и более независимых — параллельные `plan-worker`, каждый в своём git worktree. Cloud — только по явной просьбе пользователя. Изоляции нет — волна становится последовательной.
+4. Волна из двух и более независимых — сначала worktree, потом параллельные `plan-worker`. Cloud — только по явной просьбе пользователя. Worktree не создался — волна последовательная.
+
+```bash
+git worktree add "/Users/wqrxssq/MyRepos/project seminar/.tmp/wt-<slug>" -b <type>/<scope>-<slug> <base>
+```
+
 5. Реализацию в изолированных копиях можно вести параллельно. `check-all`, `docker compose -p kvartirnik` и e2e на этой машине — только по одному стеку за раз: порты 8080, 8081, 18081–18092 общие.
-6. После каждого воркера сам запусти `verifier`. Воркер — внук основного агента и дальше сабагентов не запускает.
+6. Воркер сдаёт ветку после своих `check`/`check-all` и **не открывает PR**. Оркестратор запускает `verifier`. После PASS воркер пушит и открывает PR. Воркер — внук основного агента и дальше сабагентов не запускает.
 
 Зависимый пункт при открытом нижнем PR: ветка от головы нижней ветки, база PR — эта ветка, стек GitHub (`10-git.mdc`). Независимые PR в стек не складывай.
 
@@ -61,13 +66,14 @@ Stack: <none | link to PR #N>
 Isolation: stay inside Worktree; do not switch the main checkout.
 
 Follow AGENTS.md, 00-core.mdc, 10-git.mdc.
-Commit after each green step. Push and open the PR when the item is done
-(check-all or the docs/mobile equivalent). Leave verifier to the orchestrator
-unless you were told checks already include it.
+Commit after each green step. Run check-all or the docs/mobile equivalent.
+Do not push and do not open a PR until the orchestrator returns verifier PASS.
+Then push and open the PR.
 
 Return:
 ITEM: <id>
 BRANCH: <name>
+WORKTREE: <path>
 PR: <url or NONE>
 COMMITS: <oneline list>
 CHECKS: <commands and ok/fail>
@@ -79,7 +85,7 @@ BLOCKER: <none or text>
 
 После PR всех пунктов среза (или стопа с частичным срезом — тогда wrap-up всё равно опиши честно):
 
-- Ветка `docs/plans-wrap-up-<checkpoint>` от актуального `master`, если итог не опирается на невлитый код.
+- Слаг точки: `R1.4` → `r1-4`, `M1` → `m1`, `конец R1` → `r1`. Ветка `docs/plans-wrap-up-<slug>` от актуального `master`, если итог не опирается на невлитый код.
 - Если документация описывает поведение, которого ещё нет в `master`, стек на последний связанный PR.
 - Содержание: саммери, список PR, правки `.cursor/docs/`, планов (Progress, Outcomes), `roadmap.md` без ложных `[x]` для невлитого, `notes.md` если всплыли грабли.
 - Проверка: `make -C backend check`, сабагент `verifier`.
