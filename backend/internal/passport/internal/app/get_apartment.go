@@ -35,11 +35,12 @@ func (uc *GetApartment) Handle(ctx context.Context, rawUserID, rawApartmentID st
 	if err != nil {
 		return domain.View{}, fmt.Errorf("load apartment: %w", err)
 	}
-	if apt.Status != domain.StatusActive {
-		return domain.View{}, domain.ErrApartmentNotFound
-	}
 
 	role, err := uc.membership.Authorize(ctx, apartmentID, userID)
+	if err != nil {
+		return domain.View{}, err
+	}
+	apt, err = finishActive(ctx, uc.store, apt)
 	if err != nil {
 		return domain.View{}, err
 	}

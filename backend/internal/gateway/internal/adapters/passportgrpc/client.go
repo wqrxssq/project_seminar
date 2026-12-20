@@ -25,6 +25,8 @@ var (
 	ErrApartmentLimit = errors.New("apartment limit reached")
 	// ErrInvalidArgument is a rejected id or role.
 	ErrInvalidArgument = errors.New("invalid argument")
+	// ErrConflict is a rejected claim that membership already recorded differently.
+	ErrConflict = errors.New("conflict")
 )
 
 // Member is one person on the apartment as returned by passport.
@@ -114,6 +116,8 @@ func mapErr(err error) error {
 		return ErrApartmentLimit
 	case codes.InvalidArgument:
 		return ErrInvalidArgument
+	case codes.AlreadyExists:
+		return ErrConflict
 	default:
 		return fmt.Errorf("passport rpc: %w", err)
 	}

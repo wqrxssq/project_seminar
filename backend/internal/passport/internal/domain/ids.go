@@ -19,6 +19,8 @@ var (
 	ErrNotMember = errors.New("not a member")
 	// ErrApartmentLimit is returned when billing/membership refuse another apartment.
 	ErrApartmentLimit = errors.New("apartment limit reached")
+	// ErrAlreadyMember is returned when membership reports a conflicting claim.
+	ErrAlreadyMember = errors.New("already a member")
 )
 
 var uuidRE = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)

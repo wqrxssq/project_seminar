@@ -10,7 +10,7 @@ WHERE id = $1;
 -- name: ActivateApartment :execrows
 UPDATE apartments
 SET status = 'active'
-WHERE id = $1 AND status = 'provisioning';
+WHERE id = $1 AND status IN ('provisioning', 'active');
 
 -- name: DeleteProvisioningApartment :exec
 DELETE FROM apartments

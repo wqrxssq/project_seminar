@@ -110,6 +110,14 @@ func mapErr(err error) error {
 		return domain.ErrNotMember
 	case codes.ResourceExhausted:
 		return domain.ErrApartmentLimit
+	case codes.InvalidArgument:
+		return domain.ErrInvalidRole
+	case codes.AlreadyExists:
+		return domain.ErrAlreadyMember
+	case codes.DeadlineExceeded:
+		return fmt.Errorf("membership rpc: %w", context.DeadlineExceeded)
+	case codes.Canceled:
+		return fmt.Errorf("membership rpc: %w", context.Canceled)
 	default:
 		return fmt.Errorf("membership rpc: %w", err)
 	}

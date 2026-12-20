@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -44,6 +45,73 @@ func TestCreateApartmentDropsProvisioningWhenClaimFails(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrApartmentLimit)
 	_, err = store.Get(t.Context(), apartmentID)
 	require.ErrorIs(t, err, app.ErrNotFound)
+}
+
+func TestCreateApartmentDropsProvisioningWhenClaimFailsOnCancelledContext(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	members := newFakeMembership()
+	ctx, cancel := context.WithCancel(t.Context())
+	members.claimHook = cancel
+	members.claim = errors.New("membership down")
+	uc := app.NewCreateApartment(store, members, allowAll{limit: 1}, fixedIDs{id: apartmentID}, immediateTx{})
+
+	_, err := uc.Handle(ctx, userA, "landlord")
+	require.Error(t, err)
+	_, err = store.Get(t.Context(), apartmentID)
+	require.ErrorIs(t, err, app.ErrNotFound)
+}
+
+func TestCreateApartmentFinishesActivateAfterClaimTimeout(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	members := newFakeMembership()
+	members.claimAfterWrite = context.DeadlineExceeded
+	uc := app.NewCreateApartment(store, members, allowAll{limit: 1000}, fixedIDs{id: apartmentID}, immediateTx{})
+
+	got, err := uc.Handle(t.Context(), userA, "landlord")
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusActive, got.Apartment.Status)
+	assert.True(t, got.Members[0].Owner)
+}
+
+func TestGetApartmentActivatesLeftoverProvisioning(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	members := newFakeMembership()
+	uc := app.NewCreateApartment(store, members, allowAll{limit: 1000}, fixedIDs{id: apartmentID}, immediateTx{})
+
+	store.activateErr = errors.New("activate failed")
+	_, err := uc.Handle(t.Context(), userA, "tenant")
+	require.Error(t, err)
+	pending, err := store.Get(t.Context(), apartmentID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusProvisioning, pending.Status)
+
+	store.activateErr = nil
+	got, err := app.NewGetApartment(store, members).Handle(t.Context(), userA, apartmentID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusActive, got.Apartment.Status)
+}
+
+func TestCreateApartmentRetryFinishesLeftoverInsteadOfDuplicating(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	members := newFakeMembership()
+	ids := &seqIDs{ids: []domain.ApartmentID{apartmentID, "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"}}
+	uc := app.NewCreateApartment(store, members, allowAll{limit: 1000}, ids, immediateTx{})
+
+	store.activateErr = errors.New("activate failed")
+	_, err := uc.Handle(t.Context(), userA, "tenant")
+	require.Error(t, err)
+
+	store.activateErr = nil
+	retried, err := uc.Handle(t.Context(), userA, "tenant")
+	require.NoError(t, err)
+	assert.Equal(t, domain.ApartmentID(apartmentID), retried.Apartment.ID)
+	listed, err := app.NewListApartments(store, members).Handle(t.Context(), userA)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
 }
 
 func TestGetApartmentHidesDataWithoutMembership(t *testing.T) {

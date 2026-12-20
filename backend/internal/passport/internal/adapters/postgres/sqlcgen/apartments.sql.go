@@ -14,7 +14,7 @@ import (
 const activateApartment = `-- name: ActivateApartment :execrows
 UPDATE apartments
 SET status = 'active'
-WHERE id = $1 AND status = 'provisioning'
+WHERE id = $1 AND status IN ('provisioning', 'active')
 `
 
 func (q *Queries) ActivateApartment(ctx context.Context, id uuid.UUID) (int64, error) {

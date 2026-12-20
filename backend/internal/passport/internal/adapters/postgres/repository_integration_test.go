@@ -37,6 +37,7 @@ func TestApartmentLifecycle(t *testing.T) {
 	assert.Empty(t, listed)
 
 	require.NoError(t, repo.Activate(t.Context(), id))
+	require.NoError(t, repo.Activate(t.Context(), id))
 	got, err = repo.Get(t.Context(), id)
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusActive, got.Status)

@@ -31,12 +31,36 @@ def test_apartments_without_token_are_401(gateway: httpx.Client) -> None:
         json={"role": "resident"},
         headers={"Idempotency-Key": str(uuid.uuid4())},
     )
+    opened = gateway.get(f"/v1/apartments/{uuid.uuid4()}")
 
     assert listed.status_code == 401
     assert created.status_code == 401
+    assert opened.status_code == 401
     assert listed.json()["error"]["code"] == "unauthorized"
     assert created.json()["error"]["code"] == "unauthorized"
+    assert opened.json()["error"]["code"] == "unauthorized"
     assert listed.headers[REQUEST_ID]
+
+
+def test_create_apartment_rejects_bad_body(authed: httpx.Client) -> None:
+    unknown = authed.post(
+        "/v1/apartments",
+        json={"role": "AAA"},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    empty = authed.post(
+        "/v1/apartments",
+        content=b"",
+        headers={
+            "Idempotency-Key": str(uuid.uuid4()),
+            "Content-Type": "application/json",
+        },
+    )
+
+    assert unknown.status_code == 400
+    assert unknown.json()["error"]["code"] == "bad_request"
+    assert empty.status_code == 400
+    assert empty.json()["error"]["code"] == "bad_request"
 
 
 def test_create_list_get_empty_passport(gateway: httpx.Client) -> None:

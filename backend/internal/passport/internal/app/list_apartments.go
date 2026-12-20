@@ -2,12 +2,13 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/domain"
 )
 
-// ListApartments returns active passports the caller belongs to.
+// ListApartments returns passports the caller belongs to, finishing any leftover provisioning.
 type ListApartments struct {
 	store      Store
 	membership Membership
@@ -26,23 +27,24 @@ func (uc *ListApartments) Handle(ctx context.Context, rawUserID string) ([]domai
 	if err != nil {
 		return nil, fmt.Errorf("list memberships: %w", err)
 	}
-	ids := make([]domain.ApartmentID, 0, len(links))
-	roleByID := make(map[domain.ApartmentID]domain.Role, len(links))
+	out := make([]domain.View, 0, len(links))
 	for _, link := range links {
-		ids = append(ids, link.ApartmentID)
-		roleByID[link.ApartmentID] = link.Role
-	}
-	apts, err := uc.store.ListActiveByIDs(ctx, ids)
-	if err != nil {
-		return nil, fmt.Errorf("list apartments: %w", err)
-	}
-	out := make([]domain.View, 0, len(apts))
-	for _, apt := range apts {
+		apt, err := uc.store.Get(ctx, link.ApartmentID)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("load apartment: %w", err)
+		}
+		apt, err = finishActive(ctx, uc.store, apt)
+		if err != nil {
+			return nil, err
+		}
 		members, err := uc.membership.ListMembers(ctx, apt.ID)
 		if err != nil {
 			return nil, fmt.Errorf("list members: %w", err)
 		}
-		out = append(out, domain.View{Apartment: apt, Role: roleByID[apt.ID], Members: members})
+		out = append(out, domain.View{Apartment: apt, Role: link.Role, Members: members})
 	}
 	return out, nil
 }
