@@ -22,17 +22,25 @@ const (
 	PassportService_CreateApartment_FullMethodName = "/passport.v1.PassportService/CreateApartment"
 	PassportService_ListApartments_FullMethodName  = "/passport.v1.PassportService/ListApartments"
 	PassportService_GetApartment_FullMethodName    = "/passport.v1.PassportService/GetApartment"
+	PassportService_CreateRoom_FullMethodName      = "/passport.v1.PassportService/CreateRoom"
+	PassportService_UpdateRoom_FullMethodName      = "/passport.v1.PassportService/UpdateRoom"
+	PassportService_CreateAppliance_FullMethodName = "/passport.v1.PassportService/CreateAppliance"
+	PassportService_UpdateAppliance_FullMethodName = "/passport.v1.PassportService/UpdateAppliance"
 )
 
 // PassportServiceClient is the client API for PassportService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// PassportService issues apartment ids and serves the empty passport.
+// PassportService issues apartment ids and serves rooms and appliances.
 type PassportServiceClient interface {
 	CreateApartment(ctx context.Context, in *CreateApartmentRequest, opts ...grpc.CallOption) (*CreateApartmentResponse, error)
 	ListApartments(ctx context.Context, in *ListApartmentsRequest, opts ...grpc.CallOption) (*ListApartmentsResponse, error)
 	GetApartment(ctx context.Context, in *GetApartmentRequest, opts ...grpc.CallOption) (*GetApartmentResponse, error)
+	CreateRoom(ctx context.Context, in *CreateRoomRequest, opts ...grpc.CallOption) (*CreateRoomResponse, error)
+	UpdateRoom(ctx context.Context, in *UpdateRoomRequest, opts ...grpc.CallOption) (*UpdateRoomResponse, error)
+	CreateAppliance(ctx context.Context, in *CreateApplianceRequest, opts ...grpc.CallOption) (*CreateApplianceResponse, error)
+	UpdateAppliance(ctx context.Context, in *UpdateApplianceRequest, opts ...grpc.CallOption) (*UpdateApplianceResponse, error)
 }
 
 type passportServiceClient struct {
@@ -73,15 +81,59 @@ func (c *passportServiceClient) GetApartment(ctx context.Context, in *GetApartme
 	return out, nil
 }
 
+func (c *passportServiceClient) CreateRoom(ctx context.Context, in *CreateRoomRequest, opts ...grpc.CallOption) (*CreateRoomResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateRoomResponse)
+	err := c.cc.Invoke(ctx, PassportService_CreateRoom_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *passportServiceClient) UpdateRoom(ctx context.Context, in *UpdateRoomRequest, opts ...grpc.CallOption) (*UpdateRoomResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateRoomResponse)
+	err := c.cc.Invoke(ctx, PassportService_UpdateRoom_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *passportServiceClient) CreateAppliance(ctx context.Context, in *CreateApplianceRequest, opts ...grpc.CallOption) (*CreateApplianceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateApplianceResponse)
+	err := c.cc.Invoke(ctx, PassportService_CreateAppliance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *passportServiceClient) UpdateAppliance(ctx context.Context, in *UpdateApplianceRequest, opts ...grpc.CallOption) (*UpdateApplianceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateApplianceResponse)
+	err := c.cc.Invoke(ctx, PassportService_UpdateAppliance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PassportServiceServer is the server API for PassportService service.
 // All implementations must embed UnimplementedPassportServiceServer
 // for forward compatibility.
 //
-// PassportService issues apartment ids and serves the empty passport.
+// PassportService issues apartment ids and serves rooms and appliances.
 type PassportServiceServer interface {
 	CreateApartment(context.Context, *CreateApartmentRequest) (*CreateApartmentResponse, error)
 	ListApartments(context.Context, *ListApartmentsRequest) (*ListApartmentsResponse, error)
 	GetApartment(context.Context, *GetApartmentRequest) (*GetApartmentResponse, error)
+	CreateRoom(context.Context, *CreateRoomRequest) (*CreateRoomResponse, error)
+	UpdateRoom(context.Context, *UpdateRoomRequest) (*UpdateRoomResponse, error)
+	CreateAppliance(context.Context, *CreateApplianceRequest) (*CreateApplianceResponse, error)
+	UpdateAppliance(context.Context, *UpdateApplianceRequest) (*UpdateApplianceResponse, error)
 	mustEmbedUnimplementedPassportServiceServer()
 }
 
@@ -100,6 +152,18 @@ func (UnimplementedPassportServiceServer) ListApartments(context.Context, *ListA
 }
 func (UnimplementedPassportServiceServer) GetApartment(context.Context, *GetApartmentRequest) (*GetApartmentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetApartment not implemented")
+}
+func (UnimplementedPassportServiceServer) CreateRoom(context.Context, *CreateRoomRequest) (*CreateRoomResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateRoom not implemented")
+}
+func (UnimplementedPassportServiceServer) UpdateRoom(context.Context, *UpdateRoomRequest) (*UpdateRoomResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateRoom not implemented")
+}
+func (UnimplementedPassportServiceServer) CreateAppliance(context.Context, *CreateApplianceRequest) (*CreateApplianceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateAppliance not implemented")
+}
+func (UnimplementedPassportServiceServer) UpdateAppliance(context.Context, *UpdateApplianceRequest) (*UpdateApplianceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateAppliance not implemented")
 }
 func (UnimplementedPassportServiceServer) mustEmbedUnimplementedPassportServiceServer() {}
 func (UnimplementedPassportServiceServer) testEmbeddedByValue()                         {}
@@ -176,6 +240,78 @@ func _PassportService_GetApartment_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PassportService_CreateRoom_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateRoomRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PassportServiceServer).CreateRoom(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PassportService_CreateRoom_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PassportServiceServer).CreateRoom(ctx, req.(*CreateRoomRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PassportService_UpdateRoom_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateRoomRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PassportServiceServer).UpdateRoom(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PassportService_UpdateRoom_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PassportServiceServer).UpdateRoom(ctx, req.(*UpdateRoomRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PassportService_CreateAppliance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateApplianceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PassportServiceServer).CreateAppliance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PassportService_CreateAppliance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PassportServiceServer).CreateAppliance(ctx, req.(*CreateApplianceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PassportService_UpdateAppliance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateApplianceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PassportServiceServer).UpdateAppliance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PassportService_UpdateAppliance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PassportServiceServer).UpdateAppliance(ctx, req.(*UpdateApplianceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PassportService_ServiceDesc is the grpc.ServiceDesc for PassportService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -194,6 +330,22 @@ var PassportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetApartment",
 			Handler:    _PassportService_GetApartment_Handler,
+		},
+		{
+			MethodName: "CreateRoom",
+			Handler:    _PassportService_CreateRoom_Handler,
+		},
+		{
+			MethodName: "UpdateRoom",
+			Handler:    _PassportService_UpdateRoom_Handler,
+		},
+		{
+			MethodName: "CreateAppliance",
+			Handler:    _PassportService_CreateAppliance_Handler,
+		},
+		{
+			MethodName: "UpdateAppliance",
+			Handler:    _PassportService_UpdateAppliance_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

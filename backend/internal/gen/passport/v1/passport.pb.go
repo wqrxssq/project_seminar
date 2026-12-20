@@ -557,6 +557,456 @@ func (x *Member) GetOwner() bool {
 	return false
 }
 
+type CreateRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ApartmentId   string                 `protobuf:"bytes,2,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRoomRequest) Reset() {
+	*x = CreateRoomRequest{}
+	mi := &file_passport_v1_passport_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRoomRequest) ProtoMessage() {}
+
+func (x *CreateRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRoomRequest.ProtoReflect.Descriptor instead.
+func (*CreateRoomRequest) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CreateRoomRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateRoomRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *CreateRoomRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type CreateRoomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Room          *Room                  `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRoomResponse) Reset() {
+	*x = CreateRoomResponse{}
+	mi := &file_passport_v1_passport_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRoomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRoomResponse) ProtoMessage() {}
+
+func (x *CreateRoomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRoomResponse.ProtoReflect.Descriptor instead.
+func (*CreateRoomResponse) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateRoomResponse) GetRoom() *Room {
+	if x != nil {
+		return x.Room
+	}
+	return nil
+}
+
+type UpdateRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ApartmentId   string                 `protobuf:"bytes,2,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	RoomId        string                 `protobuf:"bytes,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRoomRequest) Reset() {
+	*x = UpdateRoomRequest{}
+	mi := &file_passport_v1_passport_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRoomRequest) ProtoMessage() {}
+
+func (x *UpdateRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRoomRequest.ProtoReflect.Descriptor instead.
+func (*UpdateRoomRequest) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UpdateRoomRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UpdateRoomRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *UpdateRoomRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *UpdateRoomRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type UpdateRoomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Room          *Room                  `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRoomResponse) Reset() {
+	*x = UpdateRoomResponse{}
+	mi := &file_passport_v1_passport_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRoomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRoomResponse) ProtoMessage() {}
+
+func (x *UpdateRoomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRoomResponse.ProtoReflect.Descriptor instead.
+func (*UpdateRoomResponse) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UpdateRoomResponse) GetRoom() *Room {
+	if x != nil {
+		return x.Room
+	}
+	return nil
+}
+
+type CreateApplianceRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	UserId      string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ApartmentId string                 `protobuf:"bytes,2,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	Name        string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Empty keeps the appliance on the apartment.
+	RoomId        string `protobuf:"bytes,4,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateApplianceRequest) Reset() {
+	*x = CreateApplianceRequest{}
+	mi := &file_passport_v1_passport_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateApplianceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateApplianceRequest) ProtoMessage() {}
+
+func (x *CreateApplianceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateApplianceRequest.ProtoReflect.Descriptor instead.
+func (*CreateApplianceRequest) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateApplianceRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateApplianceRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *CreateApplianceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateApplianceRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+type CreateApplianceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Appliance     *Appliance             `protobuf:"bytes,1,opt,name=appliance,proto3" json:"appliance,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateApplianceResponse) Reset() {
+	*x = CreateApplianceResponse{}
+	mi := &file_passport_v1_passport_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateApplianceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateApplianceResponse) ProtoMessage() {}
+
+func (x *CreateApplianceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateApplianceResponse.ProtoReflect.Descriptor instead.
+func (*CreateApplianceResponse) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreateApplianceResponse) GetAppliance() *Appliance {
+	if x != nil {
+		return x.Appliance
+	}
+	return nil
+}
+
+type UpdateApplianceRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	UserId      string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ApartmentId string                 `protobuf:"bytes,2,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	ApplianceId string                 `protobuf:"bytes,3,opt,name=appliance_id,json=applianceId,proto3" json:"appliance_id,omitempty"`
+	Name        string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// Empty keeps the appliance on the apartment.
+	RoomId        string `protobuf:"bytes,5,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateApplianceRequest) Reset() {
+	*x = UpdateApplianceRequest{}
+	mi := &file_passport_v1_passport_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateApplianceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateApplianceRequest) ProtoMessage() {}
+
+func (x *UpdateApplianceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateApplianceRequest.ProtoReflect.Descriptor instead.
+func (*UpdateApplianceRequest) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *UpdateApplianceRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UpdateApplianceRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *UpdateApplianceRequest) GetApplianceId() string {
+	if x != nil {
+		return x.ApplianceId
+	}
+	return ""
+}
+
+func (x *UpdateApplianceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateApplianceRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+type UpdateApplianceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Appliance     *Appliance             `protobuf:"bytes,1,opt,name=appliance,proto3" json:"appliance,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateApplianceResponse) Reset() {
+	*x = UpdateApplianceResponse{}
+	mi := &file_passport_v1_passport_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateApplianceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateApplianceResponse) ProtoMessage() {}
+
+func (x *UpdateApplianceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_passport_v1_passport_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateApplianceResponse.ProtoReflect.Descriptor instead.
+func (*UpdateApplianceResponse) Descriptor() ([]byte, []int) {
+	return file_passport_v1_passport_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *UpdateApplianceResponse) GetAppliance() *Appliance {
+	if x != nil {
+		return x.Appliance
+	}
+	return nil
+}
+
 var File_passport_v1_passport_proto protoreflect.FileDescriptor
 
 const file_passport_v1_passport_proto_rawDesc = "" +
@@ -597,11 +1047,45 @@ const file_passport_v1_passport_proto_rawDesc = "" +
 	"\x06Member\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
-	"\x05owner\x18\x03 \x01(\bR\x05owner2\x9f\x02\n" +
+	"\x05owner\x18\x03 \x01(\bR\x05owner\"c\n" +
+	"\x11CreateRoomRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fapartment_id\x18\x02 \x01(\tR\vapartmentId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\";\n" +
+	"\x12CreateRoomResponse\x12%\n" +
+	"\x04room\x18\x01 \x01(\v2\x11.passport.v1.RoomR\x04room\"|\n" +
+	"\x11UpdateRoomRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fapartment_id\x18\x02 \x01(\tR\vapartmentId\x12\x17\n" +
+	"\aroom_id\x18\x03 \x01(\tR\x06roomId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\";\n" +
+	"\x12UpdateRoomResponse\x12%\n" +
+	"\x04room\x18\x01 \x01(\v2\x11.passport.v1.RoomR\x04room\"\x81\x01\n" +
+	"\x16CreateApplianceRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fapartment_id\x18\x02 \x01(\tR\vapartmentId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x17\n" +
+	"\aroom_id\x18\x04 \x01(\tR\x06roomId\"O\n" +
+	"\x17CreateApplianceResponse\x124\n" +
+	"\tappliance\x18\x01 \x01(\v2\x16.passport.v1.ApplianceR\tappliance\"\xa4\x01\n" +
+	"\x16UpdateApplianceRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fapartment_id\x18\x02 \x01(\tR\vapartmentId\x12!\n" +
+	"\fappliance_id\x18\x03 \x01(\tR\vapplianceId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x17\n" +
+	"\aroom_id\x18\x05 \x01(\tR\x06roomId\"O\n" +
+	"\x17UpdateApplianceResponse\x124\n" +
+	"\tappliance\x18\x01 \x01(\v2\x16.passport.v1.ApplianceR\tappliance2\xf9\x04\n" +
 	"\x0fPassportService\x12\\\n" +
 	"\x0fCreateApartment\x12#.passport.v1.CreateApartmentRequest\x1a$.passport.v1.CreateApartmentResponse\x12Y\n" +
 	"\x0eListApartments\x12\".passport.v1.ListApartmentsRequest\x1a#.passport.v1.ListApartmentsResponse\x12S\n" +
-	"\fGetApartment\x12 .passport.v1.GetApartmentRequest\x1a!.passport.v1.GetApartmentResponseB\xbd\x01\n" +
+	"\fGetApartment\x12 .passport.v1.GetApartmentRequest\x1a!.passport.v1.GetApartmentResponse\x12M\n" +
+	"\n" +
+	"CreateRoom\x12\x1e.passport.v1.CreateRoomRequest\x1a\x1f.passport.v1.CreateRoomResponse\x12M\n" +
+	"\n" +
+	"UpdateRoom\x12\x1e.passport.v1.UpdateRoomRequest\x1a\x1f.passport.v1.UpdateRoomResponse\x12\\\n" +
+	"\x0fCreateAppliance\x12#.passport.v1.CreateApplianceRequest\x1a$.passport.v1.CreateApplianceResponse\x12\\\n" +
+	"\x0fUpdateAppliance\x12#.passport.v1.UpdateApplianceRequest\x1a$.passport.v1.UpdateApplianceResponseB\xbd\x01\n" +
 	"\x0fcom.passport.v1B\rPassportProtoP\x01ZNgithub.com/wqrxssq/project_seminar/backend/internal/gen/passport/v1;passportv1\xa2\x02\x03PXX\xaa\x02\vPassport.V1\xca\x02\vPassport\\V1\xe2\x02\x17Passport\\V1\\GPBMetadata\xea\x02\fPassport::V1b\x06proto3"
 
 var (
@@ -616,7 +1100,7 @@ func file_passport_v1_passport_proto_rawDescGZIP() []byte {
 	return file_passport_v1_passport_proto_rawDescData
 }
 
-var file_passport_v1_passport_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_passport_v1_passport_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_passport_v1_passport_proto_goTypes = []any{
 	(*CreateApartmentRequest)(nil),  // 0: passport.v1.CreateApartmentRequest
 	(*CreateApartmentResponse)(nil), // 1: passport.v1.CreateApartmentResponse
@@ -628,25 +1112,45 @@ var file_passport_v1_passport_proto_goTypes = []any{
 	(*Room)(nil),                    // 7: passport.v1.Room
 	(*Appliance)(nil),               // 8: passport.v1.Appliance
 	(*Member)(nil),                  // 9: passport.v1.Member
+	(*CreateRoomRequest)(nil),       // 10: passport.v1.CreateRoomRequest
+	(*CreateRoomResponse)(nil),      // 11: passport.v1.CreateRoomResponse
+	(*UpdateRoomRequest)(nil),       // 12: passport.v1.UpdateRoomRequest
+	(*UpdateRoomResponse)(nil),      // 13: passport.v1.UpdateRoomResponse
+	(*CreateApplianceRequest)(nil),  // 14: passport.v1.CreateApplianceRequest
+	(*CreateApplianceResponse)(nil), // 15: passport.v1.CreateApplianceResponse
+	(*UpdateApplianceRequest)(nil),  // 16: passport.v1.UpdateApplianceRequest
+	(*UpdateApplianceResponse)(nil), // 17: passport.v1.UpdateApplianceResponse
 }
 var file_passport_v1_passport_proto_depIdxs = []int32{
-	6, // 0: passport.v1.CreateApartmentResponse.apartment:type_name -> passport.v1.Apartment
-	6, // 1: passport.v1.ListApartmentsResponse.apartments:type_name -> passport.v1.Apartment
-	6, // 2: passport.v1.GetApartmentResponse.apartment:type_name -> passport.v1.Apartment
-	7, // 3: passport.v1.Apartment.rooms:type_name -> passport.v1.Room
-	8, // 4: passport.v1.Apartment.appliances:type_name -> passport.v1.Appliance
-	9, // 5: passport.v1.Apartment.members:type_name -> passport.v1.Member
-	0, // 6: passport.v1.PassportService.CreateApartment:input_type -> passport.v1.CreateApartmentRequest
-	2, // 7: passport.v1.PassportService.ListApartments:input_type -> passport.v1.ListApartmentsRequest
-	4, // 8: passport.v1.PassportService.GetApartment:input_type -> passport.v1.GetApartmentRequest
-	1, // 9: passport.v1.PassportService.CreateApartment:output_type -> passport.v1.CreateApartmentResponse
-	3, // 10: passport.v1.PassportService.ListApartments:output_type -> passport.v1.ListApartmentsResponse
-	5, // 11: passport.v1.PassportService.GetApartment:output_type -> passport.v1.GetApartmentResponse
-	9, // [9:12] is the sub-list for method output_type
-	6, // [6:9] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	6,  // 0: passport.v1.CreateApartmentResponse.apartment:type_name -> passport.v1.Apartment
+	6,  // 1: passport.v1.ListApartmentsResponse.apartments:type_name -> passport.v1.Apartment
+	6,  // 2: passport.v1.GetApartmentResponse.apartment:type_name -> passport.v1.Apartment
+	7,  // 3: passport.v1.Apartment.rooms:type_name -> passport.v1.Room
+	8,  // 4: passport.v1.Apartment.appliances:type_name -> passport.v1.Appliance
+	9,  // 5: passport.v1.Apartment.members:type_name -> passport.v1.Member
+	7,  // 6: passport.v1.CreateRoomResponse.room:type_name -> passport.v1.Room
+	7,  // 7: passport.v1.UpdateRoomResponse.room:type_name -> passport.v1.Room
+	8,  // 8: passport.v1.CreateApplianceResponse.appliance:type_name -> passport.v1.Appliance
+	8,  // 9: passport.v1.UpdateApplianceResponse.appliance:type_name -> passport.v1.Appliance
+	0,  // 10: passport.v1.PassportService.CreateApartment:input_type -> passport.v1.CreateApartmentRequest
+	2,  // 11: passport.v1.PassportService.ListApartments:input_type -> passport.v1.ListApartmentsRequest
+	4,  // 12: passport.v1.PassportService.GetApartment:input_type -> passport.v1.GetApartmentRequest
+	10, // 13: passport.v1.PassportService.CreateRoom:input_type -> passport.v1.CreateRoomRequest
+	12, // 14: passport.v1.PassportService.UpdateRoom:input_type -> passport.v1.UpdateRoomRequest
+	14, // 15: passport.v1.PassportService.CreateAppliance:input_type -> passport.v1.CreateApplianceRequest
+	16, // 16: passport.v1.PassportService.UpdateAppliance:input_type -> passport.v1.UpdateApplianceRequest
+	1,  // 17: passport.v1.PassportService.CreateApartment:output_type -> passport.v1.CreateApartmentResponse
+	3,  // 18: passport.v1.PassportService.ListApartments:output_type -> passport.v1.ListApartmentsResponse
+	5,  // 19: passport.v1.PassportService.GetApartment:output_type -> passport.v1.GetApartmentResponse
+	11, // 20: passport.v1.PassportService.CreateRoom:output_type -> passport.v1.CreateRoomResponse
+	13, // 21: passport.v1.PassportService.UpdateRoom:output_type -> passport.v1.UpdateRoomResponse
+	15, // 22: passport.v1.PassportService.CreateAppliance:output_type -> passport.v1.CreateApplianceResponse
+	17, // 23: passport.v1.PassportService.UpdateAppliance:output_type -> passport.v1.UpdateApplianceResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_passport_v1_passport_proto_init() }
@@ -660,7 +1164,7 @@ func file_passport_v1_passport_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_passport_v1_passport_proto_rawDesc), len(file_passport_v1_passport_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

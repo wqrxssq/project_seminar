@@ -3455,6 +3455,20 @@ func (response CreateAppliance201JSONResponse) VisitCreateApplianceResponse(w ht
 	return err
 }
 
+type CreateAppliance400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateAppliance400JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateAppliance401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response CreateAppliance401JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
@@ -3479,6 +3493,20 @@ func (response CreateAppliance403JSONResponse) VisitCreateApplianceResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppliance404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateAppliance404JSONResponse) VisitCreateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3545,6 +3573,20 @@ func (response UpdateAppliance200JSONResponse) VisitUpdateApplianceResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAppliance400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateAppliance400JSONResponse) VisitUpdateApplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -4978,6 +5020,20 @@ func (response CreateRoom201JSONResponse) VisitCreateRoomResponse(w http.Respons
 	return err
 }
 
+type CreateRoom400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateRoom400JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateRoom401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response CreateRoom401JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
@@ -5002,6 +5058,20 @@ func (response CreateRoom403JSONResponse) VisitCreateRoomResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRoom404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateRoom404JSONResponse) VisitCreateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5068,6 +5138,20 @@ func (response UpdateRoom200JSONResponse) VisitUpdateRoomResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRoom400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateRoom400JSONResponse) VisitUpdateRoomResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }

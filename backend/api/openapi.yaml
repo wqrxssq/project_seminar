@@ -10,8 +10,8 @@ info:
 
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories, phone login, apartment
-    create/list/get, invites, owner transfer, co-member removal, and
-    tenant-side closure through api-gateway).
+    create/list/get, rooms, appliances, invites, owner transfer,
+    co-member removal, and tenant-side closure through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -336,7 +336,8 @@ paths:
       tags: [passport]
       operationId: createRoom
       summary: Add a room
-      description: Not implemented. Either side may add a room.
+      x-implemented: true
+      description: Either side may add a room.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -350,18 +351,24 @@ paths:
               properties:
                 name:
                   type: string
+                  minLength: 1
+                  maxLength: 200
                   example: Кухня
       responses:
         "201":
-          description: Not implemented.
+          description: The stored room.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Room"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -374,7 +381,8 @@ paths:
       tags: [passport]
       operationId: updateRoom
       summary: Rename a room
-      description: Not implemented.
+      x-implemented: true
+      description: Either side may rename a room.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/RoomId"
@@ -388,13 +396,17 @@ paths:
               properties:
                 name:
                   type: string
+                  minLength: 1
+                  maxLength: 200
       responses:
         "200":
-          description: Not implemented.
+          description: The renamed room.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Room"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -407,10 +419,11 @@ paths:
       tags: [passport]
       operationId: createAppliance
       summary: Add an appliance
+      x-implemented: true
       description: |
-        Not implemented. room_id empty means the appliance sits on the
-        apartment, not in a room. A later replacement is the passport fact
-        appliance.replaced.
+        Either side may add an appliance. room_id empty means the appliance
+        sits on the apartment, not in a room. A later replacement is the
+        passport fact appliance.replaced.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -422,15 +435,19 @@ paths:
               $ref: "#/components/schemas/ApplianceWrite"
       responses:
         "201":
-          description: Not implemented.
+          description: The stored appliance.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Appliance"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -443,7 +460,8 @@ paths:
       tags: [passport]
       operationId: updateAppliance
       summary: Edit an appliance
-      description: Not implemented. Either side may edit.
+      x-implemented: true
+      description: Either side may edit. room_id null keeps the appliance on the apartment.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/ApplianceId"
@@ -455,11 +473,13 @@ paths:
               $ref: "#/components/schemas/ApplianceWrite"
       responses:
         "200":
-          description: Not implemented.
+          description: The stored appliance.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Appliance"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1576,12 +1596,16 @@ components:
           $ref: "#/components/schemas/UUID"
         name:
           type: string
+          minLength: 1
+          maxLength: 200
     ApplianceWrite:
       type: object
       required: [name]
       properties:
         name:
           type: string
+          minLength: 1
+          maxLength: 200
         room_id:
           type: string
           format: uuid
@@ -1595,6 +1619,8 @@ components:
           $ref: "#/components/schemas/UUID"
         name:
           type: string
+          minLength: 1
+          maxLength: 200
         room_id:
           type: string
           format: uuid
