@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package identity.v1;
+
+// IdentityService issues access tokens. Phone OTP login comes later.
+service IdentityService {
+  // IssueAccessToken signs a 15-minute access JWT for user_id.
+  rpc IssueAccessToken(IssueAccessTokenRequest) returns (IssueAccessTokenResponse);
+}
+
+message IssueAccessTokenRequest {
+  string user_id = 1;
+}
+
+message IssueAccessTokenResponse {
+  string access_token = 1;
+  int32 expires_in = 2;
+}

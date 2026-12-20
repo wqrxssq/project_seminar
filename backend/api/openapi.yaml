@@ -11,10 +11,12 @@ info:
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories through api-gateway). Every other path
     below is a contract sketch: api-gateway registers it and answers 501
-    with error.code not_implemented until the domain is wired. Field lists
-    name what the SRS and the domain note already require. They are not a
-    finished schema. Every gateway response carries X-Request-ID. Errors
-    use the Error schema.
+    with error.code not_implemented until the domain is wired. Protected
+    operations need a bearer access JWT; a missing or invalid token is 401
+    with error.code unauthorized. Public routes are GET /ping and the three
+    auth posts marked security: []. Field lists name what the SRS and the
+    domain note already require. They are not a finished schema. Every
+    gateway response carries X-Request-ID. Errors use the Error schema.
 
     Product sources: ../docs/c4.md, ../docs/PRD.md, ../docs/SRS.md.
 
@@ -26,7 +28,7 @@ info:
 
 servers:
   - url: http://localhost:8080
-    description: Local api-gateway. GET /ping and /v1/stories are served.
+    description: Local api-gateway. GET /ping and /v1/stories are served. Stories need a bearer access JWT.
 
 tags:
   - name: operational

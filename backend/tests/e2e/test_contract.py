@@ -16,24 +16,16 @@ SPEC = Path(__file__).resolve().parents[2] / "api" / "openapi.yaml"
 IMPLEMENTED = {"content": "api-gateway"}
 
 
-def domain_contract() -> dict:
-    # JWT is checked on api-gateway in a later step. Until then the loaded
-    # contract drops the security requirement so schemathesis does not
-    # demand a bearer token.
-    raw = yaml.safe_load(SPEC.read_text(encoding="utf-8"))
-    raw.pop("security", None)
-    for item in raw["paths"].values():
-        for op in item.values():
-            if isinstance(op, dict):
-                op.pop("security", None)
-    return raw
-
-
-schema = schemathesis.openapi.from_dict(domain_contract()).include(tag=list(IMPLEMENTED))
+schema = schemathesis.openapi.from_dict(yaml.safe_load(SPEC.read_text(encoding="utf-8"))).include(
+    tag=list(IMPLEMENTED)
+)
 
 
 @pytest.mark.contract
 @schema.parametrize()
-def test_operation_matches_contract(case: schemathesis.Case) -> None:
+def test_operation_matches_contract(case: schemathesis.Case, access_token: str) -> None:
     (tag,) = case.operation.tags
-    case.call_and_validate(base_url=base_url(IMPLEMENTED[tag]))
+    case.call_and_validate(
+        base_url=base_url(IMPLEMENTED[tag]),
+        headers={"Authorization": f"Bearer {access_token}"},
+    )

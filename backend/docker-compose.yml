@@ -39,6 +39,10 @@ services:
     environment:
       LISTEN_ADDR: ":8080"
       CONTENT_GRPC_ADDR: "content:9090"
+      JWT_PUBLIC_KEY: |
+        -----BEGIN PUBLIC KEY-----
+        MCowBQYDK2VwAyEAjESqgw0ql3rwyq/un4xpKNDNA5CNn+G0l2EDEbmDhyg=
+        -----END PUBLIC KEY-----
     depends_on:
       content:
         condition: service_healthy
@@ -52,6 +56,11 @@ services:
       - "18081:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
+      JWT_PRIVATE_KEY: |
+        -----BEGIN PRIVATE KEY-----
+        MC4CAQAwBQYDK2VwBCIEIBqeRehZy3Us9D43Fagm6Ofwr8KZFDFWoIlYY9jJjmS0
+        -----END PRIVATE KEY-----
       DATABASE_URL: "postgres://identity:identity-draft@identity-db:5432/identity?sslmode=disable"
       NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
 
