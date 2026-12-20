@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 )
 
 const defaultAddr = ":8080"
@@ -30,6 +32,9 @@ type Config struct {
 	Addr    string
 	// Routes serves everything except GET /ping. Nil means ping only.
 	Routes http.Handler
+	// Wrap, if set, wraps the mux after request-id middleware. Gateway uses
+	// it to turn ServeMux text 404/405 into JSON.
+	Wrap func(http.Handler) http.Handler
 }
 
 type pingBody struct {
@@ -54,14 +59,18 @@ func NewMux(service string, routes http.Handler) http.Handler {
 	if routes != nil {
 		mux.Handle("/", routes)
 	}
-	return mux
+	return reqid.Middleware(mux)
 }
 
 // Run serves cfg until ctx is cancelled, then shuts the listener down.
 func Run(ctx context.Context, logger *slog.Logger, cfg Config) error {
+	handler := NewMux(cfg.Service, cfg.Routes)
+	if cfg.Wrap != nil {
+		handler = cfg.Wrap(handler)
+	}
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           NewMux(cfg.Service, cfg.Routes),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

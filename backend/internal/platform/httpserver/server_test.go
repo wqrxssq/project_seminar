@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 )
 
 func get(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
@@ -33,6 +34,18 @@ func TestPing(t *testing.T) {
 	var got map[string]string
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
 	assert.Equal(t, map[string]string{"service": "passport", "status": "ok"}, got)
+	assert.True(t, reqid.Valid(rec.Header().Get(reqid.Header)))
+}
+
+func TestPingKeepsValidRequestID(t *testing.T) {
+	t.Parallel()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ping", http.NoBody)
+	req.Header.Set(reqid.Header, "client-1")
+	rec := httptest.NewRecorder()
+	httpserver.NewMux("passport", nil).ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "client-1", rec.Header().Get(reqid.Header))
 }
 
 func TestNoOtherRoutesWithoutHandler(t *testing.T) {
