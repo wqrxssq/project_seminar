@@ -15,12 +15,12 @@
 
 ## R1. Платформа
 
-- [x] R1.1 `platform/grpcx` + `buf`: proto `content.v1`; gateway ходит в content по gRPC; HTTP домена скрыт за gateway
-- [ ] R1.2 api-gateway: strict server по всему `openapi.yaml`, маршрутизация по тегам, единая ошибка, request id
-- [ ] R1.3 JWT: выпуск в identity (заглушка ключей), проверка на gateway, e2e без токена → 401 (снять обход security в `test_contract.py` для gateway)
-- [ ] R1.4 `platform/pgx` TxManager, `platform/outbox`/`inbox`, River, `platform/natsx`, testkit NATS. Пример события на content или passport
-- [ ] R1.5 Наблюдаемость: OpenTelemetry (трейсы HTTP, gRPC, pgx), `slog` с trace id
-- [ ] R1.6 Idempotency-Key на gateway (NFR и c4: безопасные повторы)
+- [x] R1.1 `platform/grpcx` + `buf`: proto `content.v1`; gateway ходит в content по gRPC; HTTP домена скрыт за gateway (#6)
+- [x] R1.2 api-gateway: strict server по всему `openapi.yaml`, маршрутизация по тегам, единая ошибка, request id (#7)
+- [ ] R1.3 JWT: выпуск в identity (заглушка ключей), проверка на gateway, e2e без токена → 401 (снять обход security в `test_contract.py` для gateway) — открыт #10
+- [ ] R1.4 `platform/pgx` TxManager, `platform/outbox`/`inbox`, River, `platform/natsx`, testkit NATS. Пример события на content или passport — открыт #11
+- [ ] R1.5 Наблюдаемость: OpenTelemetry (трейсы HTTP, gRPC, pgx), `slog` с trace id — открыт #13
+- [ ] R1.6 Idempotency-Key на gateway (NFR и c4: безопасные повторы) — открыт #14
 
 ## R2. Вход — identity (FR-13, частично NFR)
 
