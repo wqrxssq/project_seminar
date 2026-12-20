@@ -2,7 +2,7 @@
 
 - Ветка: `feat/membership-close-tenant-side`
 - Шаг roadmap: R3.3
-- Статус: in progress
+- Статус: done
 - Требования: FR-7, NFR-6, NFR-14; US-7; TC-11 (без документов, счётчиков и истории — они R5–R7)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -34,7 +34,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 7. Gateway: клиент membership, HTTP `closeTenantSide`, маппинг ошибок. Unit. Проверка: `go test ./internal/gateway/...`.
 - [x] 8. E2e FR-7: owner закрывает → tenants 403, landlord 200; non-owner landlord 403; tenant не закрывает; новая ссылка после close; поколение выросло; комнаты остаются 501. `IMPLEMENTED` + `closeTenantSide`. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -57,10 +57,12 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 2026-12-20 — шаг 7: gateway HTTP closeTenantSide.
 - [x] 2026-12-20 — шаг 8: e2e 77 passed, closeTenantSide в IMPLEMENTED.
 - [x] 2026-12-20 — шаг 9: architecture, notes, README, правило контракта.
+- [x] 2026-12-20 — шаг 10: `make -C backend check-all` зелёный, e2e 77 passed.
 
 ## Surprises & Discoveries
 
-- …
+- Колонка `sides.generation` уже была в `000002_sides`, новая миграция не понадобилась.
+- Строка tenant-стороны после close остаётся: иначе поколение потерялось бы, а `InsertSide` на следующем accept создал бы generation 1.
 
 ## Decision Log
 
@@ -73,4 +75,8 @@ c4 «Закрыть сторону нанимателя»: только owner а
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: `closeTenantSide` (HTTP 204), только owner арендодателя; одна транзакция снимает tenant memberships, bump generation, удаляет tenant-ссылки; `Authorize.tenant_generation`; пустой close — 204 no-op; e2e FR-7. `check-all` зелёный.
+
+Не сделано (вне среза): комнаты (R3.4), billing (R4), фильтр документов по поколению (R7), календарь (R6).
+
+Улучшить позже: documents в R7 читает `Authorize.tenant_generation`; calendar в R6 видит пустой список нанимателей после close.
