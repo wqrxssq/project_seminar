@@ -75,6 +75,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 16:05 — шаг 4: запрос кода, HMAC, log SMS, unit зелёные.
 - [x] 2026-12-20 16:15 — шаг 5: обмен кода на сессию, unit зелёные.
 - [x] 2026-12-20 16:25 — шаг 6: refresh, logout, device, unit зелёные.
+- [x] 2026-12-20 16:35 — шаг 7: postgres repository, integration зелёные.
 
 ## Surprises & Discoveries
 
