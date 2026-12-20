@@ -9,7 +9,7 @@ alwaysApply: true
 
 ## Когда спрашивать пользователя
 
-- merge на GitHub, `push --force`, удаление чужих данных или remote-веток, push тегов;
+- merge на GitHub, `push --force`, удаление чужих данных или remote-веток, push тегов (`--force-with-lease` в свою feature-ветку после rebase стека можно);
 - регистрация аккаунтов, ключи, платные сервисы;
 - продуктовые решения, которых нет в `docs/` (для таких вопросов есть `AskQuestion`).
 

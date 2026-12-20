@@ -42,16 +42,17 @@ alwaysApply: true
 ## Push и PR — сам, когда проверки зелёные
 
 - Без вопросов: `commit`, `switch -c`, `rebase` своей неопубликованной ветки, `stash`, `fetch`, `pull --ff-only`.
-- Сам, без вопроса: `git push -u origin HEAD` и открытие PR, если выполнено определение «готово» (`00-core.mdc`), нужный `check-all` зелёный, `verifier` без блокеров, дерево чистое.
-- Только после явного «да»: merge на GitHub, `push --force`, удаление remote-веток, push тегов, переписывание опубликованной истории.
-- Никогда: `push --force` в `master`, коммит секретов.
-- Если `gh auth status` не залогинен, экспортируй `GH_TOKEN` из `git credential fill`. Интерактивный `gh auth login` не запускай.
+- Сам, без вопроса: `git push -u origin HEAD` и открытие PR, если выполнено определение «готово» (`00-core.mdc`), нужные проверки зелёные (`check-all` для кода, `make check` для docs/rules), `verifier` без блокеров, дерево чистое.
+- Сам, без вопроса: `git push --force-with-lease` в свою feature-ветку после rebase стека. В `master` force запрещён всегда.
+- Только после явного «да»: merge на GitHub, `push --force`, удаление remote-веток, push тегов.
+- Никогда: любой force в `master`, коммит секретов.
+- Если `gh auth status` не залогинен: `GH_TOKEN` из `git credential fill` с вводом `protocol=https` и `host=github.com`. Интерактивный `gh auth login` не запускай. Токен не печатай.
 
 ## Как открывать PR
 
 - Заголовок — будущий коммит в `master` (Conventional Commits, проверяет `pr-title.yml`). Тело — `.github/pull_request_template.md`. PR ready for review, не draft.
 - Независимая задача: `gh pr create --base master`. Такие PR в стек не складывай.
-- Зависимая задача при открытом нижнем PR: `gh pr create --base <ветка-предыдущего>`, затем стек GitHub: `gh extension install github/gh-stack` при необходимости и `gh stack link <нижний-pr> <верхний-pr>` либо `gh stack submit --open`. Ревьюер видит карту стека и diff только слоя.
+- Зависимая задача при открытом нижнем PR: `gh pr create --base <ветка-предыдущего>`, затем стек GitHub: `gh extension install github/gh-stack` при необходимости и `gh stack link --open <нижний-pr> <верхний-pr>`. Не запускай интерактивные `gh stack init` без имён и `gh stack submit` без `--auto --open`. Ревьюер видит карту стека и diff только слоя.
 - После открытия PR сообщи URL и можно брать следующую задачу. Merge не делай.
 - Merge только squash, после зелёного CI. Ветку после merge удалить — с разрешения на remote.
 - Релизы — аннотированные теги `vX.Y.Z` на master (SemVer).
