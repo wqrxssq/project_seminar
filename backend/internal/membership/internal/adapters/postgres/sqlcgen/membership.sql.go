@@ -79,7 +79,8 @@ func (q *Queries) DeleteMembership(ctx context.Context, arg DeleteMembershipPara
 
 const expireInvite = `-- name: ExpireInvite :execrows
 UPDATE invites
-SET expires_at = $2
+SET created_at = $2::timestamptz - interval '8 days',
+    expires_at = $2
 WHERE code = $1
 `
 
@@ -88,6 +89,7 @@ type ExpireInviteParams struct {
 	ExpiresAt time.Time
 }
 
+// Keep expires_at > created_at while moving the window into the past.
 func (q *Queries) ExpireInvite(ctx context.Context, arg ExpireInviteParams) (int64, error) {
 	result, err := q.db.Exec(ctx, expireInvite, arg.Code, arg.ExpiresAt)
 	if err != nil {

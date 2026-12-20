@@ -87,6 +87,8 @@ WHERE code = $1
 FOR UPDATE;
 
 -- name: ExpireInvite :execrows
+-- Keep expires_at > created_at while moving the window into the past.
 UPDATE invites
-SET expires_at = $2
+SET created_at = $2::timestamptz - interval '8 days',
+    expires_at = $2
 WHERE code = $1;
