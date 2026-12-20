@@ -1,4 +1,5 @@
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 
@@ -124,6 +125,72 @@ def test_put_device_with_product_token(gateway: httpx.Client) -> None:
         },
     )
     assert device.status_code == 204
+
+
+def test_concurrent_login_issues_one_session(gateway: httpx.Client) -> None:
+    phone = unique_phone()
+    requested = gateway.post("/v1/auth/codes", json={"phone": phone})
+    assert requested.status_code == 202
+    code = wait_for_sign_in_code(phone)
+
+    def exchange() -> httpx.Response:
+        return gateway.post(
+            "/v1/auth/sessions",
+            json={"phone": phone, "code": code},
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(pool.map(lambda _: exchange(), range(8)))
+
+    statuses = [resp.status_code for resp in responses]
+    assert statuses.count(200) == 1
+    assert statuses.count(401) == 7
+    assert 500 not in statuses
+    winner = next(resp for resp in responses if resp.status_code == 200)
+    stories = gateway.get(
+        "/v1/stories",
+        headers={"Authorization": f"Bearer {winner.json()['access_token']}"},
+    )
+    assert stories.status_code == 200
+
+
+def test_concurrent_refresh_rotates_once(gateway: httpx.Client) -> None:
+    session = login(gateway)
+    refresh = str(session["refresh_token"])
+
+    def rotate() -> httpx.Response:
+        return gateway.post("/v1/auth/sessions/refresh", json={"refresh_token": refresh})
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(pool.map(lambda _: rotate(), range(8)))
+
+    statuses = [resp.status_code for resp in responses]
+    assert statuses.count(200) == 1
+    assert statuses.count(401) == 7
+    assert 500 not in statuses
+
+
+def test_concurrent_wrong_codes_are_401(gateway: httpx.Client) -> None:
+    phone = unique_phone()
+    requested = gateway.post("/v1/auth/codes", json={"phone": phone})
+    assert requested.status_code == 202
+    code = wait_for_sign_in_code(phone)
+    wrong = "000000" if code != "000000" else "111111"
+
+    def guess() -> httpx.Response:
+        return gateway.post(
+            "/v1/auth/sessions",
+            json={"phone": phone, "code": wrong},
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(pool.map(lambda _: guess(), range(8)))
+
+    statuses = [resp.status_code for resp in responses]
+    assert statuses == [401] * 8
+    assert 500 not in statuses
 
 
 def test_login_code_is_not_returned_on_http(gateway: httpx.Client) -> None:

@@ -96,6 +96,16 @@ func TestCreateSessionKeepsFailedAttemptsWhenTxRollsBackOnError(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrSignInRejected)
 }
 
+func TestCreateSessionRejectsLostConsume(t *testing.T) {
+	t.Parallel()
+	store, _ := primedLogin(t, "123456")
+	uc := app.NewCreateSession(lostConsumeStore{store}, nopTx{}, fakeHasher{}, fakeRefresh{}, stubSessionIssuer{}, frozenClock{now: time.Unix(1_700_000_000, 0).UTC()})
+
+	_, err := uc.Handle(t.Context(), "+79991234567", "123456")
+	require.ErrorIs(t, err, domain.ErrSignInRejected)
+	assert.Empty(t, store.sessions)
+}
+
 func TestCreateSessionRejectsInvalidPhone(t *testing.T) {
 	t.Parallel()
 	_, uc := primedLogin(t, "123456")
@@ -137,4 +147,10 @@ func (stubSessionIssuer) Issue(domain.UserID) (string, int, error) { return "stu
 
 func (stubSessionIssuer) IssueSession(domain.UserID, domain.SessionID) (string, int, error) {
 	return "access", 900, nil
+}
+
+type lostConsumeStore struct{ *fakeStore }
+
+func (lostConsumeStore) ConsumeSignInCode(context.Context, domain.Phone, time.Time) error {
+	return app.ErrNotFound
 }

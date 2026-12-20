@@ -39,16 +39,18 @@ func (r *Repository) GetSignInCode(ctx context.Context, phone domain.Phone) (app
 	if err != nil {
 		return app.SignInRecord{}, fmt.Errorf("get sign-in code: %w", err)
 	}
-	return app.SignInRecord{
-		Phone:           domain.Phone(row.Phone),
-		CodeHash:        row.CodeHash,
-		ExpiresAt:       row.ExpiresAt,
-		Attempts:        int(row.Attempts),
-		SentAt:          row.SentAt,
-		Consumed:        row.ConsumedAt.Valid,
-		SendCount:       int(row.SendCount),
-		WindowStartedAt: row.WindowStartedAt,
-	}, nil
+	return signInFromRow(row.Phone, row.CodeHash, row.ExpiresAt, row.Attempts, row.SentAt, row.ConsumedAt, row.SendCount, row.WindowStartedAt), nil
+}
+
+func (r *Repository) GetSignInCodeForUpdate(ctx context.Context, phone domain.Phone) (app.SignInRecord, error) {
+	row, err := r.queries(ctx).GetSignInCodeForUpdate(ctx, string(phone))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return app.SignInRecord{}, app.ErrNotFound
+	}
+	if err != nil {
+		return app.SignInRecord{}, fmt.Errorf("lock sign-in code: %w", err)
+	}
+	return signInFromRow(row.Phone, row.CodeHash, row.ExpiresAt, row.Attempts, row.SentAt, row.ConsumedAt, row.SendCount, row.WindowStartedAt), nil
 }
 
 func (r *Repository) SaveSignInCode(ctx context.Context, rec app.SignInRecord) error {
@@ -78,12 +80,15 @@ func (r *Repository) IncrementSignInAttempts(ctx context.Context, phone domain.P
 }
 
 func (r *Repository) ConsumeSignInCode(ctx context.Context, phone domain.Phone, at time.Time) error {
-	_, err := r.queries(ctx).ConsumeSignInCode(ctx, sqlcgen.ConsumeSignInCodeParams{
+	n, err := r.queries(ctx).ConsumeSignInCode(ctx, sqlcgen.ConsumeSignInCodeParams{
 		Phone:      string(phone),
 		ConsumedAt: pgtype.Timestamptz{Time: at, Valid: true},
 	})
 	if err != nil {
 		return fmt.Errorf("consume sign-in code: %w", err)
+	}
+	if n == 0 {
+		return app.ErrNotFound
 	}
 	return nil
 }
@@ -145,6 +150,17 @@ func (r *Repository) GetSessionByRefreshHash(ctx context.Context, hash string) (
 	}
 	if err != nil {
 		return app.SessionRecord{}, fmt.Errorf("get session by refresh: %w", err)
+	}
+	return sessionFromRow(row), nil
+}
+
+func (r *Repository) GetSessionByRefreshHashForUpdate(ctx context.Context, hash string) (app.SessionRecord, error) {
+	row, err := r.queries(ctx).GetSessionByRefreshHashForUpdate(ctx, hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return app.SessionRecord{}, app.ErrNotFound
+	}
+	if err != nil {
+		return app.SessionRecord{}, fmt.Errorf("lock session by refresh: %w", err)
 	}
 	return sessionFromRow(row), nil
 }
@@ -233,6 +249,27 @@ func (r *Repository) UpsertDevice(ctx context.Context, userID domain.UserID, pla
 		return fmt.Errorf("upsert device: %w", err)
 	}
 	return nil
+}
+
+func signInFromRow(
+	phone, codeHash string,
+	expiresAt time.Time,
+	attempts int32,
+	sentAt time.Time,
+	consumedAt pgtype.Timestamptz,
+	sendCount int32,
+	windowStartedAt time.Time,
+) app.SignInRecord {
+	return app.SignInRecord{
+		Phone:           domain.Phone(phone),
+		CodeHash:        codeHash,
+		ExpiresAt:       expiresAt,
+		Attempts:        int(attempts),
+		SentAt:          sentAt,
+		Consumed:        consumedAt.Valid,
+		SendCount:       int(sendCount),
+		WindowStartedAt: windowStartedAt,
+	}
 }
 
 func userFromRow(row sqlcgen.User) app.UserRecord {

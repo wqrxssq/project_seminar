@@ -66,6 +66,60 @@ func TestLoginStoreRoundTrip(t *testing.T) {
 	require.NoError(t, repo.UpsertDevice(t.Context(), user.ID, domain.PlatformIOS, "token-2", now))
 }
 
+func TestConsumeSignInCodeIsSingleUse(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "identity")
+	repo := postgres.NewRepository(inTx(t, pool))
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	require.NoError(t, repo.SaveSignInCode(t.Context(), app.SignInRecord{
+		Phone:           "+79991234567",
+		CodeHash:        "abc",
+		ExpiresAt:       now.Add(domain.SignInCodeTTL),
+		SentAt:          now,
+		SendCount:       1,
+		WindowStartedAt: now,
+	}))
+
+	require.NoError(t, repo.ConsumeSignInCode(t.Context(), "+79991234567", now))
+	err := repo.ConsumeSignInCode(t.Context(), "+79991234567", now)
+	require.ErrorIs(t, err, app.ErrNotFound)
+}
+
+func TestIncrementSignInAttemptsStopsAtCap(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "identity")
+	repo := postgres.NewRepository(inTx(t, pool))
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	require.NoError(t, repo.SaveSignInCode(t.Context(), app.SignInRecord{
+		Phone:           "+79991234567",
+		CodeHash:        "abc",
+		ExpiresAt:       now.Add(domain.SignInCodeTTL),
+		SentAt:          now,
+		SendCount:       1,
+		WindowStartedAt: now,
+	}))
+
+	for want := 1; want <= domain.SignInMaxAttempts; want++ {
+		got, err := repo.IncrementSignInAttempts(t.Context(), "+79991234567")
+		require.NoError(t, err)
+		assert.Equal(t, want, got)
+	}
+	_, err := repo.IncrementSignInAttempts(t.Context(), "+79991234567")
+	require.ErrorIs(t, err, app.ErrNotFound)
+}
+
+func TestInsertUserReturnsExistingPhone(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "identity")
+	repo := postgres.NewRepository(inTx(t, pool))
+
+	first, err := repo.InsertUser(t.Context(), "+79991234567")
+	require.NoError(t, err)
+	second, err := repo.InsertUser(t.Context(), "+79991234567")
+	require.NoError(t, err)
+	assert.Equal(t, first, second)
+}
+
 func TestSchemaGuardsLoginInvariants(t *testing.T) {
 	t.Parallel()
 	pool := pgtest.New(t, "identity")

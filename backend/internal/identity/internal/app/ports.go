@@ -73,6 +73,7 @@ type SessionRecord struct {
 // LoginStore persists users, codes, sessions, and devices.
 type LoginStore interface {
 	GetSignInCode(ctx context.Context, phone domain.Phone) (SignInRecord, error)
+	GetSignInCodeForUpdate(ctx context.Context, phone domain.Phone) (SignInRecord, error)
 	SaveSignInCode(ctx context.Context, rec SignInRecord) error
 	IncrementSignInAttempts(ctx context.Context, phone domain.Phone) (int, error)
 	ConsumeSignInCode(ctx context.Context, phone domain.Phone, at time.Time) error
@@ -83,6 +84,7 @@ type LoginStore interface {
 
 	InsertSession(ctx context.Context, userID domain.UserID, refreshHash string, expiresAt time.Time) (SessionRecord, error)
 	GetSessionByRefreshHash(ctx context.Context, hash string) (SessionRecord, error)
+	GetSessionByRefreshHashForUpdate(ctx context.Context, hash string) (SessionRecord, error)
 	GetSessionByPrevRefreshHash(ctx context.Context, hash string) (SessionRecord, error)
 	GetSessionByID(ctx context.Context, id domain.SessionID) (SessionRecord, error)
 	RotateSessionRefresh(ctx context.Context, id domain.SessionID, newHash, expectedHash string, expiresAt time.Time) error

@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -67,6 +68,15 @@ func TestRefreshReuseRevokesWhenTxRollsBackOnError(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrRefreshRejected)
 }
 
+func TestRefreshLostRotateIsRejected(t *testing.T) {
+	t.Parallel()
+	store, created := loginOnce(t)
+	uc := app.NewRefreshSession(lostRotateStore{store}, nopTx{}, fakeRefresh{}, stubSessionIssuer{}, frozenClock{now: time.Unix(1_700_000_000, 0).UTC()})
+
+	_, err := uc.Handle(t.Context(), created.RefreshToken)
+	require.ErrorIs(t, err, domain.ErrRefreshRejected)
+}
+
 func TestRefreshRejectsUnknownToken(t *testing.T) {
 	t.Parallel()
 	uc := app.NewRefreshSession(newFakeStore(), nopTx{}, fakeRefresh{}, stubSessionIssuer{}, frozenClock{now: time.Now().UTC()})
@@ -126,3 +136,9 @@ func (s *seqRefresh) RefreshToken() (string, string, error) {
 }
 
 func (s *seqRefresh) HashRefresh(plain string) string { return "hash:" + plain }
+
+type lostRotateStore struct{ *fakeStore }
+
+func (lostRotateStore) RotateSessionRefresh(context.Context, domain.SessionID, string, string, time.Time) error {
+	return app.ErrNotFound
+}

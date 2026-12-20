@@ -11,12 +11,19 @@ WHERE id = $1;
 -- name: InsertUser :one
 INSERT INTO users (phone)
 VALUES ($1)
+ON CONFLICT (phone) DO UPDATE SET phone = users.phone
 RETURNING id, phone, created_at;
 
 -- name: GetSignInCode :one
 SELECT phone, code_hash, expires_at, attempts, sent_at, consumed_at, send_count, window_started_at
 FROM sign_in_codes
 WHERE phone = $1;
+
+-- name: GetSignInCodeForUpdate :one
+SELECT phone, code_hash, expires_at, attempts, sent_at, consumed_at, send_count, window_started_at
+FROM sign_in_codes
+WHERE phone = $1
+FOR UPDATE;
 
 -- name: UpsertSignInCode :exec
 INSERT INTO sign_in_codes (
@@ -36,7 +43,7 @@ ON CONFLICT (phone) DO UPDATE SET
 -- name: IncrementSignInAttempts :one
 UPDATE sign_in_codes
 SET attempts = attempts + 1
-WHERE phone = $1
+WHERE phone = $1 AND attempts < 5
 RETURNING attempts;
 
 -- name: ConsumeSignInCode :execrows
@@ -53,6 +60,12 @@ RETURNING id, user_id, refresh_hash, prev_refresh_hash, expires_at, revoked_at, 
 SELECT id, user_id, refresh_hash, prev_refresh_hash, expires_at, revoked_at, created_at
 FROM sessions
 WHERE refresh_hash = $1;
+
+-- name: GetSessionByRefreshHashForUpdate :one
+SELECT id, user_id, refresh_hash, prev_refresh_hash, expires_at, revoked_at, created_at
+FROM sessions
+WHERE refresh_hash = $1
+FOR UPDATE;
 
 -- name: GetSessionByPrevRefreshHash :one
 SELECT id, user_id, refresh_hash, prev_refresh_hash, expires_at, revoked_at, created_at

@@ -38,6 +38,14 @@ func newFakeStore() *fakeStore {
 }
 
 func (s *fakeStore) GetSignInCode(_ context.Context, phone domain.Phone) (app.SignInRecord, error) {
+	return s.signInCode(phone)
+}
+
+func (s *fakeStore) GetSignInCodeForUpdate(_ context.Context, phone domain.Phone) (app.SignInRecord, error) {
+	return s.signInCode(phone)
+}
+
+func (s *fakeStore) signInCode(phone domain.Phone) (app.SignInRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, ok := s.codes[phone]
@@ -61,6 +69,9 @@ func (s *fakeStore) IncrementSignInAttempts(_ context.Context, phone domain.Phon
 	if !ok {
 		return 0, app.ErrNotFound
 	}
+	if rec.Attempts >= domain.SignInMaxAttempts {
+		return rec.Attempts, app.ErrNotFound
+	}
 	rec.Attempts++
 	s.codes[phone] = rec
 	return rec.Attempts, nil
@@ -70,7 +81,7 @@ func (s *fakeStore) ConsumeSignInCode(_ context.Context, phone domain.Phone, _ t
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, ok := s.codes[phone]
-	if !ok {
+	if !ok || rec.Consumed {
 		return app.ErrNotFound
 	}
 	rec.Consumed = true
@@ -124,6 +135,14 @@ func (s *fakeStore) InsertSession(_ context.Context, userID domain.UserID, refre
 }
 
 func (s *fakeStore) GetSessionByRefreshHash(_ context.Context, hash string) (app.SessionRecord, error) {
+	return s.sessionByRefreshHash(hash)
+}
+
+func (s *fakeStore) GetSessionByRefreshHashForUpdate(_ context.Context, hash string) (app.SessionRecord, error) {
+	return s.sessionByRefreshHash(hash)
+}
+
+func (s *fakeStore) sessionByRefreshHash(hash string) (app.SessionRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	id, ok := s.byHash[hash]

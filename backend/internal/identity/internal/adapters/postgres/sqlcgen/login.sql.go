@@ -118,6 +118,28 @@ func (q *Queries) GetSessionByRefreshHash(ctx context.Context, refreshHash strin
 	return i, err
 }
 
+const getSessionByRefreshHashForUpdate = `-- name: GetSessionByRefreshHashForUpdate :one
+SELECT id, user_id, refresh_hash, prev_refresh_hash, expires_at, revoked_at, created_at
+FROM sessions
+WHERE refresh_hash = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetSessionByRefreshHashForUpdate(ctx context.Context, refreshHash string) (Session, error) {
+	row := q.db.QueryRow(ctx, getSessionByRefreshHashForUpdate, refreshHash)
+	var i Session
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.RefreshHash,
+		&i.PrevRefreshHash,
+		&i.ExpiresAt,
+		&i.RevokedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getSignInCode = `-- name: GetSignInCode :one
 SELECT phone, code_hash, expires_at, attempts, sent_at, consumed_at, send_count, window_started_at
 FROM sign_in_codes
@@ -126,6 +148,29 @@ WHERE phone = $1
 
 func (q *Queries) GetSignInCode(ctx context.Context, phone string) (SignInCode, error) {
 	row := q.db.QueryRow(ctx, getSignInCode, phone)
+	var i SignInCode
+	err := row.Scan(
+		&i.Phone,
+		&i.CodeHash,
+		&i.ExpiresAt,
+		&i.Attempts,
+		&i.SentAt,
+		&i.ConsumedAt,
+		&i.SendCount,
+		&i.WindowStartedAt,
+	)
+	return i, err
+}
+
+const getSignInCodeForUpdate = `-- name: GetSignInCodeForUpdate :one
+SELECT phone, code_hash, expires_at, attempts, sent_at, consumed_at, send_count, window_started_at
+FROM sign_in_codes
+WHERE phone = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetSignInCodeForUpdate(ctx context.Context, phone string) (SignInCode, error) {
+	row := q.db.QueryRow(ctx, getSignInCodeForUpdate, phone)
 	var i SignInCode
 	err := row.Scan(
 		&i.Phone,
@@ -169,7 +214,7 @@ func (q *Queries) GetUserByPhone(ctx context.Context, phone string) (User, error
 const incrementSignInAttempts = `-- name: IncrementSignInAttempts :one
 UPDATE sign_in_codes
 SET attempts = attempts + 1
-WHERE phone = $1
+WHERE phone = $1 AND attempts < 5
 RETURNING attempts
 `
 
@@ -210,6 +255,7 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (S
 const insertUser = `-- name: InsertUser :one
 INSERT INTO users (phone)
 VALUES ($1)
+ON CONFLICT (phone) DO UPDATE SET phone = users.phone
 RETURNING id, phone, created_at
 `
 

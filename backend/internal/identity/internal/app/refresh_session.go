@@ -61,7 +61,7 @@ func (uc *RefreshSession) rotate(ctx context.Context, rawRefresh string) (Sessio
 		return SessionTokens{}, fmt.Errorf("lookup reused refresh: %w", err)
 	}
 
-	session, err := uc.store.GetSessionByRefreshHash(ctx, hash)
+	session, err := uc.store.GetSessionByRefreshHashForUpdate(ctx, hash)
 	if errors.Is(err, ErrNotFound) {
 		return SessionTokens{}, domain.ErrRefreshRejected
 	}
@@ -77,6 +77,9 @@ func (uc *RefreshSession) rotate(ctx context.Context, rawRefresh string) (Sessio
 		return SessionTokens{}, fmt.Errorf("draw refresh token: %w", err)
 	}
 	if err := uc.store.RotateSessionRefresh(ctx, session.ID, newHash, hash, now.Add(domain.RefreshTTL)); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return SessionTokens{}, domain.ErrRefreshRejected
+		}
 		return SessionTokens{}, fmt.Errorf("rotate refresh: %w", err)
 	}
 	access, expiresIn, err := uc.tokens.IssueSession(session.UserID, session.ID)

@@ -67,7 +67,7 @@ func (uc *CreateSession) Handle(ctx context.Context, rawPhone, rawCode string) (
 
 func (uc *CreateSession) exchange(ctx context.Context, phone domain.Phone, code string) (SessionTokens, error) {
 	now := uc.clock.Now().UTC()
-	rec, err := uc.store.GetSignInCode(ctx, phone)
+	rec, err := uc.store.GetSignInCodeForUpdate(ctx, phone)
 	if errors.Is(err, ErrNotFound) {
 		return SessionTokens{}, domain.ErrSignInRejected
 	}
@@ -79,17 +79,23 @@ func (uc *CreateSession) exchange(ctx context.Context, phone domain.Phone, code 
 	}
 	if !uc.hasher.Equal(phone, code, rec.CodeHash) {
 		attempts, incErr := uc.store.IncrementSignInAttempts(ctx, phone)
+		if errors.Is(incErr, ErrNotFound) {
+			return SessionTokens{}, domain.ErrSignInRejected
+		}
 		if incErr != nil {
 			return SessionTokens{}, fmt.Errorf("count sign-in attempt: %w", incErr)
 		}
 		if attempts >= domain.SignInMaxAttempts {
-			if consumeErr := uc.store.ConsumeSignInCode(ctx, phone, now); consumeErr != nil {
+			if consumeErr := uc.store.ConsumeSignInCode(ctx, phone, now); consumeErr != nil && !errors.Is(consumeErr, ErrNotFound) {
 				return SessionTokens{}, fmt.Errorf("lock sign-in code: %w", consumeErr)
 			}
 		}
 		return SessionTokens{}, domain.ErrSignInRejected
 	}
 	if err := uc.store.ConsumeSignInCode(ctx, phone, now); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return SessionTokens{}, domain.ErrSignInRejected
+		}
 		return SessionTokens{}, fmt.Errorf("consume sign-in code: %w", err)
 	}
 
