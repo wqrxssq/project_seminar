@@ -26,6 +26,7 @@ docker-compose.override.yml
 !.cursor/agents/
 !.cursor/docs/
 !.cursor/plans/
+!.cursor/skills/
 !.cursor/README.md
 
 # Go

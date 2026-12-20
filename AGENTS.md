@@ -9,6 +9,7 @@
 - Архитектура: `docs/c4.md`, решения: `.cursor/docs/adr/`.
 - Внешний API: `backend/api/openapi.yaml` (contract-first).
 - Текущий план: `.cursor/plans/roadmap.md`.
+- Несколько пунктов до названной точки: скилл `.cursor/skills/drive-plan/`, сабагент `plan-runner`.
 
 ## Как работать
 
