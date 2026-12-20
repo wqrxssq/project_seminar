@@ -35,7 +35,7 @@ make down              # остановить; данные: docker compose -p k
 
 | Job | Что делает |
 |---|---|
-| lint | golangci-lint, проверка формата, go-arch-lint, проверка, что сгенерированный код свежий |
+| lint | golangci-lint, проверка формата, go-arch-lint, buf lint/format, проверка, что сгенерированный код свежий |
 | unit | `-race -shuffle`, coverage в summary |
 | integration | testcontainers |
 | vuln | govulncheck |

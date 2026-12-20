@@ -16,6 +16,7 @@
 
 - 2026-12-17 — **Не передавай сигнальный ctx в `http.Server.BaseContext`.** По SIGTERM он отменяет запросы в полёте, и graceful shutdown перестаёт быть мягким. Регрессию ловит `TestShutdownLetsInFlightRequestFinish`.
 - 2026-12-17 — **Между `make up` и `make migrate`** `content` уже healthy, но `/v1/stories` отвечает 500 (таблицы нет). Порядок в CI и в `check-all` — up, migrate, e2e. Миграции при старте сервиса — кандидат в R1.
+- 2026-12-20 — **`content` после R1.1 не отдаёт `/v1/stories` по HTTP**: ответ 404 от ServeMux. Читать сторис нужно с gateway `:8080`. gRPC content слушает `:9090` только в compose-сети.
 - 2026-12-17 — **Пути вне спецификации** (`/v1/stories/`) отдают `text/plain 404` от ServeMux, а не JSON `Error`. Единая ошибка появится на gateway (R1.2).
 - 2026-12-17 — **Интеграционные подтесты** изолированы транзакцией с rollback (`inTx`): один контейнер на пакет, без зависимости от порядка.
 - 2026-12-17 — **Путь к репозиторию содержит пробел** (`project seminar`). В shell пути всегда бери в кавычки. В Makefile используй только относительные пути: `dir` и `patsubst` режут по пробелам. golang-migrate в тестах читает файлы через `iofs`, а не через `file://` URL.

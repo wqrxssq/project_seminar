@@ -2,7 +2,7 @@
 
 Go services for Квартирник. Domain boundaries are in [`../docs/c4.md`](../docs/c4.md). Code layout and recipes are in [`../.cursor/docs/architecture.md`](../.cursor/docs/architecture.md), and the rules are in [`../AGENTS.md`](../AGENTS.md).
 
-Each process is its own binary and, except `api-gateway`, its own Postgres. The phone talks only to `api-gateway`. That routing is not implemented yet. `content` is the reference service: it serves `GET /v1/stories` and `GET /v1/stories/{storyId}` directly.
+Each process is its own binary and, except `api-gateway`, its own Postgres. The phone talks only to `api-gateway` on port 8080. `content` is the reference service: gateway serves `GET /v1/stories` and `GET /v1/stories/{storyId}` and calls content over gRPC.
 
 Module path: `github.com/wqrxssq/project_seminar/backend`, Go 1.27.
 
@@ -11,8 +11,11 @@ Module path: `github.com/wqrxssq/project_seminar/backend`, Go 1.27.
 ```
 backend/
   api/openapi.yaml                  external HTTP contract (source for server and client codegen)
+  proto/<service>/v1/               gRPC contract (buf)
   cmd/<service>/main.go             one line: process.Main(...)
-  internal/platform/                httpserver, process, postgres, testkit
+  internal/platform/                httpserver, grpcx, process, postgres, testkit
+  internal/gen/                     generated gRPC stubs
+  internal/gateway/                 api-gateway composition root
   internal/<service>/               composition root + internal/{domain,app,adapters}
   migrations/<service>/             golang-migrate up/down pairs
   tests/e2e/                        pytest + schemathesis against the compose stack (uv)
@@ -47,7 +50,7 @@ make down              # stop; wipe data with: docker compose -p kvartirnik down
 
 ### What answers
 
-Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. `content` also serves the stories from its Postgres.
+Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. Stories are read from `api-gateway`: `GET /v1/stories`. `content` listens for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
 
 | Process | Host port |
 |---|---|
@@ -75,8 +78,7 @@ Each domain database is its own Postgres 16 container with user and database `<s
 
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
-- gateway routing;
-- gRPC;
+- full gateway routing for every OpenAPI tag;
 - JWT and `Idempotency-Key`;
 - River with outbox and inbox;
 - the domain tables;
