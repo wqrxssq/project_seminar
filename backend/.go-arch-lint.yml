@@ -30,6 +30,7 @@ vendors:
   uuid:     { in: [github.com/google/uuid, github.com/google/uuid/**] }
   jwt:      { in: [github.com/golang-jwt/jwt/v5, github.com/golang-jwt/jwt/v5/**] }
   nats:     { in: [github.com/nats-io/nats.go, github.com/nats-io/nats.go/**] }
+  river:    { in: [github.com/riverqueue/river, github.com/riverqueue/river/**] }
 
 deps:
   cmd:
@@ -46,7 +47,7 @@ deps:
     canUse: [pgx, oapi, grpc, protobuf]
   platform:
     mayDependOn: [platform]
-    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats]
+    canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river]
   gen:
     mayDependOn: [gen]
     canUse: [grpc, protobuf]
