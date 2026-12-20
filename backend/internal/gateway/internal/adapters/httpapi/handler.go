@@ -7,19 +7,23 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/app"
-	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/domain"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 )
+
+// Stories is the content backend the HTTP adapter needs.
+type Stories interface {
+	ListStories(ctx context.Context) ([]contentgrpc.Story, error)
+	GetStory(ctx context.Context, id string) (contentgrpc.Story, error)
+}
 
 var _ StrictServerInterface = (*Server)(nil)
 
 type Server struct {
-	list *app.ListStories
-	get  *app.GetStory
+	stories Stories
 }
 
-func NewServer(list *app.ListStories, get *app.GetStory) *Server {
-	return &Server{list: list, get: get}
+func NewServer(stories Stories) *Server {
+	return &Server{stories: stories}
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and
@@ -38,7 +42,7 @@ func NewHandler(s *Server, logger *slog.Logger) http.Handler {
 }
 
 func (s *Server) ListStories(ctx context.Context, _ ListStoriesRequestObject) (ListStoriesResponseObject, error) {
-	stories, err := s.list.Handle(ctx)
+	stories, err := s.stories.ListStories(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -50,8 +54,8 @@ func (s *Server) ListStories(ctx context.Context, _ ListStoriesRequestObject) (L
 }
 
 func (s *Server) GetStory(ctx context.Context, req GetStoryRequestObject) (GetStoryResponseObject, error) {
-	story, err := s.get.Handle(ctx, string(req.StoryId))
-	if errors.Is(err, domain.ErrStoryNotFound) {
+	story, err := s.stories.GetStory(ctx, string(req.StoryId))
+	if errors.Is(err, contentgrpc.ErrStoryNotFound) {
 		return GetStory404JSONResponse{NotFoundJSONResponse: notFound("story_not_found", "no such story")}, nil
 	}
 	if err != nil {
@@ -60,7 +64,7 @@ func (s *Server) GetStory(ctx context.Context, req GetStoryRequestObject) (GetSt
 	return GetStory200JSONResponse(toDTO(story)), nil
 }
 
-func toDTO(s domain.Story) Story {
+func toDTO(s contentgrpc.Story) Story {
 	return Story{Id: StoryId(s.ID), Title: s.Title, Body: s.Body}
 }
 

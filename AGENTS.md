@@ -47,7 +47,7 @@ pnpm -C mobile doctor:expo        # клиент: expo-doctor (перед PR)
 
 ## Нельзя
 
-- Править сгенерированный код (`*.gen.go`, `sqlcgen/`, `mobile/src/api/generated/`) руками.
+- Править сгенерированный код (`*.gen.go`, `*.pb.go`, `sqlcgen/`, `mobile/src/api/generated/`) руками.
 - Импортировать код другого сервиса: только gRPC, HTTP или NATS.
 - Пропускать или ослаблять тесты, чтобы стало зелёно.
 - Коммитить секреты, `.env`, бинарники и мусор (проверяй `git status`, дополняй `.gitignore`).

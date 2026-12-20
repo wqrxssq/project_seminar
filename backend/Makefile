@@ -11,6 +11,7 @@ COMPOSE := docker compose -p kvartirnik
 ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
 GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 SQLC ?= sqlc
+BUF ?= buf
 E2E := cd tests/e2e && uv run
 
 PING_TARGETS := \
@@ -53,6 +54,8 @@ fmt-check:
 
 lint:
 	golangci-lint run ./...
+	$(BUF) lint
+	$(BUF) format --diff --exit-code
 
 arch:
 	$(ARCH_LINT) check
@@ -63,6 +66,7 @@ vuln:
 generate:
 	go generate ./...
 	$(SQLC) generate
+	$(BUF) generate
 
 # CI only: on a clean checkout any change after generate means stale code.
 generate-check: generate

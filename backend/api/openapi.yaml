@@ -9,8 +9,8 @@ info:
     that gateway; those calls are not described here.
 
     Status of this repository: operations marked x-implemented are served
-    (GET /ping everywhere, stories by content). Every other path below is a
-    contract sketch. Field lists name what the
+    (GET /ping everywhere, stories through api-gateway). Every other path
+    below is a contract sketch. Field lists name what the
     SRS and the domain note already require. They are not a finished schema.
 
     Product sources: ../docs/c4.md, ../docs/PRD.md, ../docs/SRS.md.
@@ -23,7 +23,7 @@ info:
 
 servers:
   - url: http://localhost:8080
-    description: Local api-gateway. Only GET /ping is served yet.
+    description: Local api-gateway. GET /ping and /v1/stories are served.
 
 tags:
   - name: operational

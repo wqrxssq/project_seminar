@@ -24,7 +24,7 @@ open one_pager/one-pager.html
 
 ## Backend
 
-Go-бэкенд — в [`backend/`](backend/README.md). Домены и границы описаны в [`docs/c4.md`](docs/c4.md). Все сервисы отвечают на `GET /ping`. Эталонный сервис `content` отдаёт сторис из своей Postgres.
+Go-бэкенд — в [`backend/`](backend/README.md). Домены и границы описаны в [`docs/c4.md`](docs/c4.md). Все сервисы отвечают на `GET /ping`. Сторис читаются через `api-gateway` (`GET /v1/stories`); `content` отдаёт их gateway по gRPC.
 
 ## Mobile
 

@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package content.v1;
+
+// ContentService serves the four fixed stories. Callers do not edit the text.
+service ContentService {
+  rpc ListStories(ListStoriesRequest) returns (ListStoriesResponse);
+  rpc GetStory(GetStoryRequest) returns (GetStoryResponse);
+}
+
+message ListStoriesRequest {}
+
+message ListStoriesResponse {
+  repeated Story stories = 1;
+}
+
+message GetStoryRequest {
+  string story_id = 1;
+}
+
+message GetStoryResponse {
+  Story story = 1;
+}
+
+message Story {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+}

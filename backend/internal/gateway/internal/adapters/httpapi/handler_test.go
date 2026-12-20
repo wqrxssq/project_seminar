@@ -12,35 +12,36 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/adapters/httpapi"
-	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/app"
-	"github.com/wqrxssq/project_seminar/backend/internal/content/internal/domain"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 )
 
-type stubRepo struct{ err error }
+type stubStories struct{ err error }
 
-func (s stubRepo) ListStories(context.Context) ([]domain.Story, error) {
+func (s stubStories) ListStories(context.Context) ([]contentgrpc.Story, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
-	return []domain.Story{
-		{ID: domain.Utilities, Title: "u", Body: "u"},
-		{ID: domain.ElectricityModes, Title: "e", Body: "e"},
-		{ID: domain.Insurance, Title: "i", Body: "i"},
-		{ID: domain.Registration, Title: "r", Body: "r"},
+	return []contentgrpc.Story{
+		{ID: "utilities", Title: "u", Body: "u"},
+		{ID: "electricity_modes", Title: "e", Body: "e"},
+		{ID: "insurance", Title: "i", Body: "i"},
+		{ID: "registration", Title: "r", Body: "r"},
 	}, nil
 }
 
-func (s stubRepo) GetStory(_ context.Context, id domain.StoryID) (domain.Story, error) {
+func (s stubStories) GetStory(_ context.Context, id string) (contentgrpc.Story, error) {
 	if s.err != nil {
-		return domain.Story{}, s.err
+		return contentgrpc.Story{}, s.err
 	}
-	return domain.Story{ID: id, Title: "t", Body: "b"}, nil
+	if id != "insurance" {
+		return contentgrpc.Story{}, contentgrpc.ErrStoryNotFound
+	}
+	return contentgrpc.Story{ID: id, Title: "t", Body: "b"}, nil
 }
 
-func newHandler(repo app.StoryRepository) http.Handler {
-	srv := httpapi.NewServer(app.NewListStories(repo), app.NewGetStory(repo))
-	return httpapi.NewHandler(srv, slog.New(slog.DiscardHandler))
+func newHandler(stories httpapi.Stories) http.Handler {
+	return httpapi.NewHandler(httpapi.NewServer(stories), slog.New(slog.DiscardHandler))
 }
 
 func do(t *testing.T, h http.Handler, path string) (*httptest.ResponseRecorder, map[string]any) {
@@ -54,7 +55,7 @@ func do(t *testing.T, h http.Handler, path string) (*httptest.ResponseRecorder, 
 
 func TestListStories(t *testing.T) {
 	t.Parallel()
-	rec, body := do(t, newHandler(stubRepo{}), "/v1/stories")
+	rec, body := do(t, newHandler(stubStories{}), "/v1/stories")
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	stories, ok := body["stories"].([]any)
@@ -65,7 +66,7 @@ func TestListStories(t *testing.T) {
 
 func TestGetStory(t *testing.T) {
 	t.Parallel()
-	h := newHandler(stubRepo{})
+	h := newHandler(stubStories{})
 	tests := []struct {
 		path     string
 		wantCode int
@@ -88,9 +89,15 @@ func TestGetStory(t *testing.T) {
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {
 	t.Parallel()
-	rec, body := do(t, newHandler(stubRepo{err: errors.New("dial tcp 10.0.0.5:5432")}), "/v1/stories")
+	h := newHandler(stubStories{err: errors.New("dial tcp 10.0.0.5:9090")})
 
-	assert.Equal(t, http.StatusInternalServerError, rec.Code)
-	assert.NotContains(t, rec.Body.String(), "10.0.0.5")
-	assert.Equal(t, "internal", body["error"].(map[string]any)["code"])
+	for _, path := range []string{"/v1/stories", "/v1/stories/insurance"} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+			rec, body := do(t, h, path)
+			assert.Equal(t, http.StatusInternalServerError, rec.Code)
+			assert.NotContains(t, rec.Body.String(), "10.0.0.5")
+			assert.Equal(t, "internal", body["error"].(map[string]any)["code"])
+		})
+	}
 }

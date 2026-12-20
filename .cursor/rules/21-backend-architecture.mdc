@@ -13,7 +13,9 @@ backend/
   cmd/<svc>/main.go                 # process.Main(<svc>.Name, <svc>.Run); stub: process.PingOnly("<svc>")
   internal/
     platform/                       # shared infra, no domain knowledge
-      httpserver/ process/ postgres/ testkit/pgtest/
+      httpserver/ process/ postgres/ grpcx/ testkit/pgtest/
+    gen/                            # buf generate from proto/, imported by domain and gateway
+    gateway/                        # api-gateway: HTTP openapi.yaml -> gRPC domains
     <svc>/
       <svc>.go                      # composition root: Config, Run(ctx, logger); the only exported API
       internal/                     # Go forbids imports from other services
@@ -21,8 +23,9 @@ backend/
         app/                        # ports.go + one file per use case (list_stories.go)
         adapters/
           postgres/                 # repository; queries/*.sql -> sqlcgen/ (generated)
-          httpapi/                  # strict server over api.gen.go (generated)
-          grpcserver/ natsx/ ...    # later: gRPC, events, external clients
+          grpcserver/               # domain gRPC over internal/gen
+          natsx/ ...                # later: events, external clients
+  proto/<svc>/v1/                   # gRPC contract
   migrations/<svc>/                 # golang-migrate, the service's own DB
 ```
 
@@ -32,7 +35,7 @@ backend/
 |---|---|---|
 | `domain` | stdlib | всё остальное |
 | `app` | `domain` | драйверы, HTTP, pgx, adapters |
-| `adapters` | `app`, `domain`, `platform`, свои сгенерированные пакеты, pgx, oapi | другие сервисы |
+| `adapters` | `app`, `domain`, `platform`, `internal/gen`, pgx, oapi, grpc | другие сервисы |
 | корень `<svc>` | всё своё + `platform`, `env` | другие сервисы |
 | `platform` | `platform`, инфраструктурные библиотеки | любой сервис |
 | `cmd` | корень сервиса, `platform` | `internal/<svc>/internal/...` |

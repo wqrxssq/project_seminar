@@ -1,7 +1,10 @@
 package main
 
-import "github.com/wqrxssq/project_seminar/backend/internal/platform/process"
+import (
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/process"
+)
 
 func main() {
-	process.Main("api-gateway", process.PingOnly("api-gateway"))
+	process.Main(gateway.Name, gateway.Run)
 }

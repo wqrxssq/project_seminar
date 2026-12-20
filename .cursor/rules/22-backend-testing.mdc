@@ -10,7 +10,7 @@ ADR: `.cursor/docs/adr/0002-testing-strategy.md`. Без теста работа
 
 | Уровень | Где | Чем | Команда |
 |---|---|---|---|
-| Unit | рядом с кодом, `domain/`, `app/`, `adapters/httpapi` | Go `testing`, testify, ручные fakes | `make test` |
+| Unit | рядом с кодом, `domain/`, `app/`, `adapters/httpapi`, `adapters/grpcserver` | Go `testing`, testify, ручные fakes | `make test` |
 | Integration | `*_integration_test.go` с `//go:build integration` | testcontainers-go, `pgtest.New(t, "<svc>")` | `make test-integration` |
 | E2E и контракт | `backend/tests/e2e/` | pytest, httpx, schemathesis против compose | `make up migrate e2e` |
 

@@ -2,7 +2,7 @@
 # api-gateway has no database. Every other service has its own Postgres.
 # NATS JetStream is three nodes. RustFS stands in for private S3.
 # Every image comes from ./Dockerfile with the SERVICE build arg.
-# Most processes serve GET /ping only; content also serves /v1/stories.
+# Most processes serve GET /ping only. Stories are served by api-gateway.
 # See README.md and ../docs/c4.md.
 name: kvartirnik
 
@@ -38,7 +38,10 @@ services:
       - "8080:8080"
     environment:
       LISTEN_ADDR: ":8080"
-
+      CONTENT_GRPC_ADDR: "content:9090"
+    depends_on:
+      content:
+        condition: service_healthy
 
   identity:
     <<: *app
@@ -229,6 +232,7 @@ services:
       - "18092:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://content:content-draft@content-db:5432/content?sslmode=disable"
 
     depends_on:

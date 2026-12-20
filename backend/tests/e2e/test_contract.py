@@ -13,12 +13,13 @@ import yaml
 from conftest import base_url
 
 SPEC = Path(__file__).resolve().parents[2] / "api" / "openapi.yaml"
-IMPLEMENTED = {"content": "content"}
+IMPLEMENTED = {"content": "api-gateway"}
 
 
 def domain_contract() -> dict:
-    # Domain services sit behind api-gateway, which owns JWT checks. Their
-    # contract is the gateway contract without the security requirement.
+    # JWT is checked on api-gateway in a later step. Until then the loaded
+    # contract drops the security requirement so schemathesis does not
+    # demand a bearer token.
     raw = yaml.safe_load(SPEC.read_text(encoding="utf-8"))
     raw.pop("security", None)
     for item in raw["paths"].values():
