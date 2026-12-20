@@ -9,9 +9,13 @@ import (
 // TokenParser verifies a compact access JWT and returns its subject.
 type TokenParser interface {
 	Parse(raw string) (userID string, err error)
+	ParseSession(raw string) (userID, sessionID string, err error)
 }
 
-type userIDKey struct{}
+type (
+	userIDKey    struct{}
+	sessionIDKey struct{}
+)
 
 // UserIDFromContext returns the access-token subject stored by RequireAccessToken.
 func UserIDFromContext(ctx context.Context) string {
@@ -19,8 +23,14 @@ func UserIDFromContext(ctx context.Context) string {
 	return id
 }
 
+// SessionIDFromContext returns the access-token sid stored by RequireAccessToken.
+func SessionIDFromContext(ctx context.Context) string {
+	id, _ := ctx.Value(sessionIDKey{}).(string)
+	return id
+}
+
 // RequireAccessToken rejects protected requests that lack a valid bearer JWT.
-// Public OpenAPI auth posts stay open: phone login is still unimplemented.
+// Public OpenAPI auth posts stay open so the phone can sign in.
 func RequireAccessToken(parser TokenParser, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if publicRoute(r) {
@@ -37,7 +47,11 @@ func RequireAccessToken(parser TokenParser, next http.Handler) http.Handler {
 			writeUnauthorized(w)
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userIDKey{}, userID)))
+		ctx := context.WithValue(r.Context(), userIDKey{}, userID)
+		if _, sessionID, err := parser.ParseSession(raw); err == nil {
+			ctx = context.WithValue(ctx, sessionIDKey{}, sessionID)
+		}
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

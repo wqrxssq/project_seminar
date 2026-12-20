@@ -2,7 +2,7 @@
 # api-gateway has no database. Every other service has its own Postgres.
 # NATS JetStream is three nodes. RustFS stands in for private S3.
 # Every image comes from ./Dockerfile with the SERVICE build arg.
-# Most processes serve GET /ping only. Stories are served by api-gateway.
+# Most processes serve GET /ping only. Stories and phone login are served by api-gateway.
 # See README.md and ../docs/c4.md.
 name: kvartirnik
 
@@ -45,6 +45,7 @@ services:
     environment:
       LISTEN_ADDR: ":8080"
       CONTENT_GRPC_ADDR: "content:9090"
+      IDENTITY_GRPC_ADDR: "identity:9090"
       JWT_PUBLIC_KEY: |
         -----BEGIN PUBLIC KEY-----
         MCowBQYDK2VwAyEAjESqgw0ql3rwyq/un4xpKNDNA5CNn+G0l2EDEbmDhyg=
@@ -53,6 +54,8 @@ services:
       NATS_STREAM_REPLICAS: "3"
     depends_on:
       content:
+        condition: service_healthy
+      identity:
         condition: service_healthy
       nats-1:
         condition: service_healthy
@@ -76,7 +79,8 @@ services:
         MC4CAQAwBQYDK2VwBCIEIBqeRehZy3Us9D43Fagm6Ofwr8KZFDFWoIlYY9jJjmS0
         -----END PRIVATE KEY-----
       DATABASE_URL: "postgres://identity:identity-draft@identity-db:5432/identity?sslmode=disable"
-      NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      OTP_PEPPER: "identity-otp-draft"
+      SMS_ADAPTER: "log"
 
     depends_on:
       identity-db:

@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS devices;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS sign_in_codes;
+DROP TABLE IF EXISTS users;

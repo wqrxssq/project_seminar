@@ -2,6 +2,13 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **`ConsumeSignInCode` — `:execrows`**. Ноль обновлённых строк значит, что код уже погашен: репозиторий отдаёт `app.ErrNotFound`, use case — `domain.ErrSignInRejected`. Иначе параллельный `POST /v1/auth/sessions` с одним OTP плодит сессии. В той же транзакции строку кода бери `SELECT … FOR UPDATE`.
+- 2026-12-20 — **Проигранная ротация refresh — не Internal**. `RotateSessionRefresh` на 0 строк даёт `app.ErrNotFound`; use case обязан вернуть `domain.ErrRefreshRejected`, иначе gateway отвечает 500. Повтор уже ротированного токена по-прежнему отзывает сессию: запрос, который стартовал после чужого refresh, для сервера неотличим от reuse.
+- 2026-12-20 — **CHECK `attempts <= 5` не должен становиться 500**. `IncrementSignInAttempts` обновляет только `attempts < 5`; шестой инкремент — `ErrNotFound` → 401. `InsertUser` при гонке первого входа — `ON CONFLICT (phone) DO UPDATE … RETURNING`, не unique violation.
+- 2026-12-20 — **Параллельные login-тесты нельзя гонять в `inTx` rollback**. Нужен пул `pgtest` и свои транзакции `TxManager`, иначе `FOR UPDATE` не сериализует чужие соединения.
+- 2026-12-20 — **`postgres.TxManager` откатывает транзакцию на любой error**. Счётчик неверных OTP и revoke при reuse refresh нужно коммитить: use case возвращает доменный отказ уже после `WithinTx`, а callback при `ErrSignInRejected`/`ErrRefreshRejected` отдаёт `nil`.
+- 2026-12-20 — **Код входа в e2e читается только из лога identity**. Log SMS пишет JSON `msg=dev sms dispatched` с `phone` и `code`. Публичного HTTP для кода нет. Номер в тесте уникальный: cooldown 60 с иначе не шлёт новый код.
+- 2026-12-20 — **Schemathesis на живом `auth`**. В схеме телефон — E.164 pattern, `push_token` — `minLength: 1`, у refresh есть `400`. Сгенерированный `Idempotency-Key` в контрактном тесте заменяется на UUID: иначе повтор ключа даёт 422 на schema-valid запросе. Stub JWT без пользователя и без `sid` на logout/device даёт 401 — это есть в спецификации.
 - 2026-12-20 — **JetStream KV принимает в ключе только `[-/_=.a-zA-Z0-9]`**. Сырой `Idempotency-Key` из OpenAPI может быть любой строкой 1–200, поэтому в бакет пишем SHA-256 от `userID + key`.
 - 2026-12-20 — **Gateway без `NATS_URL` не стартует**. Compose должен ждать healthy nats-1..3: бакет `IDEMPOTENCY` создаётся при старте, реплики как у `NATS_STREAM_REPLICAS`.
 - 2026-12-20 — **OTLP exporter при пустом endpoint ходит на localhost:4318**, а не в no-op. Пока коллектора нет, `telemetry.Setup` ставит no-op, если не заданы `OTEL_TRACES_EXPORTER` и OTLP endpoint. Для отладки: `OTEL_TRACES_EXPORTER=console`.
@@ -13,7 +20,7 @@
 - 2026-12-20 — **sqlc видит все таблицы схемы**, включая River/outbox/inbox, и дописывает их в `sqlcgen/models.go`. После новой миграции нужен `make generate`.
 - 2026-12-20 — **oapi-codegen не проверяет `securitySchemes`**. Gateway сам режет bearer в `httpapi.RequireAccessToken`. Публичные только три POST `/v1/auth/*` без `security: []` на logout/device.
 - 2026-12-20 — **PEM в compose `environment: |`**. Identity читает `JWT_PRIVATE_KEY`, gateway — `JWT_PUBLIC_KEY`. Ключи draft, как пароли Postgres. Не логировать токен и ключ.
-- 2026-12-20 — **e2e до R2 подписывает stub JWT** тем же private key (`PyJWT[crypto]`, `EdDSA`). Продуктовый login ещё `501`. Schemathesis больше не снимает `security`: в `call_and_validate` передаётся `Authorization`.
+- 2026-12-20 — **e2e логинится продуктовым кодом**; stub JWT тем же private key (`PyJWT[crypto]`, `EdDSA`) остаётся для изолированной проверки подписи. Schemathesis не снимает `security`: в `call_and_validate` передаётся `Authorization`.
 - 2026-12-20 — **Проверка JWT раньше bind**. `GET /v1/apartments/not-a-uuid` без токена даёт 401, не 400. Тесты 400/405/501 на защищённых путях шлют bearer.
 - 2026-12-20 — **oapi-codegen не проверяет enum path-параметра `StoryId`**. `GET /v1/stories/taxes` доходит до хендлера и даёт 404 `story_not_found`, не 400. UUID в path проверяется на bind и даёт JSON 400.
 - 2026-12-20 — **`mux.Handle("/", routes)` перехватывает `POST /ping`**, если `/ping` зарегистрирован как `GET /ping`. Регистрируй `/ping` без метода и сам отвечай 405 на остальные.

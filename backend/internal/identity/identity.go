@@ -9,12 +9,17 @@ import (
 
 	"github.com/caarlos0/env/v11"
 
+	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/adapters/clock"
 	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/adapters/grpcserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/adapters/postgres"
+	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/adapters/secrets"
+	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/adapters/sms"
 	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/adapters/tokensigner"
 	"github.com/wqrxssq/project_seminar/backend/internal/identity/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	pg "github.com/wqrxssq/project_seminar/backend/internal/platform/postgres"
 )
 
 const Name = "identity"
@@ -23,12 +28,20 @@ type Config struct {
 	ListenAddr     string `env:"LISTEN_ADDR"      envDefault:":8080"`
 	GRPCListenAddr string `env:"GRPC_LISTEN_ADDR" envDefault:":9090"`
 	JWTPrivateKey  string `env:"JWT_PRIVATE_KEY,required"`
+	DatabaseURL    string `env:"DATABASE_URL,required"`
+	OTPPepper      string `env:"OTP_PEPPER,required"`
+	SMSAdapter     string `env:"SMS_ADAPTER" envDefault:"log"`
 }
+
+var _ app.TxManager = (*pg.TxManager)(nil)
 
 func Run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
+	}
+	if cfg.SMSAdapter != "log" {
+		return fmt.Errorf("unsupported SMS_ADAPTER %q", cfg.SMSAdapter)
 	}
 
 	priv, err := accesstoken.ParsePrivateKey([]byte(cfg.JWTPrivateKey))
@@ -36,8 +49,28 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 
-	issue := app.NewIssueAccessToken(tokensigner.New(accesstoken.NewSigner(priv)))
-	grpcAPI := grpcserver.NewServer(issue, logger)
+	pool, err := pg.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	store := postgres.NewRepository(pool)
+	tx := pg.NewTxManager(pool)
+	hasher := secrets.NewHasher(cfg.OTPPepper)
+	gen := secrets.NewGenerator()
+	signer := tokensigner.New(accesstoken.NewSigner(priv))
+	now := clock.System{}
+
+	grpcAPI := grpcserver.NewServer(
+		app.NewIssueAccessToken(signer),
+		app.NewRequestSignInCode(store, sms.NewLogSender(logger), hasher, gen, now),
+		app.NewCreateSession(store, tx, hasher, gen, signer, now),
+		app.NewRefreshSession(store, tx, gen, signer, now),
+		app.NewRevokeSession(store, now),
+		app.NewPutDevice(store, now),
+		logger,
+	)
 
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()

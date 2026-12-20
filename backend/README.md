@@ -2,7 +2,7 @@
 
 Go services for Квартирник. Domain boundaries are in [`../docs/c4.md`](../docs/c4.md). Code layout and recipes are in [`../.cursor/docs/architecture.md`](../.cursor/docs/architecture.md), and the rules are in [`../AGENTS.md`](../AGENTS.md).
 
-Each process is its own binary and, except `api-gateway`, its own Postgres. The phone talks only to `api-gateway` on port 8080. `content` is the reference service: gateway serves `GET /v1/stories` and `GET /v1/stories/{storyId}` and calls content over gRPC. Those routes need a bearer access JWT. Identity issues stub tokens over gRPC; phone login is still unimplemented.
+Each process is its own binary and, except `api-gateway`, its own Postgres. The phone talks only to `api-gateway` on port 8080. `content` is the reference service: gateway serves `GET /v1/stories` and `GET /v1/stories/{storyId}` and calls content over gRPC. Those routes need a bearer access JWT. Identity stores users and sessions in Postgres and serves phone OTP login over gRPC. In the local stack `SMS_ADAPTER=log` writes the code to identity logs (`dev sms dispatched`); the public API never returns it.
 
 Module path: `github.com/wqrxssq/project_seminar/backend`, Go 1.27.
 
@@ -50,7 +50,7 @@ make down              # stop; wipe data with: docker compose -p kvartirnik down
 
 ### What answers
 
-Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. The phone talks to `api-gateway` on `:8080`: implemented routes include `GET /v1/stories` (bearer JWT required), other protected OpenAPI paths currently return `501` `not_implemented` after the token check, and a missing token returns `401` `unauthorized`. Unsafe retries send `Idempotency-Key`: the same key and body replay the stored response, a different body is `422`. `GET /ping` and the public auth posts stay unauthenticated. Every response carries `X-Request-ID`. `content` and `identity` listen for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
+Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on `LISTEN_ADDR` (default `:8080`). `<binary> healthcheck` probes it; Docker uses this for `HEALTHCHECK`. The phone talks to `api-gateway` on `:8080`: implemented routes include phone login (`POST /v1/auth/codes`, sessions, refresh, logout, `PUT /v1/me/devices`) and `GET /v1/stories` (bearer JWT required). Other protected OpenAPI paths currently return `501` `not_implemented` after the token check, and a missing token returns `401` `unauthorized`. Unsafe retries send `Idempotency-Key`: the same key and body replay the stored response, a different body is `422`. `GET /ping` and the public auth posts stay unauthenticated. Every response carries `X-Request-ID`. `content` and `identity` listen for gRPC on `GRPC_LISTEN_ADDR` (default `:9090`) inside the compose network.
 
 Traces use OpenTelemetry (HTTP, gRPC, pgx, River). JSON logs include `trace_id` when a span is active. Compose does not run a collector: spans are created, export stays off until `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Set `OTEL_TRACES_EXPORTER=console` to print spans to stdout.
 
@@ -80,8 +80,7 @@ Each domain database is its own Postgres 16 container with user and database `<s
 
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
-- phone OTP login (R2);
-- the domain tables;
+- the remaining domain tables;
 - NATS auth;
 - presigned upload;
-- store, push, and SMS clients.
+- store, push, and a real SMS client.

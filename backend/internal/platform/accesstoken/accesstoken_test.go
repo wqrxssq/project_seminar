@@ -32,6 +32,26 @@ func TestIssueAndParse(t *testing.T) {
 	assert.Equal(t, userID, got)
 }
 
+func TestIssueSessionAndParseSession(t *testing.T) {
+	t.Parallel()
+	signer, parser := pair(t)
+	sessionID := "22222222-2222-4222-8222-222222222222"
+
+	token, expiresIn, err := signer.IssueSession(userID, sessionID)
+	require.NoError(t, err)
+	assert.Equal(t, 900, expiresIn)
+
+	gotUser, gotSession, err := parser.ParseSession(token)
+	require.NoError(t, err)
+	assert.Equal(t, userID, gotUser)
+	assert.Equal(t, sessionID, gotSession)
+
+	stub, _, err := signer.Issue(userID)
+	require.NoError(t, err)
+	_, _, err = parser.ParseSession(stub)
+	require.ErrorIs(t, err, accesstoken.ErrInvalidToken)
+}
+
 func TestIssueRejectsNonUUID(t *testing.T) {
 	t.Parallel()
 	signer, _ := pair(t)

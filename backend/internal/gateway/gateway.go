@@ -11,6 +11,7 @@ import (
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
@@ -23,6 +24,7 @@ const Name = "api-gateway"
 type Config struct {
 	ListenAddr         string `env:"LISTEN_ADDR"        envDefault:":8080"`
 	ContentGRPCAddr    string `env:"CONTENT_GRPC_ADDR,required"`
+	IdentityGRPCAddr   string `env:"IDENTITY_GRPC_ADDR,required"`
 	JWTPublicKey       string `env:"JWT_PUBLIC_KEY,required"`
 	NATSURL            string `env:"NATS_URL,required"`
 	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
@@ -34,11 +36,17 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		return fmt.Errorf("config: %w", err)
 	}
 
-	conn, err := grpcx.Dial(cfg.ContentGRPCAddr)
+	contentConn, err := grpcx.Dial(cfg.ContentGRPCAddr)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = conn.Close() }()
+	defer func() { _ = contentConn.Close() }()
+
+	identityConn, err := grpcx.Dial(cfg.IdentityGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = identityConn.Close() }()
 
 	pub, err := accesstoken.ParsePublicKey([]byte(cfg.JWTPublicKey))
 	if err != nil {
@@ -56,7 +64,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 
-	api := httpapi.NewServer(contentgrpc.New(conn))
+	api := httpapi.NewServer(contentgrpc.New(contentConn), identitygrpc.New(identityConn))
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,
 		Addr:    cfg.ListenAddr,

@@ -27,8 +27,12 @@ var ErrInvalidToken = errors.New("invalid access token")
 // ErrInvalidUserID is returned when Issue is asked to sign a non-UUID subject.
 var ErrInvalidUserID = errors.New("invalid user id")
 
+// ErrInvalidSessionID is returned when IssueSession is asked to sign a non-UUID sid.
+var ErrInvalidSessionID = errors.New("invalid session id")
+
 type registeredClaims struct {
 	jwt.RegisteredClaims
+	SessionID string `json:"sid,omitempty"`
 }
 
 // ParsePrivateKey reads a PEM Ed25519 private key.
@@ -69,7 +73,20 @@ func NewSigner(key ed25519.PrivateKey) *Signer {
 }
 
 // Issue returns a compact JWT for userID and the lifetime in seconds.
+// Stub tokens omit sid; product login uses IssueSession.
 func (s *Signer) Issue(userID string) (string, int, error) {
+	return s.issue(userID, "")
+}
+
+// IssueSession signs an access token bound to sessionID (claim sid).
+func (s *Signer) IssueSession(userID, sessionID string) (string, int, error) {
+	if _, err := uuid.Parse(sessionID); err != nil {
+		return "", 0, fmt.Errorf("%w: %s", ErrInvalidSessionID, sessionID)
+	}
+	return s.issue(userID, sessionID)
+}
+
+func (s *Signer) issue(userID, sessionID string) (string, int, error) {
 	if _, err := uuid.Parse(userID); err != nil {
 		return "", 0, fmt.Errorf("%w: %s", ErrInvalidUserID, userID)
 	}
@@ -79,6 +96,7 @@ func (s *Signer) Issue(userID string) (string, int, error) {
 		Subject:   userID,
 		IssuedAt:  jwt.NewNumericDate(now),
 		ExpiresAt: jwt.NewNumericDate(now.Add(TTL)),
+		SessionID: sessionID,
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claims)
 	signed, err := token.SignedString(s.key)
@@ -117,4 +135,27 @@ func (p *Parser) Parse(raw string) (string, error) {
 		return "", ErrInvalidToken
 	}
 	return claims.Subject, nil
+}
+
+// ParseSession returns the subject and sid of a product access token.
+// Stub tokens without sid are rejected: logout needs the current session.
+func (p *Parser) ParseSession(raw string) (string, string, error) {
+	userID, err := p.Parse(raw)
+	if err != nil {
+		return "", "", err
+	}
+	claims := registeredClaims{}
+	token, err := jwt.ParseWithClaims(raw, &claims, func(t *jwt.Token) (any, error) {
+		if t.Method != jwt.SigningMethodEdDSA {
+			return nil, ErrInvalidToken
+		}
+		return p.key, nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}), jwt.WithIssuer(Issuer), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
+	if err != nil || token == nil || !token.Valid {
+		return "", "", ErrInvalidToken
+	}
+	if _, err := uuid.Parse(claims.SessionID); err != nil {
+		return "", "", ErrInvalidToken
+	}
+	return userID, claims.SessionID, nil
 }

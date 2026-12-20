@@ -1,6 +1,6 @@
 # Архитектура — как устроен код
 
-Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008 и 0010.
+Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008, 0010 и 0011.
 
 ## Процессы
 
@@ -10,7 +10,7 @@
 - `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck. Каждый ответ несёт `X-Request-ID` (`platform/reqid`). `httpserver.Run` оборачивает handler в `otelhttp`; `GET`/`HEAD /ping` не трассируются.
 - `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop. Сервер и `grpcx.Dial` инструментированы `otelgrpc`. Health RPC не трассируются. Клиент прокидывает request id в metadata `x-request-id`, сервер кладёт его в context (`reqid.Choose`).
 - Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`.
-- `platform/accesstoken` выпускает и проверяет access JWT (`EdDSA`, TTL 15 минут, claims `iss`/`sub`/`iat`/`exp`). Identity подписывает private key, gateway проверяет public key и на запрос в identity не ходит.
+- `platform/accesstoken` выпускает и проверяет access JWT (`EdDSA`, TTL 15 минут, claims `iss`/`sub`/`iat`/`exp`). Продуктовый токен несёт ещё `sid` (id сессии). Identity подписывает private key, gateway проверяет public key и на запрос в identity не ходит. Stub `Issue` без `sid` остаётся для изолированных JWT-тестов.
 - `platform/postgres.Connect` вешает `otelpgx` на пул. Параметры запроса в спан не попадают. `TxManager` открывает транзакцию и кладёт её в `context`. Вложенный вызов присоединяется к внешней транзакции. Адаптер берёт tx через `postgres.DB(ctx, pool)`.
 - `platform/outbox` пишет событие в той же транзакции, что и факт, и ставит job River. Publisher после коммита шлёт envelope в JetStream (`Nats-Msg-Id` = id события) и помечает `published_at`. Периодический sweep досылает неопубликованные строки.
 - `platform/inbox` вставляет `event_id`; повторная доставка — no-op.
@@ -18,8 +18,8 @@
 - `platform/idempotency` хранит `Idempotency-Key`: отпечаток method/path/query/body и готовый HTTP-ответ. Бакет `IDEMPOTENCY`, TTL 24 часа (ADR 0010). Тот же ключ и то же тело отдают сохранённый ответ; другое тело — 422; повтор незавершённого запроса — 409.
 - `platform/riverx` собирает River-клиент на том же pgx pool и ставит `otelriver` (insert/work спаны, пропагация trace в metadata job). Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
 - `platform/testkit/natstest` поднимает `nats:2.15-alpine` с JetStream.
-- `identity` больше не заглушка: HTTP `/ping` + gRPC `identity.v1.IssueAccessToken`. Postgres и телефонный login — R2.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: тег `content` ходит в content по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
+- `identity` обслуживает телефонный вход: HTTP `/ping` + gRPC `identity.v1` (запрос кода, сессия, refresh, logout, устройство, stub `IssueAccessToken`). Postgres хранит users, hashed OTP, sessions, devices. SMS — порт; без провайдера `SMS_ADAPTER=log`.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth` ходят в домены по gRPC, остальные операции отвечают `501` `not_implemented`. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -43,29 +43,32 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток примера события: старт content → `AnnounceDeck` проверяет колоду → транзакция `app_meta` + `outbox` + job River → publisher → JetStream `events.content.deck.ready` → consumer → `inbox`. Handler сторис в NATS не ходит. Compose поднимает процесс до `make migrate`, поэтому pipeline ретраится, пока не появятся таблицы; `/ping` при этом уже отвечает.
 
-Пока `POST /v1/auth/sessions` отвечает `501`, e2e подписывает stub access JWT тем же draft private key, что стоит у identity в compose. Это оснастка тестов, не новый HTTP-путь.
+Поток входа: телефон → gateway `POST /v1/auth/codes` → identity пишет HMAC кода и log-адаптер печатает `dev sms dispatched` → `POST /v1/auth/sessions` создаёт User при первом успехе и выдаёт access JWT (`sid`) + refresh. Обмен кода идёт в транзакции: строка `sign_in_codes` берётся `FOR UPDATE`, повторный consume не создаёт вторую сессию. Refresh ротируется; проигранная гонка ротации — `401`, reuse по-прежнему отзывает сессию. Logout отзывает сессию из `sid`. E2e читает код из `docker compose -p kvartirnik logs identity`. Публичного HTTP, который отдаёт код, нет. Stub JWT тем же draft private key остаётся для изолированных проверок подписи.
 
 Gateway:
 
 ```
 internal/gateway/gateway.go
 internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [operational]
-  handler.go / content.go / unimplemented.go      маршруты по тегам; неживой тег → 501
+  handler.go / content.go / auth_ops.go / unimplemented.go  маршруты по тегам; неживой тег → 501
   auth.go                                         bearer JWT; публичные auth POST без токена
   errors.go                                       JSON 404/405 вместо text/plain ServeMux
 platform/idempotency                              replay Idempotency-Key после JWT
 internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, deadline 2s
+internal/gateway/internal/adapters/identitygrpc/  клиент IdentityService, deadline 2s
 ```
 
 Identity:
 
 ```
-internal/identity/identity.go                   Config: JWT_PRIVATE_KEY, ping + gRPC
-internal/identity/internal/domain/user.go       UserID (UUID)
-internal/identity/internal/app/issue_access_token.go
-internal/identity/internal/adapters/tokensigner/
+internal/identity/identity.go                   Config: DATABASE_URL, OTP_PEPPER, SMS_ADAPTER, JWT_PRIVATE_KEY
+internal/identity/internal/domain/              Phone, OTP, Session, Device, ErrXxx
+internal/identity/internal/app/                 RequestSignInCode, CreateSession, RefreshSession, RevokeSession, PutDevice
+internal/identity/internal/adapters/sms/        log-адаптер (единственное место, где код пишется в лог)
+internal/identity/internal/adapters/postgres/   queries/*.sql -> sqlcgen/
 internal/identity/internal/adapters/grpcserver/
-proto/identity/v1/identity.proto                IssueAccessToken
+proto/identity/v1/identity.proto                login RPC + stub IssueAccessToken
+migrations/identity/000002_login.up.sql         users, sign_in_codes, sessions, devices
 ```
 
 Когда домен оживает: в `unimplemented.go` метод тега переезжает в свой файл и вызывает `<domain>grpc`, в e2e `IMPLEMENTED` добавляется тег. `GET /ping` по-прежнему не генерируется.

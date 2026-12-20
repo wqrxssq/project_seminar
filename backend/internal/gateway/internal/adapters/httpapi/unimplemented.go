@@ -14,28 +14,6 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// auth
-
-func (s *Server) RequestSignInCode(context.Context, RequestSignInCodeRequestObject) (RequestSignInCodeResponseObject, error) {
-	return notImplemented[RequestSignInCodeResponseObject]()
-}
-
-func (s *Server) CreateSession(context.Context, CreateSessionRequestObject) (CreateSessionResponseObject, error) {
-	return notImplemented[CreateSessionResponseObject]()
-}
-
-func (s *Server) RefreshSession(context.Context, RefreshSessionRequestObject) (RefreshSessionResponseObject, error) {
-	return notImplemented[RefreshSessionResponseObject]()
-}
-
-func (s *Server) DeleteCurrentSession(context.Context, DeleteCurrentSessionRequestObject) (DeleteCurrentSessionResponseObject, error) {
-	return notImplemented[DeleteCurrentSessionResponseObject]()
-}
-
-func (s *Server) PutDevice(context.Context, PutDeviceRequestObject) (PutDeviceResponseObject, error) {
-	return notImplemented[PutDeviceResponseObject]()
-}
-
 // membership (listApartments is tagged passport+membership)
 
 func (s *Server) ListApartments(context.Context, ListApartmentsRequestObject) (ListApartmentsResponseObject, error) {
