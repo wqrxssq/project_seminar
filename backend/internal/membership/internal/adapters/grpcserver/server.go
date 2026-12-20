@@ -27,6 +27,7 @@ type Server struct {
 	acceptInv *app.AcceptInvite
 	transfer  *app.TransferOwnership
 	remove    *app.RemoveMember
+	closeSide *app.CloseTenantSide
 	logger    *slog.Logger
 }
 
@@ -39,6 +40,7 @@ func NewServer(
 	acceptInv *app.AcceptInvite,
 	transfer *app.TransferOwnership,
 	remove *app.RemoveMember,
+	closeSide *app.CloseTenantSide,
 	logger *slog.Logger,
 ) *Server {
 	return &Server{
@@ -50,6 +52,7 @@ func NewServer(
 		acceptInv: acceptInv,
 		transfer:  transfer,
 		remove:    remove,
+		closeSide: closeSide,
 		logger:    logger,
 	}
 }
@@ -75,7 +78,11 @@ func (s *Server) Authorize(ctx context.Context, req *membershipv1.AuthorizeReque
 	if err != nil {
 		return nil, s.mapErr(ctx, "Authorize", err)
 	}
-	return &membershipv1.AuthorizeResponse{Role: string(got.Role), Owner: got.Owner}, nil
+	return &membershipv1.AuthorizeResponse{
+		Role:             string(got.Role),
+		Owner:            got.Owner,
+		TenantGeneration: int32(got.TenantGeneration), //nolint:gosec // generation starts at 1 and grows slowly
+	}, nil
 }
 
 func (s *Server) ListUserApartments(ctx context.Context, req *membershipv1.ListUserApartmentsRequest) (*membershipv1.ListUserApartmentsResponse, error) {
@@ -148,6 +155,14 @@ func (s *Server) RemoveMember(ctx context.Context, req *membershipv1.RemoveMembe
 		return nil, s.mapErr(ctx, "RemoveMember", err)
 	}
 	return &membershipv1.RemoveMemberResponse{}, nil
+}
+
+func (s *Server) CloseTenantSide(ctx context.Context, req *membershipv1.CloseTenantSideRequest) (*membershipv1.CloseTenantSideResponse, error) {
+	err := s.closeSide.Handle(ctx, req.GetApartmentId(), req.GetUserId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "CloseTenantSide", err)
+	}
+	return &membershipv1.CloseTenantSideResponse{}, nil
 }
 
 func (s *Server) mapErr(ctx context.Context, method string, err error) error {

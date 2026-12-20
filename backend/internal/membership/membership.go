@@ -59,12 +59,13 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		app.NewAcceptInvite(store, tx, premium, now),
 		app.NewTransferOwnership(store, tx),
 		app.NewRemoveMember(store, tx),
+		app.NewCloseTenantSide(store, tx),
 		logger,
 	)
 
 	var routes http.Handler
 	if cfg.StubDebug {
-		routes = stubdebug.New(premium, store)
+		routes = stubdebug.New(premium, store, store)
 	}
 
 	runCtx, cancel := context.WithCancel(ctx)

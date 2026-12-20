@@ -30,7 +30,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 3. Domain: право закрыть сторону (landlord-side owner). Unit. Проверка: `go test ./internal/membership/internal/domain/...`.
 - [x] 4. Use case `CloseTenantSide`, порты Store (поколение, удаление стороны, отзыв tenant-ссылок), fake. Unit: owner закрывает, наниматели 403, landlord открывает, non-owner и tenant отказ, пустая сторона 204 без bump, повтор close не двигает поколение, новая ссылка после close, старая tenant-ссылка не принимается. Проверка: `go test ./internal/membership/...`.
 - [x] 5. Postgres: SQL, репозиторий, integration (одна транзакция: memberships gone + generation bump). Проверка: `make -C backend test-integration`.
-- [ ] 6. gRPC membership, `Authorize` отдаёт `tenant_generation`, composition root, debug чтения поколения. Проверка: `make -C backend check`.
+- [x] 6. gRPC membership, `Authorize` отдаёт `tenant_generation`, composition root, debug чтения поколения. Проверка: `make -C backend check`.
 - [ ] 7. Gateway: клиент membership, HTTP `closeTenantSide`, маппинг ошибок. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 8. E2e FR-7: owner закрывает → tenants 403, landlord 200; non-owner landlord 403; tenant не закрывает; новая ссылка после close; поколение выросло; комнаты остаются 501. `IMPLEMENTED` + `closeTenantSide`. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
@@ -53,6 +53,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 2026-12-20 — шаг 3: domain CloseTenantSideError, landlord-side owner.
 - [x] 2026-12-20 — шаг 4: use case CloseTenantSide, Authorize отдаёт поколение, unit зелёные. SQL и репозиторий добавлены, чтобы Store компилировался.
 - [x] 2026-12-20 — шаг 5: integration close — memberships gone, generation bump, повтор не двигает поколение.
+- [x] 2026-12-20 — шаг 6: gRPC CloseTenantSide, Authorize.tenant_generation, debug generation.
 
 ## Surprises & Discoveries
 
