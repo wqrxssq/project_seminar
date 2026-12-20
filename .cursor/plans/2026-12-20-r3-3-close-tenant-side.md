@@ -27,7 +27,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 
 - [x] 1. ExecPlan. Проверка: файл на месте.
 - [x] 2. Proto `CloseTenantSide` и `AuthorizeResponse.tenant_generation`; OpenAPI `x-implemented`, убрать «Not implemented», добавить `400`. `make generate`. Проверка: `make -C backend check` (RPC пока Unimplemented, HTTP ещё 501).
-- [ ] 3. Domain: право закрыть сторону (landlord-side owner). Unit. Проверка: `go test ./internal/membership/internal/domain/...`.
+- [x] 3. Domain: право закрыть сторону (landlord-side owner). Unit. Проверка: `go test ./internal/membership/internal/domain/...`.
 - [ ] 4. Use case `CloseTenantSide`, порты Store (поколение, удаление стороны, отзыв tenant-ссылок), fake. Unit: owner закрывает, наниматели 403, landlord открывает, non-owner и tenant отказ, пустая сторона 204 без bump, повтор close не двигает поколение, новая ссылка после close, старая tenant-ссылка не принимается. Проверка: `go test ./internal/membership/...`.
 - [ ] 5. Postgres: SQL, репозиторий, integration (одна транзакция: memberships gone + generation bump). Проверка: `make -C backend test-integration`.
 - [ ] 6. gRPC membership, `Authorize` отдаёт `tenant_generation`, composition root, debug чтения поколения. Проверка: `make -C backend check`.
@@ -50,6 +50,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 
 - [x] 2026-12-20 18:21 — ресёрч: membership R3.2, OpenAPI closeTenantSide, c4 FR-7, `sides.generation` уже в схеме.
 - [x] 2026-12-20 — шаг 2: proto CloseTenantSide, tenant_generation, OpenAPI x-implemented. `make check` зелёный. HTTP ещё 501.
+- [x] 2026-12-20 — шаг 3: domain CloseTenantSideError, landlord-side owner.
 
 ## Surprises & Discoveries
 

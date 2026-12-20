@@ -86,6 +86,22 @@ func (m Membership) BecomeLandlord() (Membership, error) {
 	return m, nil
 }
 
+// DefaultTenantGeneration is the occupancy number of a tenant side that has
+// never been closed. A missing tenant side uses the same value.
+const DefaultTenantGeneration = 1
+
+// CloseTenantSideError reports why this membership cannot close the tenant side.
+// Only the landlord-side owner may do so (FR-7).
+func (m Membership) CloseTenantSideError() error {
+	if m.Side != SideLandlord {
+		return ErrWrongSide
+	}
+	if !m.Owner {
+		return ErrNotOwner
+	}
+	return nil
+}
+
 // CheckLimit refuses a new apartment when the user already holds limit slots.
 func CheckLimit(held, limit int) error {
 	if limit < 1 {
