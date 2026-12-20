@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 const (
@@ -18,6 +19,9 @@ const (
 	MaxKeyLen = 200
 	// MaxBodyBytes caps the buffered request and stored response.
 	MaxBodyBytes = 1 << 20
+
+	stateInProgress = "in_progress"
+	stateDone       = "done"
 )
 
 // ErrKeyExists is returned by Store.Create when another caller already owns the key.
@@ -70,4 +74,29 @@ func Unsafe(method string) bool {
 	default:
 		return false
 	}
+}
+
+func inProgress(fingerprint string) Record {
+	return Record{Fingerprint: fingerprint, State: stateInProgress}
+}
+
+func finished(fingerprint string, status int, contentType string, body []byte) Record {
+	return Record{
+		Fingerprint: fingerprint,
+		State:       stateDone,
+		Status:      status,
+		ContentType: contentType,
+		Body:        append([]byte(nil), body...),
+	}
+}
+
+func cacheable(status int) bool {
+	if status == http.StatusNotImplemented {
+		return true
+	}
+	return status > 0 && status < 500
+}
+
+func validKey(key string) bool {
+	return len(key) >= 1 && len(key) <= MaxKeyLen && strings.TrimSpace(key) != ""
 }
