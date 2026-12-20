@@ -31,7 +31,7 @@ vendors:
   jwt:      { in: [github.com/golang-jwt/jwt/v5, github.com/golang-jwt/jwt/v5/**] }
   nats:     { in: [github.com/nats-io/nats.go, github.com/nats-io/nats.go/**] }
   river:    { in: [github.com/riverqueue/river, github.com/riverqueue/river/**] }
-  otel:     { in: [go.opentelemetry.io/otel, go.opentelemetry.io/otel/**] }
+  otel:     { in: [go.opentelemetry.io/otel, go.opentelemetry.io/otel/**, go.opentelemetry.io/contrib, go.opentelemetry.io/contrib/**] }
 
 deps:
   cmd:

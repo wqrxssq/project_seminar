@@ -5,13 +5,17 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/telemetry"
@@ -91,4 +95,53 @@ func TestSpanFromContextAfterSetup(t *testing.T) {
 	_, span := otel.Tracer("test").Start(t.Context(), "boot")
 	defer span.End()
 	assert.True(t, span.SpanContext().IsValid())
+}
+
+func TestHTTPHandlerTracesRouteAndSkipsPing(t *testing.T) {
+	sr := installRecorder(t)
+	h := telemetry.HTTPHandler("api-gateway", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	ping := httptest.NewRecorder()
+	h.ServeHTTP(ping, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ping", http.NoBody))
+	require.Equal(t, http.StatusNoContent, ping.Code)
+	assert.Empty(t, sr.Ended())
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/stories", http.NoBody))
+	require.Equal(t, http.StatusNoContent, rec.Code)
+	require.Len(t, sr.Ended(), 1)
+	assert.True(t, sr.Ended()[0].SpanContext().IsValid())
+}
+
+func TestHTTPHandlerContinuesTraceparent(t *testing.T) {
+	sr := installRecorder(t)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+
+	var seen trace.TraceID
+	h := telemetry.HTTPHandler("api-gateway", http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		seen = trace.SpanContextFromContext(r.Context()).TraceID()
+	}))
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/stories", http.NoBody)
+	req.Header.Set("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	require.Len(t, sr.Ended(), 1)
+	assert.Equal(t, "4bf92f3577b34da6a3ce929d0e0e4736", seen.String())
+	assert.Equal(t, "4bf92f3577b34da6a3ce929d0e0e4736", sr.Ended()[0].SpanContext().TraceID().String())
+}
+
+func installRecorder(t *testing.T) *tracetest.SpanRecorder {
+	t.Helper()
+	sr := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sr), sdktrace.WithSampler(sdktrace.AlwaysSample()))
+	prev := otel.GetTracerProvider()
+	otel.SetTracerProvider(tp)
+	t.Cleanup(func() {
+		_ = tp.Shutdown(context.Background())
+		otel.SetTracerProvider(prev)
+	})
+	return sr
 }

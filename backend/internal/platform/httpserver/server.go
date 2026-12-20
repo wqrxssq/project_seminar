@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/telemetry"
 )
 
 const defaultAddr = ":8080"
@@ -78,6 +79,7 @@ func Run(ctx context.Context, logger *slog.Logger, cfg Config) error {
 	if cfg.Wrap != nil {
 		handler = cfg.Wrap(handler)
 	}
+	handler = telemetry.HTTPHandler(cfg.Service, handler)
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           handler,

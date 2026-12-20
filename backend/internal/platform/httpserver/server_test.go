@@ -12,6 +12,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
@@ -184,6 +187,45 @@ func TestShutdownLetsInFlightRequestFinish(t *testing.T) {
 	cancel()
 
 	assert.Equal(t, http.StatusNoContent, <-status)
+	require.NoError(t, <-done)
+}
+
+func TestRunTracesDomainRoute(t *testing.T) {
+	sr := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sr), sdktrace.WithSampler(sdktrace.AlwaysSample()))
+	prev := otel.GetTracerProvider()
+	otel.SetTracerProvider(tp)
+	t.Cleanup(func() {
+		_ = tp.Shutdown(context.Background())
+		otel.SetTracerProvider(prev)
+	})
+
+	addr := freeAddr(t)
+	routes := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- httpserver.Run(ctx, slog.New(slog.DiscardHandler), httpserver.Config{
+			Service: "api-gateway",
+			Addr:    addr,
+			Routes:  routes,
+		})
+	}()
+	require.Eventually(t, func() bool { return httpserver.Probe(t.Context(), addr) == nil }, 5*time.Second, 20*time.Millisecond)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/v1/stories", http.NoBody)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+
+	require.Eventually(t, func() bool { return len(sr.Ended()) == 1 }, 2*time.Second, 10*time.Millisecond)
+	assert.True(t, sr.Ended()[0].SpanContext().IsValid())
+
+	cancel()
 	require.NoError(t, <-done)
 }
 
