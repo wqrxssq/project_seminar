@@ -13,7 +13,7 @@ backend/
   cmd/<svc>/main.go                 # process.Main(<svc>.Name, <svc>.Run); stub: process.PingOnly("<svc>")
   internal/
     platform/                       # shared infra, no domain knowledge
-      httpserver/ process/ postgres/ grpcx/ reqid/ testkit/pgtest/
+      httpserver/ process/ postgres/ grpcx/ reqid/ natsx/ outbox/ inbox/ riverx/ testkit/pgtest/ natstest/
     gen/                            # buf generate from proto/, imported by domain and gateway
     gateway/                        # api-gateway: HTTP openapi.yaml -> gRPC domains
     <svc>/
@@ -24,7 +24,7 @@ backend/
         adapters/
           postgres/                 # repository; queries/*.sql -> sqlcgen/ (generated)
           grpcserver/               # domain gRPC over internal/gen
-          natsx/ ...                # later: events, external clients
+          natsx/                    # JetStream consumers; publish only via outbox
   proto/<svc>/v1/                   # gRPC contract
   migrations/<svc>/                 # golang-migrate, the service's own DB
 ```

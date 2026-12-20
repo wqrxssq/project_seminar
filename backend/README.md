@@ -13,7 +13,7 @@ backend/
   api/openapi.yaml                  external HTTP contract (source for server and client codegen)
   proto/<service>/v1/               gRPC contract (buf)
   cmd/<service>/main.go             one line: process.Main(...)
-  internal/platform/                httpserver, grpcx, reqid, process, postgres, testkit
+  internal/platform/                httpserver, grpcx, reqid, process, postgres, natsx, outbox, inbox, riverx, testkit
   internal/gen/                     generated gRPC stubs
   internal/gateway/                 api-gateway composition root
   internal/<service>/               composition root + internal/{domain,app,adapters}
@@ -70,7 +70,7 @@ Every process serves `GET /ping` → `200 {"service":"<name>","status":"ok"}` on
 
 RustFS stands in for private S3 (MinIO no longer publishes images). It listens on `localhost:9000` (API) and `localhost:9001` (console), with access key `kvartirnik` and secret `kvartirnik-draft`. The compose service is called `s3`. The `media` bucket is not created yet.
 
-NATS JetStream is three nodes (`nats-1..3`) on the compose network, without auth, and its ports are not published.
+NATS JetStream is three nodes (`nats-1..3`) on the compose network, without auth, and its ports are not published. `content` writes the platform example event `content.deck.ready` to outbox, River publishes it to stream `EVENTS`, and inbox records the delivery.
 
 Each domain database is its own Postgres 16 container with user and database `<service>` and password `<service>-draft`. These are local draft credentials only.
 
@@ -79,7 +79,6 @@ Each domain database is its own Postgres 16 container with user and database `<s
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
 - phone OTP login (R2) and stored `Idempotency-Key`;
-- River with outbox and inbox;
 - the domain tables;
 - NATS auth;
 - presigned upload;

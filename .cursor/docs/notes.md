@@ -2,6 +2,10 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **River 004 и 006 нельзя в одной транзакции Postgres**: 004 добавляет enum `pending`, 006 строит по нему `IMMUTABLE` функцию. golang-migrate гоняет файл целиком в транзакции, поэтому каждая версия River — свой `NNNNNN_river_00N`.
+- 2026-12-20 — **`make up` стартует content до `make migrate`**. Event pipeline ретраится, `/ping` не ждёт outbox. Иначе `compose up --wait` не дойдёт до migrate.
+- 2026-12-20 — **JetStream stream с `Replicas: 3` на одном узле testcontainers не создаётся**. В тестах `EnsureStreams(..., 1)`, в compose `NATS_STREAM_REPLICAS=3`.
+- 2026-12-20 — **sqlc видит все таблицы схемы**, включая River/outbox/inbox, и дописывает их в `sqlcgen/models.go`. После новой миграции нужен `make generate`.
 - 2026-12-20 — **oapi-codegen не проверяет `securitySchemes`**. Gateway сам режет bearer в `httpapi.RequireAccessToken`. Публичные только три POST `/v1/auth/*` без `security: []` на logout/device.
 - 2026-12-20 — **PEM в compose `environment: |`**. Identity читает `JWT_PRIVATE_KEY`, gateway — `JWT_PUBLIC_KEY`. Ключи draft, как пароли Postgres. Не логировать токен и ключ.
 - 2026-12-20 — **e2e до R2 подписывает stub JWT** тем же private key (`PyJWT[crypto]`, `EdDSA`). Продуктовый login ещё `501`. Schemathesis больше не снимает `security`: в `call_and_validate` передаётся `Authorization`.
