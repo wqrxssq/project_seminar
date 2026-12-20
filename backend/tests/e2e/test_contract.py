@@ -30,6 +30,10 @@ IMPLEMENTED = [
     "transferOwnership",
     "removeMember",
     "closeTenantSide",
+    "createRoom",
+    "updateRoom",
+    "createAppliance",
+    "updateAppliance",
 ]
 
 

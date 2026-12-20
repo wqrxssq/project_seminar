@@ -105,12 +105,8 @@ def test_stranger_cannot_open_apartment(gateway: httpx.Client) -> None:
         assert missing.json()["error"]["code"] == "not_found"
 
 
-def test_rooms_stay_unimplemented(authed: httpx.Client) -> None:
-    resp = authed.post(
-        f"/v1/apartments/{uuid.uuid4()}/rooms",
-        json={"name": "Кухня"},
-        headers={"Idempotency-Key": str(uuid.uuid4())},
-    )
+def test_meters_stay_unimplemented(authed: httpx.Client) -> None:
+    resp = authed.get(f"/v1/apartments/{uuid.uuid4()}/meters")
 
     assert resp.status_code == 501
     assert resp.json()["error"]["code"] == "not_implemented"
