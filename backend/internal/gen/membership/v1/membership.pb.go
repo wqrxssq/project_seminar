@@ -525,6 +525,430 @@ func (x *Member) GetOwner() bool {
 	return false
 }
 
+type CreateInviteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ApartmentId   string                 `protobuf:"bytes,1,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Kind          string                 `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateInviteRequest) Reset() {
+	*x = CreateInviteRequest{}
+	mi := &file_membership_v1_membership_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateInviteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateInviteRequest) ProtoMessage() {}
+
+func (x *CreateInviteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateInviteRequest.ProtoReflect.Descriptor instead.
+func (*CreateInviteRequest) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CreateInviteRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *CreateInviteRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateInviteRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+type CreateInviteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	ExpiresAt     string                 `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateInviteResponse) Reset() {
+	*x = CreateInviteResponse{}
+	mi := &file_membership_v1_membership_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateInviteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateInviteResponse) ProtoMessage() {}
+
+func (x *CreateInviteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateInviteResponse.ProtoReflect.Descriptor instead.
+func (*CreateInviteResponse) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateInviteResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *CreateInviteResponse) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *CreateInviteResponse) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+type AcceptInviteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptInviteRequest) Reset() {
+	*x = AcceptInviteRequest{}
+	mi := &file_membership_v1_membership_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptInviteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptInviteRequest) ProtoMessage() {}
+
+func (x *AcceptInviteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptInviteRequest.ProtoReflect.Descriptor instead.
+func (*AcceptInviteRequest) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *AcceptInviteRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *AcceptInviteRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type AcceptInviteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ApartmentId   string                 `protobuf:"bytes,1,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	Role          string                 `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
+	Owner         bool                   `protobuf:"varint,3,opt,name=owner,proto3" json:"owner,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptInviteResponse) Reset() {
+	*x = AcceptInviteResponse{}
+	mi := &file_membership_v1_membership_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptInviteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptInviteResponse) ProtoMessage() {}
+
+func (x *AcceptInviteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptInviteResponse.ProtoReflect.Descriptor instead.
+func (*AcceptInviteResponse) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AcceptInviteResponse) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *AcceptInviteResponse) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *AcceptInviteResponse) GetOwner() bool {
+	if x != nil {
+		return x.Owner
+	}
+	return false
+}
+
+type TransferOwnershipRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ApartmentId   string                 `protobuf:"bytes,1,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	NewOwnerId    string                 `protobuf:"bytes,3,opt,name=new_owner_id,json=newOwnerId,proto3" json:"new_owner_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferOwnershipRequest) Reset() {
+	*x = TransferOwnershipRequest{}
+	mi := &file_membership_v1_membership_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferOwnershipRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferOwnershipRequest) ProtoMessage() {}
+
+func (x *TransferOwnershipRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferOwnershipRequest.ProtoReflect.Descriptor instead.
+func (*TransferOwnershipRequest) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *TransferOwnershipRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *TransferOwnershipRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *TransferOwnershipRequest) GetNewOwnerId() string {
+	if x != nil {
+		return x.NewOwnerId
+	}
+	return ""
+}
+
+type TransferOwnershipResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferOwnershipResponse) Reset() {
+	*x = TransferOwnershipResponse{}
+	mi := &file_membership_v1_membership_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferOwnershipResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferOwnershipResponse) ProtoMessage() {}
+
+func (x *TransferOwnershipResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferOwnershipResponse.ProtoReflect.Descriptor instead.
+func (*TransferOwnershipResponse) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{15}
+}
+
+type RemoveMemberRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ApartmentId   string                 `protobuf:"bytes,1,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	MemberId      string                 `protobuf:"bytes,3,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveMemberRequest) Reset() {
+	*x = RemoveMemberRequest{}
+	mi := &file_membership_v1_membership_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveMemberRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveMemberRequest) ProtoMessage() {}
+
+func (x *RemoveMemberRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveMemberRequest.ProtoReflect.Descriptor instead.
+func (*RemoveMemberRequest) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RemoveMemberRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *RemoveMemberRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RemoveMemberRequest) GetMemberId() string {
+	if x != nil {
+		return x.MemberId
+	}
+	return ""
+}
+
+type RemoveMemberResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveMemberResponse) Reset() {
+	*x = RemoveMemberResponse{}
+	mi := &file_membership_v1_membership_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveMemberResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveMemberResponse) ProtoMessage() {}
+
+func (x *RemoveMemberResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_v1_membership_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveMemberResponse.ProtoReflect.Descriptor instead.
+func (*RemoveMemberResponse) Descriptor() ([]byte, []int) {
+	return file_membership_v1_membership_proto_rawDescGZIP(), []int{17}
+}
+
 var File_membership_v1_membership_proto protoreflect.FileDescriptor
 
 const file_membership_v1_membership_proto_rawDesc = "" +
@@ -558,13 +982,44 @@ const file_membership_v1_membership_proto_rawDesc = "" +
 	"\x06Member\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
-	"\x05owner\x18\x03 \x01(\bR\x05owner2\xf7\x02\n" +
+	"\x05owner\x18\x03 \x01(\bR\x05owner\"e\n" +
+	"\x13CreateInviteRequest\x12!\n" +
+	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\"]\n" +
+	"\x14CreateInviteResponse\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\tR\texpiresAt\"B\n" +
+	"\x13AcceptInviteRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"c\n" +
+	"\x14AcceptInviteResponse\x12!\n" +
+	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\x12\x12\n" +
+	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
+	"\x05owner\x18\x03 \x01(\bR\x05owner\"x\n" +
+	"\x18TransferOwnershipRequest\x12!\n" +
+	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12 \n" +
+	"\fnew_owner_id\x18\x03 \x01(\tR\n" +
+	"newOwnerId\"\x1b\n" +
+	"\x19TransferOwnershipResponse\"n\n" +
+	"\x13RemoveMemberRequest\x12!\n" +
+	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1b\n" +
+	"\tmember_id\x18\x03 \x01(\tR\bmemberId\"\x16\n" +
+	"\x14RemoveMemberResponse2\xea\x05\n" +
 	"\x11MembershipService\x12Q\n" +
 	"\n" +
 	"ClaimOwner\x12 .membership.v1.ClaimOwnerRequest\x1a!.membership.v1.ClaimOwnerResponse\x12N\n" +
 	"\tAuthorize\x12\x1f.membership.v1.AuthorizeRequest\x1a .membership.v1.AuthorizeResponse\x12i\n" +
 	"\x12ListUserApartments\x12(.membership.v1.ListUserApartmentsRequest\x1a).membership.v1.ListUserApartmentsResponse\x12T\n" +
-	"\vListMembers\x12!.membership.v1.ListMembersRequest\x1a\".membership.v1.ListMembersResponseB\xcd\x01\n" +
+	"\vListMembers\x12!.membership.v1.ListMembersRequest\x1a\".membership.v1.ListMembersResponse\x12W\n" +
+	"\fCreateInvite\x12\".membership.v1.CreateInviteRequest\x1a#.membership.v1.CreateInviteResponse\x12W\n" +
+	"\fAcceptInvite\x12\".membership.v1.AcceptInviteRequest\x1a#.membership.v1.AcceptInviteResponse\x12f\n" +
+	"\x11TransferOwnership\x12'.membership.v1.TransferOwnershipRequest\x1a(.membership.v1.TransferOwnershipResponse\x12W\n" +
+	"\fRemoveMember\x12\".membership.v1.RemoveMemberRequest\x1a#.membership.v1.RemoveMemberResponseB\xcd\x01\n" +
 	"\x11com.membership.v1B\x0fMembershipProtoP\x01ZRgithub.com/wqrxssq/project_seminar/backend/internal/gen/membership/v1;membershipv1\xa2\x02\x03MXX\xaa\x02\rMembership.V1\xca\x02\rMembership\\V1\xe2\x02\x19Membership\\V1\\GPBMetadata\xea\x02\x0eMembership::V1b\x06proto3"
 
 var (
@@ -579,7 +1034,7 @@ func file_membership_v1_membership_proto_rawDescGZIP() []byte {
 	return file_membership_v1_membership_proto_rawDescData
 }
 
-var file_membership_v1_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_membership_v1_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_membership_v1_membership_proto_goTypes = []any{
 	(*ClaimOwnerRequest)(nil),          // 0: membership.v1.ClaimOwnerRequest
 	(*ClaimOwnerResponse)(nil),         // 1: membership.v1.ClaimOwnerResponse
@@ -591,23 +1046,39 @@ var file_membership_v1_membership_proto_goTypes = []any{
 	(*ListMembersResponse)(nil),        // 7: membership.v1.ListMembersResponse
 	(*Membership)(nil),                 // 8: membership.v1.Membership
 	(*Member)(nil),                     // 9: membership.v1.Member
+	(*CreateInviteRequest)(nil),        // 10: membership.v1.CreateInviteRequest
+	(*CreateInviteResponse)(nil),       // 11: membership.v1.CreateInviteResponse
+	(*AcceptInviteRequest)(nil),        // 12: membership.v1.AcceptInviteRequest
+	(*AcceptInviteResponse)(nil),       // 13: membership.v1.AcceptInviteResponse
+	(*TransferOwnershipRequest)(nil),   // 14: membership.v1.TransferOwnershipRequest
+	(*TransferOwnershipResponse)(nil),  // 15: membership.v1.TransferOwnershipResponse
+	(*RemoveMemberRequest)(nil),        // 16: membership.v1.RemoveMemberRequest
+	(*RemoveMemberResponse)(nil),       // 17: membership.v1.RemoveMemberResponse
 }
 var file_membership_v1_membership_proto_depIdxs = []int32{
-	8, // 0: membership.v1.ListUserApartmentsResponse.memberships:type_name -> membership.v1.Membership
-	9, // 1: membership.v1.ListMembersResponse.members:type_name -> membership.v1.Member
-	0, // 2: membership.v1.MembershipService.ClaimOwner:input_type -> membership.v1.ClaimOwnerRequest
-	2, // 3: membership.v1.MembershipService.Authorize:input_type -> membership.v1.AuthorizeRequest
-	4, // 4: membership.v1.MembershipService.ListUserApartments:input_type -> membership.v1.ListUserApartmentsRequest
-	6, // 5: membership.v1.MembershipService.ListMembers:input_type -> membership.v1.ListMembersRequest
-	1, // 6: membership.v1.MembershipService.ClaimOwner:output_type -> membership.v1.ClaimOwnerResponse
-	3, // 7: membership.v1.MembershipService.Authorize:output_type -> membership.v1.AuthorizeResponse
-	5, // 8: membership.v1.MembershipService.ListUserApartments:output_type -> membership.v1.ListUserApartmentsResponse
-	7, // 9: membership.v1.MembershipService.ListMembers:output_type -> membership.v1.ListMembersResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	8,  // 0: membership.v1.ListUserApartmentsResponse.memberships:type_name -> membership.v1.Membership
+	9,  // 1: membership.v1.ListMembersResponse.members:type_name -> membership.v1.Member
+	0,  // 2: membership.v1.MembershipService.ClaimOwner:input_type -> membership.v1.ClaimOwnerRequest
+	2,  // 3: membership.v1.MembershipService.Authorize:input_type -> membership.v1.AuthorizeRequest
+	4,  // 4: membership.v1.MembershipService.ListUserApartments:input_type -> membership.v1.ListUserApartmentsRequest
+	6,  // 5: membership.v1.MembershipService.ListMembers:input_type -> membership.v1.ListMembersRequest
+	10, // 6: membership.v1.MembershipService.CreateInvite:input_type -> membership.v1.CreateInviteRequest
+	12, // 7: membership.v1.MembershipService.AcceptInvite:input_type -> membership.v1.AcceptInviteRequest
+	14, // 8: membership.v1.MembershipService.TransferOwnership:input_type -> membership.v1.TransferOwnershipRequest
+	16, // 9: membership.v1.MembershipService.RemoveMember:input_type -> membership.v1.RemoveMemberRequest
+	1,  // 10: membership.v1.MembershipService.ClaimOwner:output_type -> membership.v1.ClaimOwnerResponse
+	3,  // 11: membership.v1.MembershipService.Authorize:output_type -> membership.v1.AuthorizeResponse
+	5,  // 12: membership.v1.MembershipService.ListUserApartments:output_type -> membership.v1.ListUserApartmentsResponse
+	7,  // 13: membership.v1.MembershipService.ListMembers:output_type -> membership.v1.ListMembersResponse
+	11, // 14: membership.v1.MembershipService.CreateInvite:output_type -> membership.v1.CreateInviteResponse
+	13, // 15: membership.v1.MembershipService.AcceptInvite:output_type -> membership.v1.AcceptInviteResponse
+	15, // 16: membership.v1.MembershipService.TransferOwnership:output_type -> membership.v1.TransferOwnershipResponse
+	17, // 17: membership.v1.MembershipService.RemoveMember:output_type -> membership.v1.RemoveMemberResponse
+	10, // [10:18] is the sub-list for method output_type
+	2,  // [2:10] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_membership_v1_membership_proto_init() }
@@ -621,7 +1092,7 @@ func file_membership_v1_membership_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_membership_v1_membership_proto_rawDesc), len(file_membership_v1_membership_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

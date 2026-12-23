@@ -16,6 +16,20 @@ var (
 	ErrApartmentLimit = errors.New("apartment limit reached")
 	// ErrInvalidLimit is returned when the apartment limit is not positive.
 	ErrInvalidLimit = errors.New("invalid apartment limit")
+	// ErrNotOwner is returned when the caller is a member but not the side owner.
+	ErrNotOwner = errors.New("not the owner")
+	// ErrWrongSide is returned when the target is not a co-member of the caller's side.
+	ErrWrongSide = errors.New("wrong side")
+	// ErrPremiumRequired is returned when a second person would join a side without Premium.
+	ErrPremiumRequired = errors.New("premium required")
+	// ErrInviteNotFound is returned when the invite code is unknown.
+	ErrInviteNotFound = errors.New("invite not found")
+	// ErrInviteExpired is returned when the invite is older than 7x24 hours.
+	ErrInviteExpired = errors.New("invite expired")
+	// ErrInvalidInviteKind is returned when kind is not counterparty or same_side.
+	ErrInvalidInviteKind = errors.New("invalid invite kind")
+	// ErrInvalidInviteCode is returned when the invite code is empty.
+	ErrInvalidInviteCode = errors.New("invalid invite code")
 )
 
 // Membership is one person's place in one apartment.
@@ -51,6 +65,25 @@ func NewOwner(apartmentID ApartmentID, userID UserID, role Role) (Membership, er
 // SameClaim reports whether existing is already the owner ClaimOwner would write.
 func (m Membership) SameClaim(role Role) bool {
 	return m.Owner && m.Role == role
+}
+
+// NewMember builds a non-owner membership on the side that matches role.
+func NewMember(apartmentID ApartmentID, userID UserID, role Role) (Membership, error) {
+	owner, err := NewOwner(apartmentID, userID, role)
+	if err != nil {
+		return Membership{}, err
+	}
+	owner.Owner = false
+	return owner, nil
+}
+
+// BecomeLandlord turns a live-in resident into the landlord of the same side.
+func (m Membership) BecomeLandlord() (Membership, error) {
+	if m.Role != RoleResident {
+		return m, nil
+	}
+	m.Role = RoleLandlord
+	return m, nil
 }
 
 // CheckLimit refuses a new apartment when the user already holds limit slots.

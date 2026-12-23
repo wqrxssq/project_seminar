@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **CHECK `invites_ttl` не даёт состарить ссылку одним `expires_at`**. Debug expire сдвигает и `created_at` на 8 суток назад, иначе UPDATE падает с 23514. Продуктовый TTL по-прежнему 7×24 часа от создания.
+- 2026-12-20 — **Premium stub не ходит в billing**. Локально `MEMBERSHIP_PREMIUM_STUB=users` и `POST membership:18083/debug/premium`. Gateway эти маршруты не проксирует. Режим `deny` — база, `allow` — все Premium.
 - 2026-12-20 — **Компенсация create нельзя делать на том же ctx**. После таймаута ClaimOwner родительский context уже отменён, `DeleteProvisioning` молча не срабатывает и остаётся `provisioning`. Удаляй на `context.WithoutCancel` со своим timeout и не глотай ошибку.
 - 2026-12-20 — **Schemathesis `include(tag=passport)` тянет и комнаты**. Тег жив частично, поэтому `test_contract.py` фильтрует `operation_id`. Повторный `include(func=x-implemented)` после тега операции 501 не отсёк.
 - 2026-12-20 — **oapi-codegen не проверяет enum тела `CreateApartmentRequest.role`**. `{"role":"AAA"}` доходит до хендлера; passport отвечает `InvalidArgument`, gateway мапит это в JSON 400. Пустое тело и битый UUID в path тоже 400 — эти ответы должны быть в OpenAPI, иначе schemathesis считает их undocumented.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -22,6 +23,10 @@ type Server struct {
 	authorize *app.Authorize
 	listUser  *app.ListUserApartments
 	listMem   *app.ListMembers
+	createInv *app.CreateInvite
+	acceptInv *app.AcceptInvite
+	transfer  *app.TransferOwnership
+	remove    *app.RemoveMember
 	logger    *slog.Logger
 }
 
@@ -30,9 +35,23 @@ func NewServer(
 	authorize *app.Authorize,
 	listUser *app.ListUserApartments,
 	listMem *app.ListMembers,
+	createInv *app.CreateInvite,
+	acceptInv *app.AcceptInvite,
+	transfer *app.TransferOwnership,
+	remove *app.RemoveMember,
 	logger *slog.Logger,
 ) *Server {
-	return &Server{claim: claim, authorize: authorize, listUser: listUser, listMem: listMem, logger: logger}
+	return &Server{
+		claim:     claim,
+		authorize: authorize,
+		listUser:  listUser,
+		listMem:   listMem,
+		createInv: createInv,
+		acceptInv: acceptInv,
+		transfer:  transfer,
+		remove:    remove,
+		logger:    logger,
+	}
 }
 
 // Bind returns a grpcx register hook so the composition root does not
@@ -91,15 +110,67 @@ func (s *Server) ListMembers(ctx context.Context, req *membershipv1.ListMembersR
 	return &membershipv1.ListMembersResponse{Members: out}, nil
 }
 
+func (s *Server) CreateInvite(ctx context.Context, req *membershipv1.CreateInviteRequest) (*membershipv1.CreateInviteResponse, error) {
+	got, err := s.createInv.Handle(ctx, req.GetApartmentId(), req.GetUserId(), req.GetKind())
+	if err != nil {
+		return nil, s.mapErr(ctx, "CreateInvite", err)
+	}
+	return &membershipv1.CreateInviteResponse{
+		Code:      got.Code,
+		Kind:      string(got.Kind),
+		ExpiresAt: got.ExpiresAt.UTC().Format(time.RFC3339Nano),
+	}, nil
+}
+
+func (s *Server) AcceptInvite(ctx context.Context, req *membershipv1.AcceptInviteRequest) (*membershipv1.AcceptInviteResponse, error) {
+	got, err := s.acceptInv.Handle(ctx, req.GetCode(), req.GetUserId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "AcceptInvite", err)
+	}
+	return &membershipv1.AcceptInviteResponse{
+		ApartmentId: string(got.ApartmentID),
+		Role:        string(got.Role),
+		Owner:       got.Owner,
+	}, nil
+}
+
+func (s *Server) TransferOwnership(ctx context.Context, req *membershipv1.TransferOwnershipRequest) (*membershipv1.TransferOwnershipResponse, error) {
+	err := s.transfer.Handle(ctx, req.GetApartmentId(), req.GetUserId(), req.GetNewOwnerId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "TransferOwnership", err)
+	}
+	return &membershipv1.TransferOwnershipResponse{}, nil
+}
+
+func (s *Server) RemoveMember(ctx context.Context, req *membershipv1.RemoveMemberRequest) (*membershipv1.RemoveMemberResponse, error) {
+	err := s.remove.Handle(ctx, req.GetApartmentId(), req.GetUserId(), req.GetMemberId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "RemoveMember", err)
+	}
+	return &membershipv1.RemoveMemberResponse{}, nil
+}
+
 func (s *Server) mapErr(ctx context.Context, method string, err error) error {
 	switch {
 	case errors.Is(err, domain.ErrInvalidApartmentID),
 		errors.Is(err, domain.ErrInvalidUserID),
 		errors.Is(err, domain.ErrInvalidRole),
-		errors.Is(err, domain.ErrInvalidLimit):
+		errors.Is(err, domain.ErrInvalidLimit),
+		errors.Is(err, domain.ErrInvalidInviteKind),
+		errors.Is(err, domain.ErrInvalidInviteCode):
 		return status.Error(codes.InvalidArgument, "invalid argument") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrNotMember):
 		return status.Error(codes.PermissionDenied, "not a member") //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrNotOwner):
+		return status.Error(codes.PermissionDenied, "not_owner") //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrWrongSide):
+		return status.Error(codes.PermissionDenied, "wrong_side") //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrPremiumRequired):
+		return status.Error(codes.FailedPrecondition, "premium_required") //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrInviteExpired):
+		return status.Error(codes.FailedPrecondition, "invite_expired") //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrInviteNotFound):
+		return status.Error(codes.NotFound, "invite not found") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrApartmentLimit):
 		return status.Error(codes.ResourceExhausted, "apartment_limit") //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrAlreadyMember),

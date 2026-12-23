@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package membership.v1;
 
-// MembershipService owns sides, owner claims, and apartment authorization.
+// MembershipService owns sides, owner claims, invites, and apartment authorization.
 service MembershipService {
   // ClaimOwner takes the caller's limit slot and makes them the only owner
   // of their side. The same apartment, user, and role is a no-op.
@@ -11,6 +11,12 @@ service MembershipService {
   rpc Authorize(AuthorizeRequest) returns (AuthorizeResponse);
   rpc ListUserApartments(ListUserApartmentsRequest) returns (ListUserApartmentsResponse);
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  // CreateInvite issues a 7x24h link. same_side requires Premium.
+  rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+  // AcceptInvite joins the caller to the invited role. Replay is a no-op.
+  rpc AcceptInvite(AcceptInviteRequest) returns (AcceptInviteResponse);
+  rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
 }
 
 message ClaimOwnerRequest {
@@ -59,3 +65,42 @@ message Member {
   string role = 2;
   bool owner = 3;
 }
+
+message CreateInviteRequest {
+  string apartment_id = 1;
+  string user_id = 2;
+  string kind = 3;
+}
+
+message CreateInviteResponse {
+  string code = 1;
+  string kind = 2;
+  string expires_at = 3;
+}
+
+message AcceptInviteRequest {
+  string code = 1;
+  string user_id = 2;
+}
+
+message AcceptInviteResponse {
+  string apartment_id = 1;
+  string role = 2;
+  bool owner = 3;
+}
+
+message TransferOwnershipRequest {
+  string apartment_id = 1;
+  string user_id = 2;
+  string new_owner_id = 3;
+}
+
+message TransferOwnershipResponse {}
+
+message RemoveMemberRequest {
+  string apartment_id = 1;
+  string user_id = 2;
+  string member_id = 3;
+}
+
+message RemoveMemberResponse {}

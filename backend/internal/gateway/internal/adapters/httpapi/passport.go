@@ -47,7 +47,7 @@ func (s *Server) CreateApartment(ctx context.Context, req CreateApartmentRequest
 		return CreateApartment400JSONResponse{BadRequestJSONResponse: badRequest("invalid role")}, nil
 	}
 	if errors.Is(err, passportgrpc.ErrConflict) {
-		return CreateApartment409JSONResponse{ConflictJSONResponse: conflict("conflict", "apartment claim conflict")}, nil
+		return CreateApartment409JSONResponse{ConflictJSONResponse: conflict("apartment claim conflict")}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -124,9 +124,9 @@ func forbidden(code, msg string) ForbiddenJSONResponse {
 	return e
 }
 
-func conflict(code, msg string) ConflictJSONResponse {
+func conflict(msg string) ConflictJSONResponse {
 	var e ConflictJSONResponse
-	e.Error.Code = code
+	e.Error.Code = "conflict"
 	e.Error.Message = msg
 	return e
 }

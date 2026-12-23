@@ -3,8 +3,10 @@
 package postgres_test
 
 import (
+	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
@@ -22,7 +24,24 @@ const (
 	apartmentB = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 	userA      = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 	userB      = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+	userC      = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
 )
+
+type fixedClock struct{ now time.Time }
+
+func (c fixedClock) Now() time.Time { return c.now }
+
+type fixedCode struct{ code string }
+
+func (c fixedCode) NewCode() (string, error) { return c.code, nil }
+
+type premiumAll struct{}
+
+func (premiumAll) HasPremium(context.Context, domain.UserID) (bool, error) { return true, nil }
+
+type premiumNone struct{}
+
+func (premiumNone) HasPremium(context.Context, domain.UserID) (bool, error) { return false, nil }
 
 func TestClaimOwnerAgainstPostgres(t *testing.T) {
 	t.Parallel()
@@ -126,4 +145,119 @@ func TestClaimOwnerSerializesUserSlots(t *testing.T) {
 	listed, err := app.NewListUserApartments(store).Handle(t.Context(), userA)
 	require.NoError(t, err)
 	assert.Len(t, listed, 1)
+}
+
+func TestInviteAcceptAndReplayAgainstPostgres(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "membership")
+	store := postgres.NewRepository(pool)
+	tx := platformpg.NewTxManager(pool)
+	clock := fixedClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}
+
+	require.NoError(t, app.NewClaimOwner(store, tx).Handle(t.Context(), apartmentA, userA, "resident", 5))
+	invite, err := app.NewCreateInvite(store, tx, premiumNone{}, clock, fixedCode{code: "live-in-code"}).
+		Handle(t.Context(), apartmentA, userA, "counterparty")
+	require.NoError(t, err)
+
+	accept := app.NewAcceptInvite(store, tx, premiumNone{}, clock)
+	got, err := accept.Handle(t.Context(), invite.Code, userB)
+	require.NoError(t, err)
+	assert.Equal(t, domain.RoleTenant, got.Role)
+	assert.True(t, got.Owner)
+
+	replay, err := accept.Handle(t.Context(), invite.Code, userB)
+	require.NoError(t, err)
+	assert.Equal(t, got.UserID, replay.UserID)
+
+	inviter, err := app.NewAuthorize(store).Handle(t.Context(), apartmentA, userA)
+	require.NoError(t, err)
+	assert.Equal(t, domain.RoleLandlord, inviter.Role)
+
+	members, err := app.NewListMembers(store).Handle(t.Context(), apartmentA)
+	require.NoError(t, err)
+	assert.Len(t, members, 2)
+}
+
+func TestExpiredInviteLeavesPostgresMembership(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "membership")
+	store := postgres.NewRepository(pool)
+	tx := platformpg.NewTxManager(pool)
+	created := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+
+	require.NoError(t, app.NewClaimOwner(store, tx).Handle(t.Context(), apartmentA, userA, "landlord", 5))
+	invite, err := app.NewCreateInvite(store, tx, premiumNone{}, fixedClock{now: created}, fixedCode{code: "stale-code"}).
+		Handle(t.Context(), apartmentA, userA, "counterparty")
+	require.NoError(t, err)
+	require.NoError(t, store.ExpireInvite(t.Context(), invite.Code, created.Add(-time.Hour)))
+
+	_, err = app.NewAcceptInvite(store, tx, premiumNone{}, fixedClock{now: created}).Handle(t.Context(), invite.Code, userB)
+	require.ErrorIs(t, err, domain.ErrInviteExpired)
+	_, err = app.NewAuthorize(store).Handle(t.Context(), apartmentA, userB)
+	require.ErrorIs(t, err, domain.ErrNotMember)
+}
+
+func TestSameSidePremiumAndOwnerTransferAgainstPostgres(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "membership")
+	store := postgres.NewRepository(pool)
+	tx := platformpg.NewTxManager(pool)
+	clock := fixedClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}
+
+	require.NoError(t, app.NewClaimOwner(store, tx).Handle(t.Context(), apartmentA, userA, "landlord", 5))
+	_, err := app.NewCreateInvite(store, tx, premiumNone{}, clock, fixedCode{code: "base-code"}).
+		Handle(t.Context(), apartmentA, userA, "same_side")
+	require.ErrorIs(t, err, domain.ErrPremiumRequired)
+
+	invite, err := app.NewCreateInvite(store, tx, premiumAll{}, clock, fixedCode{code: "premium-code"}).
+		Handle(t.Context(), apartmentA, userA, "same_side")
+	require.NoError(t, err)
+	got, err := app.NewAcceptInvite(store, tx, premiumAll{}, clock).Handle(t.Context(), invite.Code, userB)
+	require.NoError(t, err)
+	assert.False(t, got.Owner)
+
+	require.NoError(t, app.NewTransferOwnership(store, tx).Handle(t.Context(), apartmentA, userA, userB))
+	prev, err := app.NewAuthorize(store).Handle(t.Context(), apartmentA, userA)
+	require.NoError(t, err)
+	assert.False(t, prev.Owner)
+	next, err := app.NewAuthorize(store).Handle(t.Context(), apartmentA, userB)
+	require.NoError(t, err)
+	assert.True(t, next.Owner)
+
+	require.NoError(t, app.NewRemoveMember(store, tx).Handle(t.Context(), apartmentA, userB, userA))
+	_, err = app.NewAuthorize(store).Handle(t.Context(), apartmentA, userA)
+	require.ErrorIs(t, err, domain.ErrNotMember)
+}
+
+func TestSchemaRejectsInviteWithMismatchedRoleSide(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "membership")
+	_, err := pool.Exec(t.Context(), `
+		INSERT INTO invites (code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at)
+		VALUES ('bad', $1, 'counterparty', 'tenant', 'landlord', $2, now(), now() + interval '7 days')`,
+		apartmentA, userA)
+	require.Error(t, err)
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, err, &pgErr)
+	assert.Equal(t, "23514", pgErr.Code)
+}
+
+func TestCrossSideAcceptRejectedAgainstPostgres(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "membership")
+	store := postgres.NewRepository(pool)
+	tx := platformpg.NewTxManager(pool)
+	clock := fixedClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}
+	require.NoError(t, app.NewClaimOwner(store, tx).Handle(t.Context(), apartmentA, userB, "tenant", 5))
+
+	invite, err := app.NewCreateInvite(store, tx, premiumNone{}, clock, fixedCode{code: "cross-code"}).
+		Handle(t.Context(), apartmentA, userB, "counterparty")
+	require.NoError(t, err)
+	_, err = app.NewAcceptInvite(store, tx, premiumNone{}, clock).Handle(t.Context(), invite.Code, userB)
+	require.ErrorIs(t, err, domain.ErrAlreadyMember)
+
+	got, err := app.NewAcceptInvite(store, tx, premiumNone{}, clock).Handle(t.Context(), invite.Code, userC)
+	require.NoError(t, err)
+	assert.Equal(t, domain.RoleLandlord, got.Role)
+	assert.True(t, got.Owner)
 }

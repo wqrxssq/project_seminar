@@ -15,7 +15,7 @@ const (
 )
 
 // Side is one occupancy of an apartment. A resident sits on the landlord side
-// until a tenant invite turns that person into a landlord (R3.2).
+// until a tenant invite turns that person into a landlord.
 type Side string
 
 const (

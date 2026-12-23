@@ -14,23 +14,7 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// membership
-
-func (s *Server) CreateInvite(context.Context, CreateInviteRequestObject) (CreateInviteResponseObject, error) {
-	return notImplemented[CreateInviteResponseObject]()
-}
-
-func (s *Server) AcceptInvite(context.Context, AcceptInviteRequestObject) (AcceptInviteResponseObject, error) {
-	return notImplemented[AcceptInviteResponseObject]()
-}
-
-func (s *Server) TransferOwnership(context.Context, TransferOwnershipRequestObject) (TransferOwnershipResponseObject, error) {
-	return notImplemented[TransferOwnershipResponseObject]()
-}
-
-func (s *Server) RemoveMember(context.Context, RemoveMemberRequestObject) (RemoveMemberResponseObject, error) {
-	return notImplemented[RemoveMemberResponseObject]()
-}
+// membership: closeTenantSide stays unimplemented until R3.3
 
 func (s *Server) CloseTenantSide(context.Context, CloseTenantSideRequestObject) (CloseTenantSideResponseObject, error) {
 	return notImplemented[CloseTenantSideResponseObject]()

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,6 +19,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
@@ -66,7 +68,7 @@ func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -372,6 +374,58 @@ func TestGetApartmentWithoutMembershipIsForbidden(t *testing.T) {
 	rec, body := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc", nil, true)
 	require.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Equal(t, "not_a_member", body["error"].(map[string]any)["code"])
+}
+
+type stubMembership struct{}
+
+func (stubMembership) CreateInvite(_ context.Context, _, _, kind string) (membershipgrpc.Invite, error) {
+	if kind == "same_side" {
+		return membershipgrpc.Invite{}, membershipgrpc.ErrPremiumRequired
+	}
+	if kind != "counterparty" {
+		return membershipgrpc.Invite{}, membershipgrpc.ErrInvalidArgument
+	}
+	return membershipgrpc.Invite{Code: "invite-1", Kind: kind, ExpiresAt: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}, nil
+}
+
+func (stubMembership) AcceptInvite(_ context.Context, code, _ string) (membershipgrpc.AcceptResult, error) {
+	switch code {
+	case "expired":
+		return membershipgrpc.AcceptResult{}, membershipgrpc.ErrInviteExpired
+	case "missing":
+		return membershipgrpc.AcceptResult{}, membershipgrpc.ErrInviteNotFound
+	default:
+		return membershipgrpc.AcceptResult{ApartmentID: testApartmentID, Role: "tenant", Owner: true}, nil
+	}
+}
+
+func (stubMembership) TransferOwnership(context.Context, string, string, string) error { return nil }
+
+func (stubMembership) RemoveMember(context.Context, string, string, string) error { return nil }
+
+func TestCreateInviteAndPremiumRequired(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	created, body := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/invites", []byte(`{"kind":"counterparty"}`), true, "inv-1")
+	require.Equal(t, http.StatusCreated, created.Code)
+	assert.Equal(t, "invite-1", body["code"])
+	assert.Equal(t, "counterparty", body["kind"])
+
+	denied, deniedBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/invites", []byte(`{"kind":"same_side"}`), true, "inv-2")
+	require.Equal(t, http.StatusForbidden, denied.Code)
+	assert.Equal(t, "premium_required", deniedBody["error"].(map[string]any)["code"])
+}
+
+func TestAcceptInviteMapsExpiryAndMissing(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	expired, expiredBody := doKey(t, api, http.MethodPost, "/v1/invites/expired/acceptance", []byte(`{}`), true, "acc-1")
+	require.Equal(t, http.StatusGone, expired.Code)
+	assert.Equal(t, "invite_expired", expiredBody["error"].(map[string]any)["code"])
+
+	missing, missingBody := doKey(t, api, http.MethodPost, "/v1/invites/missing/acceptance", []byte(`{}`), true, "acc-2")
+	require.Equal(t, http.StatusNotFound, missing.Code)
+	assert.Equal(t, "not_found", missingBody["error"].(map[string]any)["code"])
 }
 
 func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {

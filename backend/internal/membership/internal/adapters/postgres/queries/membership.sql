@@ -39,3 +39,56 @@ SELECT apartment_id, user_id, side, role, is_owner
 FROM memberships
 WHERE apartment_id = $1
 ORDER BY created_at, user_id;
+
+-- name: LockApartmentSides :many
+SELECT apartment_id, side
+FROM sides
+WHERE apartment_id = $1
+FOR UPDATE;
+
+-- name: CountSideMembers :one
+SELECT count(*)::int
+FROM memberships
+WHERE apartment_id = $1 AND side = $2;
+
+-- name: UpdateMembershipRole :exec
+UPDATE memberships
+SET role = $3
+WHERE apartment_id = $1 AND user_id = $2;
+
+-- name: ClearOwner :exec
+UPDATE memberships
+SET is_owner = false
+WHERE apartment_id = $1 AND user_id = $2;
+
+-- name: SetOwner :exec
+UPDATE memberships
+SET is_owner = true
+WHERE apartment_id = $1 AND user_id = $2;
+
+-- name: DeleteMembership :execrows
+DELETE FROM memberships
+WHERE apartment_id = $1 AND user_id = $2;
+
+-- name: InsertInvite :exec
+INSERT INTO invites (
+    code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: GetInvite :one
+SELECT code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at
+FROM invites
+WHERE code = $1;
+
+-- name: GetInviteForUpdate :one
+SELECT code, apartment_id, kind, invited_role, invited_side, created_by, created_at, expires_at
+FROM invites
+WHERE code = $1
+FOR UPDATE;
+
+-- name: ExpireInvite :execrows
+-- Keep expires_at > created_at while moving the window into the past.
+UPDATE invites
+SET created_at = $2::timestamptz - interval '8 days',
+    expires_at = $2
+WHERE code = $1;

@@ -9,8 +9,9 @@ info:
     that gateway; those calls are not described here.
 
     Status of this repository: operations marked x-implemented are served
-    (GET /ping everywhere, stories, phone login, and apartment
-    create/list/get through api-gateway).
+    (GET /ping everywhere, stories, phone login, apartment
+    create/list/get, invites, owner transfer, and co-member removal
+    through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -933,8 +934,9 @@ paths:
       tags: [membership]
       operationId: createInvite
       summary: Create an invite link
+      x-implemented: true
       description: |
-        Not implemented. counterparty invites the other role for 7 days.
+        counterparty invites the other role for 7 days.
         If that side is empty, the acceptor becomes its owner. A person who
         is already on one side of this apartment is not accepted onto the other.
 
@@ -960,11 +962,13 @@ paths:
                   enum: [counterparty, same_side]
       responses:
         "201":
-          description: Not implemented.
+          description: The invite link. The code does not name the apartment.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Invite"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -981,8 +985,9 @@ paths:
       tags: [membership]
       operationId: acceptInvite
       summary: Accept an invite
+      x-implemented: true
       description: |
-        Not implemented. The caller is already signed in. A link older than
+        The caller is already signed in. A link older than
         7 days does not change membership. Accepting the same link twice does
         not create a second membership. Accepting a counterparty invite into
         an empty tenant side turns a live-in owner into the landlord of that
@@ -992,15 +997,19 @@ paths:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "200":
-          description: Not implemented.
+          description: The apartment and the role the caller now holds.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AcceptInviteResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "410":
@@ -1015,8 +1024,9 @@ paths:
       tags: [membership]
       operationId: transferOwnership
       summary: Hand owner to another member of the same side
+      x-implemented: true
       description: |
-        Not implemented. Exactly one owner per side. After the transfer the
+        Exactly one owner per side. After the transfer the
         previous owner loses transfer, removal of a co-member, and, on the
         landlord side, closing the tenant side.
       parameters:
@@ -1034,7 +1044,9 @@ paths:
                   $ref: "#/components/schemas/UUID"
       responses:
         "204":
-          description: Not implemented.
+          description: Owner now belongs to the named member of the same side.
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1051,8 +1063,9 @@ paths:
       tags: [membership]
       operationId: removeMember
       summary: Close one co-member on the caller's side
+      x-implemented: true
       description: |
-        Not implemented. Owner only, and only a co-member of the same side.
+        Owner only, and only a co-member of the same side.
         The closed person cannot open the apartment on the next request.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
@@ -1060,7 +1073,9 @@ paths:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "204":
-          description: Not implemented.
+          description: The co-member no longer holds a role in the apartment.
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1792,7 +1807,7 @@ components:
         expires_at:
           type: string
           format: date-time
-          description: Seven days after creation for a counterparty link.
+          description: Seven times twenty-four hours after creation.
     AcceptInviteResult:
       type: object
       required: [apartment_id, role]

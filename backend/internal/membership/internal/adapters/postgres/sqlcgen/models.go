@@ -17,6 +17,17 @@ type AppMetum struct {
 	UpdatedAt time.Time
 }
 
+type Invite struct {
+	Code        string
+	ApartmentID uuid.UUID
+	Kind        string
+	InvitedRole string
+	InvitedSide string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+}
+
 type Membership struct {
 	ApartmentID uuid.UUID
 	UserID      uuid.UUID

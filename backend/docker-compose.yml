@@ -3,7 +3,7 @@
 # NATS JetStream is three nodes. RustFS stands in for private S3.
 # Every image comes from ./Dockerfile with the SERVICE build arg.
 # Most processes serve GET /ping only. Stories, phone login, and apartment
-# create/list/get are served by api-gateway.
+# create/list/get, invites, and owner transfer are served by api-gateway.
 # See README.md and ../docs/c4.md.
 name: kvartirnik
 
@@ -48,6 +48,7 @@ services:
       CONTENT_GRPC_ADDR: "content:9090"
       IDENTITY_GRPC_ADDR: "identity:9090"
       PASSPORT_GRPC_ADDR: "passport:9090"
+      MEMBERSHIP_GRPC_ADDR: "membership:9090"
       JWT_PUBLIC_KEY: |
         -----BEGIN PUBLIC KEY-----
         MCowBQYDK2VwAyEAjESqgw0ql3rwyq/un4xpKNDNA5CNn+G0l2EDEbmDhyg=
@@ -60,6 +61,8 @@ services:
       identity:
         condition: service_healthy
       passport:
+        condition: service_healthy
+      membership:
         condition: service_healthy
       nats-1:
         condition: service_healthy
@@ -116,6 +119,8 @@ services:
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://membership:membership-draft@membership-db:5432/membership?sslmode=disable"
+      MEMBERSHIP_PREMIUM_STUB: "users"
+      MEMBERSHIP_STUB_DEBUG: "true"
 
     depends_on:
       membership-db:

@@ -12,6 +12,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
@@ -27,6 +28,7 @@ type Config struct {
 	ContentGRPCAddr    string `env:"CONTENT_GRPC_ADDR,required"`
 	IdentityGRPCAddr   string `env:"IDENTITY_GRPC_ADDR,required"`
 	PassportGRPCAddr   string `env:"PASSPORT_GRPC_ADDR,required"`
+	MembershipGRPCAddr string `env:"MEMBERSHIP_GRPC_ADDR,required"`
 	JWTPublicKey       string `env:"JWT_PUBLIC_KEY,required"`
 	NATSURL            string `env:"NATS_URL,required"`
 	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
@@ -56,6 +58,12 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer func() { _ = passportConn.Close() }()
 
+	membershipConn, err := grpcx.Dial(cfg.MembershipGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = membershipConn.Close() }()
+
 	pub, err := accesstoken.ParsePublicKey([]byte(cfg.JWTPublicKey))
 	if err != nil {
 		return err
@@ -72,7 +80,12 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 
-	api := httpapi.NewServer(contentgrpc.New(contentConn), identitygrpc.New(identityConn), passportgrpc.New(passportConn))
+	api := httpapi.NewServer(
+		contentgrpc.New(contentConn),
+		identitygrpc.New(identityConn),
+		passportgrpc.New(passportConn),
+		membershipgrpc.New(membershipConn),
+	)
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,
 		Addr:    cfg.ListenAddr,

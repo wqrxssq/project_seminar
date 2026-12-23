@@ -53,6 +53,35 @@ func TestClaimOwnerAndAuthorize(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
+func TestCreateInviteAndPremiumRequired(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+	_, err := client.ClaimOwner(rpcCtx(t), &membershipv1.ClaimOwnerRequest{
+		ApartmentId:    apartmentID,
+		UserId:         userID,
+		Role:           "landlord",
+		ApartmentLimit: 5,
+	})
+	require.NoError(t, err)
+
+	created, err := client.CreateInvite(rpcCtx(t), &membershipv1.CreateInviteRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+		Kind:        "counterparty",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "counterparty", created.GetKind())
+	assert.NotEmpty(t, created.GetCode())
+
+	_, err = client.CreateInvite(rpcCtx(t), &membershipv1.CreateInviteRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+		Kind:        "same_side",
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+}
+
 func TestClaimOwnerRejectsBadRole(t *testing.T) {
 	t.Parallel()
 	client := start(t)
@@ -75,6 +104,10 @@ func start(t *testing.T) membershipv1.MembershipServiceClient {
 		app.NewAuthorize(store),
 		app.NewListUserApartments(store),
 		app.NewListMembers(store),
+		app.NewCreateInvite(store, passthroughTx{}, denyPremium{}, systemClock{}, seqCode{}),
+		app.NewAcceptInvite(store, passthroughTx{}, denyPremium{}, systemClock{}),
+		app.NewTransferOwnership(store, passthroughTx{}),
+		app.NewRemoveMember(store, passthroughTx{}),
 		logger,
 	)
 
@@ -116,6 +149,18 @@ func rpcCtx(t *testing.T) context.Context {
 	t.Cleanup(cancel)
 	return ctx
 }
+
+type denyPremium struct{}
+
+func (denyPremium) HasPremium(context.Context, domain.UserID) (bool, error) { return false, nil }
+
+type systemClock struct{}
+
+func (systemClock) Now() time.Time { return time.Now() }
+
+type seqCode struct{}
+
+func (seqCode) NewCode() (string, error) { return "grpc-invite-code", nil }
 
 type passthroughTx struct{}
 
@@ -181,3 +226,67 @@ func (s *memStore) ListByApartment(_ context.Context, apartmentID domain.Apartme
 	}
 	return out, nil
 }
+
+func (s *memStore) LockApartment(context.Context, domain.ApartmentID) error { return nil }
+
+func (s *memStore) CountBySide(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) (int, error) {
+	n := 0
+	for _, row := range s.rows {
+		if row.ApartmentID == apartmentID && row.Side == side {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (s *memStore) InsertMember(_ context.Context, m domain.Membership) error {
+	s.rows[key(m.ApartmentID, m.UserID)] = m
+	return nil
+}
+
+func (s *memStore) UpdateRole(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID, role domain.Role) error {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return app.ErrNotFound
+	}
+	got.Role = role
+	s.rows[key(apartmentID, userID)] = got
+	return nil
+}
+
+func (s *memStore) ClearOwner(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return app.ErrNotFound
+	}
+	got.Owner = false
+	s.rows[key(apartmentID, userID)] = got
+	return nil
+}
+
+func (s *memStore) SetOwner(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return app.ErrNotFound
+	}
+	got.Owner = true
+	s.rows[key(apartmentID, userID)] = got
+	return nil
+}
+
+func (s *memStore) DeleteMembership(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error {
+	delete(s.rows, key(apartmentID, userID))
+	return nil
+}
+
+func (s *memStore) InsertInvite(context.Context, domain.Invite) error { return nil }
+
+func (s *memStore) GetInvite(context.Context, string) (domain.Invite, error) {
+	return domain.Invite{}, app.ErrNotFound
+}
+
+func (s *memStore) GetInviteForUpdate(context.Context, string) (domain.Invite, error) {
+	return domain.Invite{}, app.ErrNotFound
+}
+
+func (s *memStore) ExpireInvite(context.Context, string, time.Time) error { return app.ErrNotFound }
