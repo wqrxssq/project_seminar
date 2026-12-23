@@ -89,6 +89,7 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 - [x] 2026-12-20 15:58 — verifier FAIL: concurrent login выдавал несколько сессий, concurrent refresh давал 500. Шаг 15: lock/consume/rotate, тесты гонок.
 - [x] 2026-12-20 16:00 — шаг 15: `check`, `test-integration`, `check-all` зелёные, e2e 52 passed, стек остановлен.
 - [x] 2026-12-20 16:10 — verifier PASS после гонок. PR #16 открыт: https://github.com/wqrxssq/project_seminar/pull/16. Merge нет, roadmap не отмечен.
+- [x] 2026-12-20 — PR #16 влит в master (`4d97dcc` вместе с wrap-up #17). Roadmap R2 отмечается в wrap-up R3.
 
 ## Surprises & Discoveries
 
@@ -122,4 +123,4 @@ backend/internal/gateway/internal/adapters/httpapi/auth операции
 
 После verifier FAIL закрыты гонки: один OTP выдаёт одну сессию, проигранный refresh — 401, параллельные неверные коды и первый InsertUser не дают 500. Concurrent integration и e2e покрывают эти случаи.
 
-Не входит: M2 UI, R3 membership, notification, настоящий SMS-провайдер, событие `device.changed`. После logout access живёт до `exp` (c4: gateway не зовёт identity). Параллельный refresh одного токена может отозвать сессию: опоздавший дубль для сервера неотличим от reuse. Roadmap R2 отмечается после merge. PR: https://github.com/wqrxssq/project_seminar/pull/16.
+Не входит: M2 UI, R3 membership, notification, настоящий SMS-провайдер, событие `device.changed`. После logout access живёт до `exp` (c4: gateway не зовёт identity). Параллельный refresh одного токена может отозвать сессию: опоздавший дубль для сервера неотличим от reuse. PR #16 влит: https://github.com/wqrxssq/project_seminar/pull/16.
