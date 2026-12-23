@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
@@ -50,21 +51,28 @@ type Membership interface {
 	CloseTenantSide(ctx context.Context, apartmentID, userID string) error
 }
 
+// Billing is the entitlement backend the HTTP adapter needs.
+type Billing interface {
+	GetEntitlement(ctx context.Context, userID string) (billinggrpc.Entitlement, error)
+	SubmitPurchase(ctx context.Context, userID, store, receipt string) (billinggrpc.Entitlement, error)
+}
+
 var _ StrictServerInterface = (*Server)(nil)
 
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
-// rooms, appliances, invites, owner transfer, co-member removal, and
-// tenant-side closure are live; every other operation returns
-// errNotImplemented until its domain is wired.
+// rooms, appliances, invites, owner transfer, co-member removal,
+// tenant-side closure, and billing entitlement are live; every other
+// operation returns errNotImplemented until its domain is wired.
 type Server struct {
 	stories    Stories
 	identity   Identity
 	passport   Passport
 	membership Membership
+	billing    Billing
 }
 
-func NewServer(stories Stories, identity Identity, passport Passport, membership Membership) *Server {
-	return &Server{stories: stories, identity: identity, passport: passport, membership: membership}
+func NewServer(stories Stories, identity Identity, passport Passport, membership Membership, billing Billing) *Server {
+	return &Server{stories: stories, identity: identity, passport: passport, membership: membership, billing: billing}
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and
