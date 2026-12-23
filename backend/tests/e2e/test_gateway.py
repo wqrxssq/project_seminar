@@ -30,7 +30,7 @@ def test_invalid_request_id_is_replaced(gateway: httpx.Client) -> None:
 
 
 def test_unimplemented_operation_is_501(authed: httpx.Client) -> None:
-    resp = authed.get("/v1/apartments")
+    resp = authed.get("/v1/landlord/apartments")
 
     assert resp.status_code == 501
     assert resp.headers["content-type"].startswith("application/json")
@@ -81,8 +81,9 @@ def test_missing_idempotency_key_is_400(authed: httpx.Client) -> None:
 def test_idempotency_replay_returns_stored_response(authed: httpx.Client) -> None:
     key = str(uuid.uuid4())
     headers = {IDEMPOTENCY_KEY: key}
-    first = authed.post("/v1/apartments", json={"role": "resident"}, headers=headers)
-    second = authed.post("/v1/apartments", json={"role": "resident"}, headers=headers)
+    path = f"/v1/apartments/{uuid.uuid4()}/rooms"
+    first = authed.post(path, json={"name": "Кухня"}, headers=headers)
+    second = authed.post(path, json={"name": "Кухня"}, headers=headers)
 
     assert first.status_code == 501
     assert second.status_code == 501
@@ -95,8 +96,9 @@ def test_idempotency_replay_returns_stored_response(authed: httpx.Client) -> Non
 def test_idempotency_key_reuse_with_different_body_is_422(authed: httpx.Client) -> None:
     key = str(uuid.uuid4())
     headers = {IDEMPOTENCY_KEY: key}
-    first = authed.post("/v1/apartments", json={"role": "resident"}, headers=headers)
-    conflict = authed.post("/v1/apartments", json={"role": "landlord"}, headers=headers)
+    path = f"/v1/apartments/{uuid.uuid4()}/rooms"
+    first = authed.post(path, json={"name": "Кухня"}, headers=headers)
+    conflict = authed.post(path, json={"name": "Зал"}, headers=headers)
 
     assert first.status_code == 501
     assert conflict.status_code == 422

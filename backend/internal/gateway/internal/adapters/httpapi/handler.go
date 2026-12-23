@@ -9,6 +9,7 @@ import (
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 )
@@ -28,17 +29,25 @@ type Identity interface {
 	PutDevice(ctx context.Context, userID, platform, pushToken string) error
 }
 
+// Passport is the apartment backend the HTTP adapter needs.
+type Passport interface {
+	CreateApartment(ctx context.Context, userID, role string) (passportgrpc.Apartment, error)
+	ListApartments(ctx context.Context, userID string) ([]passportgrpc.Apartment, error)
+	GetApartment(ctx context.Context, userID, apartmentID string) (passportgrpc.Apartment, error)
+}
+
 var _ StrictServerInterface = (*Server)(nil)
 
-// Server routes each OpenAPI tag. Content and auth are live; every other
-// operation returns errNotImplemented until its domain is wired.
+// Server routes each OpenAPI tag. Content, auth, and apartment create/list/get
+// are live; every other operation returns errNotImplemented until its domain is wired.
 type Server struct {
 	stories  Stories
 	identity Identity
+	passport Passport
 }
 
-func NewServer(stories Stories, identity Identity) *Server {
-	return &Server{stories: stories, identity: identity}
+func NewServer(stories Stories, identity Identity, passport Passport) *Server {
+	return &Server{stories: stories, identity: identity, passport: passport}
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and

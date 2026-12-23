@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package passport.v1;
+
+// PassportService issues apartment ids and serves the empty passport.
+service PassportService {
+  rpc CreateApartment(CreateApartmentRequest) returns (CreateApartmentResponse);
+  rpc ListApartments(ListApartmentsRequest) returns (ListApartmentsResponse);
+  rpc GetApartment(GetApartmentRequest) returns (GetApartmentResponse);
+}
+
+message CreateApartmentRequest {
+  string user_id = 1;
+  string role = 2;
+}
+
+message CreateApartmentResponse {
+  Apartment apartment = 1;
+}
+
+message ListApartmentsRequest {
+  string user_id = 1;
+}
+
+message ListApartmentsResponse {
+  repeated Apartment apartments = 1;
+}
+
+message GetApartmentRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+}
+
+message GetApartmentResponse {
+  Apartment apartment = 1;
+}
+
+message Apartment {
+  string id = 1;
+  string role = 2;
+  string status = 3;
+  repeated Room rooms = 4;
+  repeated Appliance appliances = 5;
+  repeated Member members = 6;
+}
+
+message Room {
+  string id = 1;
+  string name = 2;
+}
+
+message Appliance {
+  string id = 1;
+  string name = 2;
+  string room_id = 3;
+}
+
+message Member {
+  string user_id = 1;
+  string role = 2;
+  bool owner = 3;
+}

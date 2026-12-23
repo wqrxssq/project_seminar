@@ -3269,6 +3269,20 @@ func (response CreateApartment201JSONResponse) VisitCreateApartmentResponse(w ht
 	return err
 }
 
+type CreateApartment400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateApartment400JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateApartment401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response CreateApartment401JSONResponse) VisitCreateApartmentResponse(w http.ResponseWriter) error {
@@ -3357,6 +3371,20 @@ func (response GetApartment200JSONResponse) VisitGetApartmentResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApartment400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetApartment400JSONResponse) VisitGetApartmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }

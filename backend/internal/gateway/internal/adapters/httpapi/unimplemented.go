@@ -14,11 +14,7 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// membership (listApartments is tagged passport+membership)
-
-func (s *Server) ListApartments(context.Context, ListApartmentsRequestObject) (ListApartmentsResponseObject, error) {
-	return notImplemented[ListApartmentsResponseObject]()
-}
+// membership
 
 func (s *Server) CreateInvite(context.Context, CreateInviteRequestObject) (CreateInviteResponseObject, error) {
 	return notImplemented[CreateInviteResponseObject]()
@@ -40,15 +36,7 @@ func (s *Server) CloseTenantSide(context.Context, CloseTenantSideRequestObject) 
 	return notImplemented[CloseTenantSideResponseObject]()
 }
 
-// passport
-
-func (s *Server) CreateApartment(context.Context, CreateApartmentRequestObject) (CreateApartmentResponseObject, error) {
-	return notImplemented[CreateApartmentResponseObject]()
-}
-
-func (s *Server) GetApartment(context.Context, GetApartmentRequestObject) (GetApartmentResponseObject, error) {
-	return notImplemented[GetApartmentResponseObject]()
-}
+// passport rooms and appliances stay unimplemented until R3.4
 
 func (s *Server) CreateRoom(context.Context, CreateRoomRequestObject) (CreateRoomResponseObject, error) {
 	return notImplemented[CreateRoomResponseObject]()

@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package membership.v1;
+
+// MembershipService owns sides, owner claims, and apartment authorization.
+service MembershipService {
+  // ClaimOwner takes the caller's limit slot and makes them the only owner
+  // of their side. The same apartment, user, and role is a no-op.
+  rpc ClaimOwner(ClaimOwnerRequest) returns (ClaimOwnerResponse);
+  // Authorize reports the caller's membership. A missing role is PermissionDenied.
+  rpc Authorize(AuthorizeRequest) returns (AuthorizeResponse);
+  rpc ListUserApartments(ListUserApartmentsRequest) returns (ListUserApartmentsResponse);
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+}
+
+message ClaimOwnerRequest {
+  string apartment_id = 1;
+  string user_id = 2;
+  string role = 3;
+  int32 apartment_limit = 4;
+}
+
+message ClaimOwnerResponse {}
+
+message AuthorizeRequest {
+  string apartment_id = 1;
+  string user_id = 2;
+}
+
+message AuthorizeResponse {
+  string role = 1;
+  bool owner = 2;
+}
+
+message ListUserApartmentsRequest {
+  string user_id = 1;
+}
+
+message ListUserApartmentsResponse {
+  repeated Membership memberships = 1;
+}
+
+message ListMembersRequest {
+  string apartment_id = 1;
+}
+
+message ListMembersResponse {
+  repeated Member members = 1;
+}
+
+message Membership {
+  string apartment_id = 1;
+  string role = 2;
+  bool owner = 3;
+}
+
+message Member {
+  string user_id = 1;
+  string role = 2;
+  bool owner = 3;
+}

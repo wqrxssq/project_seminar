@@ -18,6 +18,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 )
@@ -65,7 +66,7 @@ func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -95,6 +96,46 @@ func (s stubIdentity) RefreshSession(context.Context, string) (identitygrpc.Sess
 func (stubIdentity) RevokeSession(context.Context, string, string) error { return nil }
 
 func (stubIdentity) PutDevice(context.Context, string, string, string) error { return nil }
+
+const testApartmentID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+
+type stubPassport struct{}
+
+func (stubPassport) CreateApartment(_ context.Context, userID, role string) (passportgrpc.Apartment, error) {
+	switch role {
+	case "landlord", "tenant", "resident":
+	default:
+		return passportgrpc.Apartment{}, passportgrpc.ErrInvalidArgument
+	}
+	return passportgrpc.Apartment{
+		ID:     testApartmentID,
+		Role:   role,
+		Status: "active",
+		Members: []passportgrpc.Member{{
+			UserID: userID,
+			Role:   role,
+			Owner:  true,
+		}},
+	}, nil
+}
+
+func (stubPassport) ListApartments(ctx context.Context, userID string) ([]passportgrpc.Apartment, error) {
+	apt, err := stubPassport{}.CreateApartment(ctx, userID, "landlord")
+	if err != nil {
+		return nil, err
+	}
+	return []passportgrpc.Apartment{apt}, nil
+}
+
+func (stubPassport) GetApartment(ctx context.Context, userID, apartmentID string) (passportgrpc.Apartment, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return passportgrpc.Apartment{}, passportgrpc.ErrNotMember
+	}
+	if apartmentID != testApartmentID {
+		return passportgrpc.Apartment{}, passportgrpc.ErrApartmentNotFound
+	}
+	return stubPassport{}.CreateApartment(ctx, userID, "landlord")
+}
 
 func do(t *testing.T, api testAPI, method, path string, body []byte, auth bool) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
@@ -200,7 +241,7 @@ func TestProtectedUnimplementedWithoutTokenIsUnauthorized(t *testing.T) {
 func TestUnimplementedOperationIs501(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	rec, body := do(t, api, http.MethodGet, "/v1/apartments", nil, true)
+	rec, body := do(t, api, http.MethodGet, "/v1/landlord/apartments", nil, true)
 
 	require.Equal(t, http.StatusNotImplemented, rec.Code)
 	assert.Equal(t, map[string]any{
@@ -291,17 +332,54 @@ func TestMissingIdempotencyKeyIsBadRequest(t *testing.T) {
 func TestIdempotencyReplayAndConflict(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	first, firstBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"resident"}`), true, "apt-1")
+	roomPath := "/v1/apartments/" + testApartmentID + "/rooms"
+	first, firstBody := doKey(t, api, http.MethodPost, roomPath, []byte(`{"name":"Кухня"}`), true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, first.Code)
 	assert.Equal(t, "not_implemented", firstBody["error"].(map[string]any)["code"])
 
-	replay, replayBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"resident"}`), true, "apt-1")
+	replay, replayBody := doKey(t, api, http.MethodPost, roomPath, []byte(`{"name":"Кухня"}`), true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, replay.Code)
 	assert.Equal(t, firstBody, replayBody)
 
-	conflict, conflictBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"landlord"}`), true, "apt-1")
+	conflict, conflictBody := doKey(t, api, http.MethodPost, roomPath, []byte(`{"name":"Зал"}`), true, "apt-1")
 	require.Equal(t, http.StatusUnprocessableEntity, conflict.Code)
 	assert.Equal(t, "idempotency_key_reused", conflictBody["error"].(map[string]any)["code"])
+}
+
+func TestCreateListGetApartment(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	created, createdBody := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"resident"}`), true, "create-1")
+	require.Equal(t, http.StatusCreated, created.Code)
+	assert.Equal(t, testApartmentID, createdBody["id"])
+	assert.Equal(t, "resident", createdBody["role"])
+	assert.Equal(t, "active", createdBody["status"])
+
+	listed, listedBody := do(t, api, http.MethodGet, "/v1/apartments", nil, true)
+	require.Equal(t, http.StatusOK, listed.Code)
+	apartments := listedBody["apartments"].([]any)
+	require.Len(t, apartments, 1)
+
+	got, gotBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID, nil, true)
+	require.Equal(t, http.StatusOK, got.Code)
+	assert.Equal(t, testApartmentID, gotBody["id"])
+}
+
+func TestGetApartmentWithoutMembershipIsForbidden(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	rec, body := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc", nil, true)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Equal(t, "not_a_member", body["error"].(map[string]any)["code"])
+}
+
+func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	rec, body := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"AAA"}`), true, "create-bad-role")
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Equal(t, "bad_request", body["error"].(map[string]any)["code"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {

@@ -1,0 +1,183 @@
+package grpcserver_test
+
+import (
+	"context"
+	"log/slog"
+	"net"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	membershipv1 "github.com/wqrxssq/project_seminar/backend/internal/gen/membership/v1"
+	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/grpcserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/app"
+	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/domain"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
+)
+
+const (
+	apartmentID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+	userID      = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	otherUser   = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+)
+
+func TestClaimOwnerAndAuthorize(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+
+	_, err := client.ClaimOwner(rpcCtx(t), &membershipv1.ClaimOwnerRequest{
+		ApartmentId:    apartmentID,
+		UserId:         userID,
+		Role:           "tenant",
+		ApartmentLimit: 5,
+	})
+	require.NoError(t, err)
+
+	got, err := client.Authorize(rpcCtx(t), &membershipv1.AuthorizeRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "tenant", got.GetRole())
+	assert.True(t, got.GetOwner())
+
+	_, err = client.Authorize(rpcCtx(t), &membershipv1.AuthorizeRequest{
+		ApartmentId: apartmentID,
+		UserId:      otherUser,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
+func TestClaimOwnerRejectsBadRole(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+	_, err := client.ClaimOwner(rpcCtx(t), &membershipv1.ClaimOwnerRequest{
+		ApartmentId:    apartmentID,
+		UserId:         userID,
+		Role:           "owner",
+		ApartmentLimit: 1,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func start(t *testing.T) membershipv1.MembershipServiceClient {
+	t.Helper()
+	store := newMemStore()
+	logger := slog.New(slog.DiscardHandler)
+	api := grpcserver.NewServer(
+		app.NewClaimOwner(store, passthroughTx{}),
+		app.NewAuthorize(store),
+		app.NewListUserApartments(store),
+		app.NewListMembers(store),
+		logger,
+	)
+
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- grpcx.Run(ctx, logger, grpcx.Config{Addr: addr, Register: grpcserver.Bind(api)})
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+
+	conn, err := grpcx.Dial(addr)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	client := membershipv1.NewMembershipServiceClient(conn)
+	require.Eventually(t, func() bool {
+		_, err := client.ListUserApartments(rpcCtx(t), &membershipv1.ListUserApartmentsRequest{UserId: userID})
+		return err == nil
+	}, 5*time.Second, 20*time.Millisecond)
+	return client
+}
+
+func freeAddr(t *testing.T) string {
+	t.Helper()
+	var lc net.ListenConfig
+	l, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	addr := l.Addr().String()
+	require.NoError(t, l.Close())
+	return addr
+}
+
+func rpcCtx(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+type passthroughTx struct{}
+
+func (passthroughTx) WithinTx(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
+}
+
+type memStore struct {
+	rows map[string]domain.Membership
+}
+
+func newMemStore() *memStore {
+	return &memStore{rows: make(map[string]domain.Membership)}
+}
+
+func key(apartmentID domain.ApartmentID, userID domain.UserID) string {
+	return string(apartmentID) + "/" + string(userID)
+}
+
+func (s *memStore) LockUser(context.Context, domain.UserID) error { return nil }
+
+func (s *memStore) GetMembership(_ context.Context, apartmentID domain.ApartmentID, userID domain.UserID) (domain.Membership, error) {
+	got, ok := s.rows[key(apartmentID, userID)]
+	if !ok {
+		return domain.Membership{}, app.ErrNotFound
+	}
+	return got, nil
+}
+
+func (s *memStore) CountByUser(_ context.Context, userID domain.UserID) (int, error) {
+	n := 0
+	for _, row := range s.rows {
+		if row.UserID == userID {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (s *memStore) InsertSide(context.Context, domain.ApartmentID, domain.Side) error { return nil }
+
+func (s *memStore) InsertOwner(_ context.Context, m domain.Membership) error {
+	s.rows[key(m.ApartmentID, m.UserID)] = m
+	return nil
+}
+
+func (s *memStore) ListByUser(_ context.Context, userID domain.UserID) ([]domain.Membership, error) {
+	var out []domain.Membership
+	for _, row := range s.rows {
+		if row.UserID == userID {
+			out = append(out, row)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) ListByApartment(_ context.Context, apartmentID domain.ApartmentID) ([]domain.Membership, error) {
+	var out []domain.Membership
+	for _, row := range s.rows {
+		if row.ApartmentID == apartmentID {
+			out = append(out, row)
+		}
+	}
+	return out, nil
+}
