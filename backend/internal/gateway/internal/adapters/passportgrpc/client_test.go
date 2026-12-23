@@ -59,6 +59,25 @@ func TestClientMapsApartmentErrors(t *testing.T) {
 	require.ErrorIs(t, err, passportgrpc.ErrApartmentNotFound)
 }
 
+func (stubPassport) CreateRoom(_ context.Context, req *passportv1.CreateRoomRequest) (*passportv1.CreateRoomResponse, error) {
+	if req.GetApartmentId() != "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" {
+		return nil, status.Error(codes.NotFound, "not found")
+	}
+	return &passportv1.CreateRoomResponse{Room: &passportv1.Room{Id: "11111111-1111-4111-8111-111111111111", Name: req.GetName()}}, nil
+}
+
+func TestClientMapsRoomNotFound(t *testing.T) {
+	t.Parallel()
+	client := start(t, stubPassport{})
+
+	created, err := client.CreateRoom(rpcCtx(t), "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Кухня")
+	require.NoError(t, err)
+	assert.Equal(t, "Кухня", created.Name)
+
+	_, err = client.CreateRoom(rpcCtx(t), "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "Кухня")
+	require.ErrorIs(t, err, passportgrpc.ErrNotFound)
+}
+
 func start(t *testing.T, impl passportv1.PassportServiceServer) *passportgrpc.Client {
 	t.Helper()
 	addr := freeAddr(t)

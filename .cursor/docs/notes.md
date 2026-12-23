@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-20 — **Пустой proto `Appliance.room_id` — это JSON `null`**. Поле уже было `string`, `optional` сменил бы cardinality. Gateway кладёт пустую строку в `room_id: null`. Идемпотентность 501 после R3.4 проверяется на `POST .../meters`.
 - 2026-12-20 — **Повтор close пустой tenant-стороны не двигает поколение**. Иначе retry после успеха сдвинул бы occupancy и R7 потерял бы привязку документов. Публичного HTTP для поколения нет: e2e читает `GET membership:18083/debug/apartments/{id}/tenant-generation` при `MEMBERSHIP_STUB_DEBUG`.
 - 2026-12-20 — **Close tenant side удаляет ссылки с `invited_side = tenant`**. Иначе ушедший принимает старую 7-дневную ссылку и снова открывает квартиру. Landlord `same_side` ссылки остаются.
 - 2026-12-20 — **CHECK `invites_ttl` не даёт состарить ссылку одним `expires_at`**. Debug expire сдвигает и `created_at` на 8 суток назад, иначе UPDATE падает с 23514. Продуктовый TTL по-прежнему 7×24 часа от создания.

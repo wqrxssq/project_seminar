@@ -61,15 +61,67 @@ func TestCreateListGetApartment(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
+func TestCreateRoomAndApplianceVisibleOnGet(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+
+	created, err := client.CreateApartment(rpcCtx(t), &passportv1.CreateApartmentRequest{
+		UserId: userID,
+		Role:   "landlord",
+	})
+	require.NoError(t, err)
+	apartmentID := created.GetApartment().GetId()
+
+	room, err := client.CreateRoom(rpcCtx(t), &passportv1.CreateRoomRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		Name:        "Кухня",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "Кухня", room.GetRoom().GetName())
+
+	appliance, err := client.CreateAppliance(rpcCtx(t), &passportv1.CreateApplianceRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		Name:        "Плита",
+		RoomId:      room.GetRoom().GetId(),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, room.GetRoom().GetId(), appliance.GetAppliance().GetRoomId())
+
+	got, err := client.GetApartment(rpcCtx(t), &passportv1.GetApartmentRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+	})
+	require.NoError(t, err)
+	require.Len(t, got.GetApartment().GetRooms(), 1)
+	assert.Equal(t, "Кухня", got.GetApartment().GetRooms()[0].GetName())
+	require.Len(t, got.GetApartment().GetAppliances(), 1)
+	assert.Equal(t, room.GetRoom().GetId(), got.GetApartment().GetAppliances()[0].GetRoomId())
+
+	_, err = client.CreateRoom(rpcCtx(t), &passportv1.CreateRoomRequest{
+		UserId:      otherUser,
+		ApartmentId: apartmentID,
+		Name:        "Зал",
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
 func start(t *testing.T) passportv1.PassportServiceClient {
 	t.Helper()
 	store := newMemStore()
 	members := newFakeMembership()
 	logger := slog.New(slog.DiscardHandler)
+	ids := seqIDs{}
 	api := grpcserver.NewServer(
-		app.NewCreateApartment(store, members, billingstub.New(), seqIDs{}, passthroughTx{}),
+		app.NewCreateApartment(store, members, billingstub.New(), ids, passthroughTx{}),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
+		app.NewCreateRoom(store, members, ids),
+		app.NewUpdateRoom(store, members),
+		app.NewCreateAppliance(store, members, ids),
+		app.NewUpdateAppliance(store, members),
 		logger,
 	)
 
@@ -124,12 +176,26 @@ func (seqIDs) NewApartmentID() domain.ApartmentID {
 	return "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 }
 
+func (seqIDs) NewRoomID() domain.RoomID {
+	return "11111111-1111-4111-8111-111111111111"
+}
+
+func (seqIDs) NewApplianceID() domain.ApplianceID {
+	return "22222222-2222-4222-8222-222222222222"
+}
+
 type memStore struct {
-	rows map[domain.ApartmentID]domain.Apartment
+	rows       map[domain.ApartmentID]domain.Apartment
+	rooms      map[domain.RoomID]domain.Room
+	appliances map[domain.ApplianceID]domain.Appliance
 }
 
 func newMemStore() *memStore {
-	return &memStore{rows: make(map[domain.ApartmentID]domain.Apartment)}
+	return &memStore{
+		rows:       make(map[domain.ApartmentID]domain.Apartment),
+		rooms:      make(map[domain.RoomID]domain.Room),
+		appliances: make(map[domain.ApplianceID]domain.Appliance),
+	}
 }
 
 func (s *memStore) Insert(_ context.Context, apt domain.Apartment) error {
@@ -163,6 +229,98 @@ func (s *memStore) ListActiveByIDs(_ context.Context, ids []domain.ApartmentID) 
 		apt, ok := s.rows[id]
 		if ok && apt.Status == domain.StatusActive {
 			out = append(out, apt)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) InsertRoom(_ context.Context, room domain.Room) error {
+	s.rooms[room.ID] = room
+	return nil
+}
+
+func (s *memStore) GetRoom(_ context.Context, apartmentID domain.ApartmentID, roomID domain.RoomID) (domain.Room, error) {
+	room, ok := s.rooms[roomID]
+	if !ok || room.ApartmentID != apartmentID {
+		return domain.Room{}, app.ErrNotFound
+	}
+	return room, nil
+}
+
+func (s *memStore) UpdateRoom(_ context.Context, room domain.Room) error {
+	current, ok := s.rooms[room.ID]
+	if !ok || current.ApartmentID != room.ApartmentID {
+		return app.ErrNotFound
+	}
+	s.rooms[room.ID] = room
+	return nil
+}
+
+func (s *memStore) ListRooms(_ context.Context, apartmentID domain.ApartmentID) ([]domain.Room, error) {
+	var out []domain.Room
+	for _, room := range s.rooms {
+		if room.ApartmentID == apartmentID {
+			out = append(out, room)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) ListRoomsByApartmentIDs(_ context.Context, ids []domain.ApartmentID) ([]domain.Room, error) {
+	want := make(map[domain.ApartmentID]struct{}, len(ids))
+	for _, id := range ids {
+		want[id] = struct{}{}
+	}
+	var out []domain.Room
+	for _, room := range s.rooms {
+		if _, ok := want[room.ApartmentID]; ok {
+			out = append(out, room)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) InsertAppliance(_ context.Context, appliance domain.Appliance) error {
+	s.appliances[appliance.ID] = appliance
+	return nil
+}
+
+func (s *memStore) GetAppliance(_ context.Context, apartmentID domain.ApartmentID, applianceID domain.ApplianceID) (domain.Appliance, error) {
+	appliance, ok := s.appliances[applianceID]
+	if !ok || appliance.ApartmentID != apartmentID {
+		return domain.Appliance{}, app.ErrNotFound
+	}
+	return appliance, nil
+}
+
+func (s *memStore) UpdateAppliance(_ context.Context, appliance domain.Appliance) error {
+	current, ok := s.appliances[appliance.ID]
+	if !ok || current.ApartmentID != appliance.ApartmentID {
+		return app.ErrNotFound
+	}
+	s.appliances[appliance.ID] = appliance
+	return nil
+}
+
+func (s *memStore) ListAppliances(_ context.Context, apartmentID domain.ApartmentID) ([]domain.Appliance, error) {
+	var out []domain.Appliance
+	for _, appliance := range s.appliances {
+		if appliance.ApartmentID == apartmentID {
+			out = append(out, appliance)
+		}
+	}
+	return out, nil
+}
+
+func (s *memStore) ListAppliancesByApartmentIDs(_ context.Context, ids []domain.ApartmentID) ([]domain.Appliance, error) {
+	want := make(map[domain.ApartmentID]struct{}, len(ids))
+	for _, id := range ids {
+		want[id] = struct{}{}
+	}
+	var out []domain.Appliance
+	for _, appliance := range s.appliances {
+		if _, ok := want[appliance.ApartmentID]; ok {
+			out = append(out, appliance)
 		}
 	}
 	return out, nil

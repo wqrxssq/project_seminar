@@ -139,6 +139,45 @@ func (stubPassport) GetApartment(ctx context.Context, userID, apartmentID string
 	return stubPassport{}.CreateApartment(ctx, userID, "landlord")
 }
 
+const (
+	testRoomID      = "11111111-1111-4111-8111-111111111111"
+	testApplianceID = "22222222-2222-4222-8222-222222222222"
+)
+
+func (stubPassport) CreateRoom(_ context.Context, _, apartmentID, name string) (passportgrpc.Room, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return passportgrpc.Room{}, passportgrpc.ErrNotMember
+	}
+	if apartmentID != testApartmentID {
+		return passportgrpc.Room{}, passportgrpc.ErrNotFound
+	}
+	if name == "" {
+		return passportgrpc.Room{}, passportgrpc.ErrInvalidArgument
+	}
+	return passportgrpc.Room{ID: testRoomID, Name: name}, nil
+}
+
+func (stubPassport) UpdateRoom(_ context.Context, _, apartmentID, roomID, name string) (passportgrpc.Room, error) {
+	if apartmentID != testApartmentID || roomID != testRoomID {
+		return passportgrpc.Room{}, passportgrpc.ErrNotFound
+	}
+	return passportgrpc.Room{ID: roomID, Name: name}, nil
+}
+
+func (stubPassport) CreateAppliance(_ context.Context, _, apartmentID, name, roomID string) (passportgrpc.Appliance, error) {
+	if apartmentID != testApartmentID {
+		return passportgrpc.Appliance{}, passportgrpc.ErrNotFound
+	}
+	return passportgrpc.Appliance{ID: testApplianceID, Name: name, RoomID: roomID}, nil
+}
+
+func (stubPassport) UpdateAppliance(_ context.Context, _, apartmentID, applianceID, name, roomID string) (passportgrpc.Appliance, error) {
+	if apartmentID != testApartmentID || applianceID != testApplianceID {
+		return passportgrpc.Appliance{}, passportgrpc.ErrNotFound
+	}
+	return passportgrpc.Appliance{ID: applianceID, Name: name, RoomID: roomID}, nil
+}
+
 func do(t *testing.T, api testAPI, method, path string, body []byte, auth bool) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
 	return doKey(t, api, method, path, body, auth, "")
@@ -334,16 +373,16 @@ func TestMissingIdempotencyKeyIsBadRequest(t *testing.T) {
 func TestIdempotencyReplayAndConflict(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	roomPath := "/v1/apartments/" + testApartmentID + "/rooms"
-	first, firstBody := doKey(t, api, http.MethodPost, roomPath, []byte(`{"name":"Кухня"}`), true, "apt-1")
+	meterPath := "/v1/apartments/" + testApartmentID + "/meters"
+	first, firstBody := doKey(t, api, http.MethodPost, meterPath, []byte(`{"kind":"electricity"}`), true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, first.Code)
 	assert.Equal(t, "not_implemented", firstBody["error"].(map[string]any)["code"])
 
-	replay, replayBody := doKey(t, api, http.MethodPost, roomPath, []byte(`{"name":"Кухня"}`), true, "apt-1")
+	replay, replayBody := doKey(t, api, http.MethodPost, meterPath, []byte(`{"kind":"electricity"}`), true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, replay.Code)
 	assert.Equal(t, firstBody, replayBody)
 
-	conflict, conflictBody := doKey(t, api, http.MethodPost, roomPath, []byte(`{"name":"Зал"}`), true, "apt-1")
+	conflict, conflictBody := doKey(t, api, http.MethodPost, meterPath, []byte(`{"kind":"gas"}`), true, "apt-1")
 	require.Equal(t, http.StatusUnprocessableEntity, conflict.Code)
 	assert.Equal(t, "idempotency_key_reused", conflictBody["error"].(map[string]any)["code"])
 }
@@ -374,6 +413,25 @@ func TestGetApartmentWithoutMembershipIsForbidden(t *testing.T) {
 	rec, body := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc", nil, true)
 	require.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Equal(t, "not_a_member", body["error"].(map[string]any)["code"])
+}
+
+func TestCreateRoomAndAppliance(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	created, createdBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/rooms", []byte(`{"name":"Кухня"}`), true, "room-1")
+	require.Equal(t, http.StatusCreated, created.Code)
+	assert.Equal(t, testRoomID, createdBody["id"])
+	assert.Equal(t, "Кухня", createdBody["name"])
+
+	appliance, applianceBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/appliances", []byte(`{"name":"Плита","room_id":"`+testRoomID+`"}`), true, "app-1")
+	require.Equal(t, http.StatusCreated, appliance.Code)
+	assert.Equal(t, testApplianceID, applianceBody["id"])
+	assert.Equal(t, testRoomID, applianceBody["room_id"])
+
+	denied, deniedBody := doKey(t, api, http.MethodPost, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/rooms", []byte(`{"name":"Кухня"}`), true, "room-2")
+	require.Equal(t, http.StatusForbidden, denied.Code)
+	assert.Equal(t, "not_a_member", deniedBody["error"].(map[string]any)["code"])
 }
 
 type stubMembership struct{}

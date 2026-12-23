@@ -35,6 +35,10 @@ type Passport interface {
 	CreateApartment(ctx context.Context, userID, role string) (passportgrpc.Apartment, error)
 	ListApartments(ctx context.Context, userID string) ([]passportgrpc.Apartment, error)
 	GetApartment(ctx context.Context, userID, apartmentID string) (passportgrpc.Apartment, error)
+	CreateRoom(ctx context.Context, userID, apartmentID, name string) (passportgrpc.Room, error)
+	UpdateRoom(ctx context.Context, userID, apartmentID, roomID, name string) (passportgrpc.Room, error)
+	CreateAppliance(ctx context.Context, userID, apartmentID, name, roomID string) (passportgrpc.Appliance, error)
+	UpdateAppliance(ctx context.Context, userID, apartmentID, applianceID, name, roomID string) (passportgrpc.Appliance, error)
 }
 
 // Membership is the invite and owner backend the HTTP adapter needs.
@@ -49,8 +53,9 @@ type Membership interface {
 var _ StrictServerInterface = (*Server)(nil)
 
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
-// invites, owner transfer, co-member removal, and tenant-side closure are
-// live; every other operation returns errNotImplemented until its domain is wired.
+// rooms, appliances, invites, owner transfer, co-member removal, and
+// tenant-side closure are live; every other operation returns
+// errNotImplemented until its domain is wired.
 type Server struct {
 	stories    Stories
 	identity   Identity

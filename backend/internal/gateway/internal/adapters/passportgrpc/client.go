@@ -21,6 +21,8 @@ var (
 	ErrNotMember = errors.New("not a member")
 	// ErrApartmentNotFound is returned when the apartment id is unknown.
 	ErrApartmentNotFound = errors.New("apartment not found")
+	// ErrNotFound is returned when a room or appliance id is unknown.
+	ErrNotFound = errors.New("not found")
 	// ErrApartmentLimit is returned when the caller cannot take another apartment.
 	ErrApartmentLimit = errors.New("apartment limit reached")
 	// ErrInvalidArgument is a rejected id or role.
@@ -36,12 +38,27 @@ type Member struct {
 	Owner  bool
 }
 
+// Room is one named space of the apartment.
+type Room struct {
+	ID   string
+	Name string
+}
+
+// Appliance is bound to a room or sits on the apartment when RoomID is empty.
+type Appliance struct {
+	ID     string
+	Name   string
+	RoomID string
+}
+
 // Apartment is the passport view returned to the gateway.
 type Apartment struct {
-	ID      string
-	Role    string
-	Status  string
-	Members []Member
+	ID         string
+	Role       string
+	Status     string
+	Rooms      []Room
+	Appliances []Appliance
+	Members    []Member
 }
 
 // Client is a PassportService client with a per-RPC deadline.
@@ -87,6 +104,66 @@ func (c *Client) GetApartment(ctx context.Context, userID, apartmentID string) (
 	return fromProto(resp.GetApartment()), nil
 }
 
+func (c *Client) CreateRoom(ctx context.Context, userID, apartmentID, name string) (Room, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.CreateRoom(ctx, &passportv1.CreateRoomRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		Name:        name,
+	})
+	if err != nil {
+		return Room{}, mapInventoryErr(err)
+	}
+	return roomFromProto(resp.GetRoom()), nil
+}
+
+func (c *Client) UpdateRoom(ctx context.Context, userID, apartmentID, roomID, name string) (Room, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.UpdateRoom(ctx, &passportv1.UpdateRoomRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		RoomId:      roomID,
+		Name:        name,
+	})
+	if err != nil {
+		return Room{}, mapInventoryErr(err)
+	}
+	return roomFromProto(resp.GetRoom()), nil
+}
+
+func (c *Client) CreateAppliance(ctx context.Context, userID, apartmentID, name, roomID string) (Appliance, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.CreateAppliance(ctx, &passportv1.CreateApplianceRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		Name:        name,
+		RoomId:      roomID,
+	})
+	if err != nil {
+		return Appliance{}, mapInventoryErr(err)
+	}
+	return applianceFromProto(resp.GetAppliance()), nil
+}
+
+func (c *Client) UpdateAppliance(ctx context.Context, userID, apartmentID, applianceID, name, roomID string) (Appliance, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.UpdateAppliance(ctx, &passportv1.UpdateApplianceRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		ApplianceId: applianceID,
+		Name:        name,
+		RoomId:      roomID,
+	})
+	if err != nil {
+		return Appliance{}, mapInventoryErr(err)
+	}
+	return applianceFromProto(resp.GetAppliance()), nil
+}
+
 func fromProto(apt *passportv1.Apartment) Apartment {
 	if apt == nil {
 		return Apartment{}
@@ -95,12 +172,44 @@ func fromProto(apt *passportv1.Apartment) Apartment {
 	for _, m := range apt.GetMembers() {
 		members = append(members, Member{UserID: m.GetUserId(), Role: m.GetRole(), Owner: m.GetOwner()})
 	}
-	return Apartment{
-		ID:      apt.GetId(),
-		Role:    apt.GetRole(),
-		Status:  apt.GetStatus(),
-		Members: members,
+	rooms := make([]Room, 0, len(apt.GetRooms()))
+	for _, room := range apt.GetRooms() {
+		rooms = append(rooms, roomFromProto(room))
 	}
+	appliances := make([]Appliance, 0, len(apt.GetAppliances()))
+	for _, appliance := range apt.GetAppliances() {
+		appliances = append(appliances, applianceFromProto(appliance))
+	}
+	return Apartment{
+		ID:         apt.GetId(),
+		Role:       apt.GetRole(),
+		Status:     apt.GetStatus(),
+		Rooms:      rooms,
+		Appliances: appliances,
+		Members:    members,
+	}
+}
+
+func roomFromProto(room *passportv1.Room) Room {
+	if room == nil {
+		return Room{}
+	}
+	return Room{ID: room.GetId(), Name: room.GetName()}
+}
+
+func applianceFromProto(appliance *passportv1.Appliance) Appliance {
+	if appliance == nil {
+		return Appliance{}
+	}
+	return Appliance{ID: appliance.GetId(), Name: appliance.GetName(), RoomID: appliance.GetRoomId()}
+}
+
+func mapInventoryErr(err error) error {
+	mapped := mapErr(err)
+	if errors.Is(mapped, ErrApartmentNotFound) {
+		return ErrNotFound
+	}
+	return mapped
 }
 
 func mapErr(err error) error {

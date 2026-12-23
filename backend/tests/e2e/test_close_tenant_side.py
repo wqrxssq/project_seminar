@@ -93,6 +93,19 @@ def test_owner_closes_tenant_side(gateway: httpx.Client) -> None:
         assert accepted.status_code == 200, accepted.text
         assert _generation(apartment_id) == 1
 
+        room = owner.post(
+            f"/v1/apartments/{apartment_id}/rooms",
+            json={"name": "Кухня"},
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+        assert room.status_code == 201, room.text
+        appliance = owner.post(
+            f"/v1/apartments/{apartment_id}/appliances",
+            json={"name": "Плита", "room_id": room.json()["id"]},
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+        assert appliance.status_code == 201, appliance.text
+
         closed = _close(owner, apartment_id)
         assert closed.status_code == 204, closed.text
 
@@ -111,13 +124,18 @@ def test_owner_closes_tenant_side(gateway: httpx.Client) -> None:
         assert replay.status_code == 204, replay.text
         assert _generation(apartment_id) == 2
 
-        rooms = owner.post(
+        opened = owner.get(f"/v1/apartments/{apartment_id}")
+        assert opened.status_code == 200, opened.text
+        assert opened.json()["rooms"][0]["name"] == "Кухня"
+        assert opened.json()["appliances"][0]["room_id"] == room.json()["id"]
+
+        denied_room = tenant.post(
             f"/v1/apartments/{apartment_id}/rooms",
-            json={"name": "Кухня"},
+            json={"name": "Зал"},
             headers={"Idempotency-Key": str(uuid.uuid4())},
         )
-        assert rooms.status_code == 501
-        assert rooms.json()["error"]["code"] == "not_implemented"
+        assert denied_room.status_code == 403
+        assert denied_room.json()["error"]["code"] == "not_a_member"
     finally:
         owner.close()
         tenant.close()

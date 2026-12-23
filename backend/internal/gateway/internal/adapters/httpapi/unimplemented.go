@@ -14,24 +14,6 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// passport rooms and appliances stay unimplemented until R3.4
-
-func (s *Server) CreateRoom(context.Context, CreateRoomRequestObject) (CreateRoomResponseObject, error) {
-	return notImplemented[CreateRoomResponseObject]()
-}
-
-func (s *Server) UpdateRoom(context.Context, UpdateRoomRequestObject) (UpdateRoomResponseObject, error) {
-	return notImplemented[UpdateRoomResponseObject]()
-}
-
-func (s *Server) CreateAppliance(context.Context, CreateApplianceRequestObject) (CreateApplianceResponseObject, error) {
-	return notImplemented[CreateApplianceResponseObject]()
-}
-
-func (s *Server) UpdateAppliance(context.Context, UpdateApplianceRequestObject) (UpdateApplianceResponseObject, error) {
-	return notImplemented[UpdateApplianceResponseObject]()
-}
-
 // metering
 
 func (s *Server) ListMeters(context.Context, ListMetersRequestObject) (ListMetersResponseObject, error) {

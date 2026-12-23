@@ -15,6 +15,16 @@ type Store interface {
 	Activate(ctx context.Context, id domain.ApartmentID) error
 	DeleteProvisioning(ctx context.Context, id domain.ApartmentID) error
 	ListActiveByIDs(ctx context.Context, ids []domain.ApartmentID) ([]domain.Apartment, error)
+	InsertRoom(ctx context.Context, room domain.Room) error
+	GetRoom(ctx context.Context, apartmentID domain.ApartmentID, roomID domain.RoomID) (domain.Room, error)
+	UpdateRoom(ctx context.Context, room domain.Room) error
+	ListRooms(ctx context.Context, apartmentID domain.ApartmentID) ([]domain.Room, error)
+	ListRoomsByApartmentIDs(ctx context.Context, ids []domain.ApartmentID) ([]domain.Room, error)
+	InsertAppliance(ctx context.Context, appliance domain.Appliance) error
+	GetAppliance(ctx context.Context, apartmentID domain.ApartmentID, applianceID domain.ApplianceID) (domain.Appliance, error)
+	UpdateAppliance(ctx context.Context, appliance domain.Appliance) error
+	ListAppliances(ctx context.Context, apartmentID domain.ApartmentID) ([]domain.Appliance, error)
+	ListAppliancesByApartmentIDs(ctx context.Context, ids []domain.ApartmentID) ([]domain.Appliance, error)
 }
 
 // Membership is the access service passport must ask before returning data.
@@ -36,9 +46,11 @@ type Entitlements interface {
 	ApartmentLimit(ctx context.Context, userID domain.UserID) (int, error)
 }
 
-// IDGenerator issues apartment ids. The adapter uses UUID.
+// IDGenerator issues apartment, room, and appliance ids. The adapter uses UUID.
 type IDGenerator interface {
 	NewApartmentID() domain.ApartmentID
+	NewRoomID() domain.RoomID
+	NewApplianceID() domain.ApplianceID
 }
 
 // TxManager runs fn in one database transaction.

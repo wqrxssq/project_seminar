@@ -52,10 +52,15 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	store := postgres.NewRepository(pool)
 	tx := pg.NewTxManager(pool)
 	members := membershipgrpc.New(membershipConn)
+	idgen := ids.New()
 	grpcAPI := grpcserver.NewServer(
-		app.NewCreateApartment(store, members, billingstub.New(), ids.New(), tx),
+		app.NewCreateApartment(store, members, billingstub.New(), idgen, tx),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
+		app.NewCreateRoom(store, members, idgen),
+		app.NewUpdateRoom(store, members),
+		app.NewCreateAppliance(store, members, idgen),
+		app.NewUpdateAppliance(store, members),
 		logger,
 	)
 

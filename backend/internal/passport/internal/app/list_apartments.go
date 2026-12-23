@@ -44,7 +44,17 @@ func (uc *ListApartments) Handle(ctx context.Context, rawUserID string) ([]domai
 		if err != nil {
 			return nil, fmt.Errorf("list members: %w", err)
 		}
-		out = append(out, domain.View{Apartment: apt, Role: link.Role, Members: members})
+		rooms, appliances, err := loadInventory(ctx, uc.store, apt.ID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, domain.View{
+			Apartment:  apt,
+			Role:       link.Role,
+			Members:    members,
+			Rooms:      rooms,
+			Appliances: appliances,
+		})
 	}
 	return out, nil
 }

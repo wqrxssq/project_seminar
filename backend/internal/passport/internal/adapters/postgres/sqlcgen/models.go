@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Apartment struct {
@@ -21,4 +22,19 @@ type AppMetum struct {
 	Key       string
 	Value     string
 	UpdatedAt time.Time
+}
+
+type Appliance struct {
+	ID          uuid.UUID
+	ApartmentID uuid.UUID
+	RoomID      pgtype.UUID
+	Name        string
+	CreatedAt   time.Time
+}
+
+type Room struct {
+	ID          uuid.UUID
+	ApartmentID uuid.UUID
+	Name        string
+	CreatedAt   time.Time
 }

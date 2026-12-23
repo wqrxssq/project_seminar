@@ -2,11 +2,15 @@ syntax = "proto3";
 
 package passport.v1;
 
-// PassportService issues apartment ids and serves the empty passport.
+// PassportService issues apartment ids and serves rooms and appliances.
 service PassportService {
   rpc CreateApartment(CreateApartmentRequest) returns (CreateApartmentResponse);
   rpc ListApartments(ListApartmentsRequest) returns (ListApartmentsResponse);
   rpc GetApartment(GetApartmentRequest) returns (GetApartmentResponse);
+  rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
+  rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
+  rpc CreateAppliance(CreateApplianceRequest) returns (CreateApplianceResponse);
+  rpc UpdateAppliance(UpdateApplianceRequest) returns (UpdateApplianceResponse);
 }
 
 message CreateApartmentRequest {
@@ -59,4 +63,50 @@ message Member {
   string user_id = 1;
   string role = 2;
   bool owner = 3;
+}
+
+message CreateRoomRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string name = 3;
+}
+
+message CreateRoomResponse {
+  Room room = 1;
+}
+
+message UpdateRoomRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string room_id = 3;
+  string name = 4;
+}
+
+message UpdateRoomResponse {
+  Room room = 1;
+}
+
+message CreateApplianceRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string name = 3;
+  // Empty keeps the appliance on the apartment.
+  string room_id = 4;
+}
+
+message CreateApplianceResponse {
+  Appliance appliance = 1;
+}
+
+message UpdateApplianceRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string appliance_id = 3;
+  string name = 4;
+  // Empty keeps the appliance on the apartment.
+  string room_id = 5;
+}
+
+message UpdateApplianceResponse {
+  Appliance appliance = 1;
 }
