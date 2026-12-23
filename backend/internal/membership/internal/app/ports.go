@@ -41,7 +41,7 @@ type TxManager interface {
 }
 
 // Premium reports whether the inviting user currently has Premium.
-// Real entitlement belongs to billing in R4.
+// Billing owns entitlement; membership asks over gRPC.
 type Premium interface {
 	HasPremium(ctx context.Context, userID domain.UserID) (bool, error)
 }
