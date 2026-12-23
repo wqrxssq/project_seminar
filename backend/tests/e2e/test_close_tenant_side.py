@@ -1,9 +1,8 @@
 import uuid
 
 import httpx
-import jwt
 
-from conftest import base_url, login
+from conftest import base_url, buy_premium, login
 
 
 def _session_client(gateway: httpx.Client) -> tuple[httpx.Client, str]:
@@ -15,11 +14,6 @@ def _session_client(gateway: httpx.Client) -> tuple[httpx.Client, str]:
         headers={"Authorization": f"Bearer {token}"},
     )
     return client, token
-
-
-def _user_id(token: str) -> str:
-    payload = jwt.decode(token, options={"verify_signature": False})
-    return str(payload["sub"])
 
 
 def _create(client: httpx.Client, role: str) -> dict[str, object]:
@@ -52,15 +46,6 @@ def _close(client: httpx.Client, apartment_id: str) -> httpx.Response:
         f"/v1/apartments/{apartment_id}/tenant-side/closure",
         headers={"Idempotency-Key": str(uuid.uuid4())},
     )
-
-
-def _grant_premium(user_id: str) -> None:
-    granted = httpx.post(
-        f"{base_url('membership')}/debug/premium",
-        json={"user_id": user_id},
-        timeout=5,
-    )
-    assert granted.status_code == 204, granted.text
 
 
 def _generation(apartment_id: str) -> int:
@@ -142,13 +127,13 @@ def test_owner_closes_tenant_side(gateway: httpx.Client) -> None:
 
 
 def test_non_owner_landlord_cannot_close_tenant_side(gateway: httpx.Client) -> None:
-    owner, owner_token = _session_client(gateway)
+    owner, _owner_token = _session_client(gateway)
     coowner, _coowner_token = _session_client(gateway)
     tenant, _tenant_token = _session_client(gateway)
     try:
         created = _create(owner, "landlord")
         apartment_id = str(created["id"])
-        _grant_premium(_user_id(owner_token))
+        buy_premium(owner)
 
         same = _invite(owner, apartment_id, "same_side")
         assert same.status_code == 201, same.text

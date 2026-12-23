@@ -3,7 +3,7 @@ import uuid
 import httpx
 import jwt
 
-from conftest import base_url, login
+from conftest import base_url, buy_premium, login
 
 REQUEST_ID = "X-Request-ID"
 
@@ -47,15 +47,6 @@ def _accept(client: httpx.Client, code: str) -> httpx.Response:
         f"/v1/invites/{code}/acceptance",
         headers={"Idempotency-Key": str(uuid.uuid4())},
     )
-
-
-def _grant_premium(user_id: str) -> None:
-    granted = httpx.post(
-        f"{base_url('membership')}/debug/premium",
-        json={"user_id": user_id},
-        timeout=5,
-    )
-    assert granted.status_code == 204, granted.text
 
 
 def _expire(code: str) -> None:
@@ -206,9 +197,9 @@ def test_same_side_invite_joins_on_premium(gateway: httpx.Client) -> None:
     owner, owner_token = _session_client(gateway)
     guest, _ = _session_client(gateway)
     try:
+        buy_premium(owner)
         first = _create(owner, "landlord")
         second = _create(owner, "tenant")
-        _grant_premium(_user_id(owner_token))
 
         invited = _invite(owner, str(first["id"]), "same_side")
         assert invited.status_code == 201, invited.text
@@ -244,7 +235,7 @@ def test_owner_transfer_and_co_member_removal(gateway: httpx.Client) -> None:
     try:
         apartment = _create(owner, "landlord")
         apartment_id = str(apartment["id"])
-        _grant_premium(_user_id(owner_token))
+        buy_premium(owner)
         invited = _invite(owner, apartment_id, "same_side")
         assert invited.status_code == 201, invited.text
         accepted = _accept(guest, str(invited.json()["code"]))

@@ -19,9 +19,10 @@
 - `platform/riverx` собирает River-клиент на том же pgx pool и ставит `otelriver` (insert/work спаны, пропагация trace в metadata job). Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
 - `platform/testkit/natstest` поднимает `nats:2.15-alpine` с JetStream.
 - `identity` обслуживает телефонный вход: HTTP `/ping` + gRPC `identity.v1` (запрос кода, сессия, refresh, logout, устройство, stub `IssueAccessToken`). Postgres хранит users, hashed OTP, sessions, devices. SMS — порт; без провайдера `SMS_ADAPTER=log`.
-- `membership` обслуживает стороны и роли: gRPC `membership.v1` (`ClaimOwner`, `Authorize`, список квартир пользователя, список участников, `CreateInvite`, `AcceptInvite`, `TransferOwnership`, `RemoveMember`, `CloseTenantSide`). Postgres хранит `user_slots`, `sides` (включая `generation`), `memberships` и `invites`. Один owner на сторону; человек не стоит на обеих сторонах. `resident` занимает сторону `landlord`, пока принятие tenant-приглашения не сделает его `landlord`. `ClaimOwner` берёт слот лимита и пишет owner в одной транзакции (`user_slots` `FOR UPDATE`). Ссылка живёт 7×24 часа; просрочка проверяется на accept. Premium до второго человека на стороне спрашивается у порта; до R4 это stub `MEMBERSHIP_PREMIUM_STUB=deny|allow|users`. `Authorize` отдаёт роль, owner и `tenant_generation`. `CloseTenantSide` доступен только owner стороны арендодателя: в одной транзакции снимает участия нанимателей, увеличивает поколение tenant-стороны и удаляет ссылки на эту сторону. Пустая сторона — no-op без bump.
-- `passport` выдаёт UUID квартиры и хранит статус `provisioning` → `active`, комнаты и технику. Техника привязана к комнате той же квартиры или лежит на квартире (`room_id` null). Owner в таблицах passport не хранится: список участников собирается из membership. Перед созданием passport спрашивает порт `ApartmentLimit` (в R3.1 адаптер `billingstub` всегда разрешает) и вызывает `membership.ClaimOwner`. Перед отдачей паспорта и перед записью комнат passport вызывает `membership.Authorize`; нет ответа — ошибка, данные не отдаются. `getApartment` и список возвращают сохранённые комнаты и технику.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth`, операции `createApartment` / `listApartments` / `getApartment` / `createRoom` / `updateRoom` / `createAppliance` / `updateAppliance` ходят в passport, а `createInvite` / `acceptInvite` / `transferOwnership` / `removeMember` / `closeTenantSide` — в membership. Остальные операции отвечают `501` `not_implemented`. Gateway для паспорта вызывает passport; для приглашений, owner и закрытия стороны — membership. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
+- `membership` обслуживает стороны и роли: gRPC `membership.v1` (`ClaimOwner`, `Authorize`, список квартир пользователя, список участников, `CreateInvite`, `AcceptInvite`, `TransferOwnership`, `RemoveMember`, `CloseTenantSide`). Postgres хранит `user_slots`, `sides` (включая `generation`), `memberships` и `invites`. Один owner на сторону; человек не стоит на обеих сторонах. `resident` занимает сторону `landlord`, пока принятие tenant-приглашения не сделает его `landlord`. `ClaimOwner` берёт слот лимита и пишет owner в одной транзакции (`user_slots` `FOR UPDATE`). Ссылка живёт 7×24 часа; просрочка проверяется на accept. Premium до второго человека на стороне спрашивается у billing по gRPC. `Authorize` отдаёт роль, owner и `tenant_generation`. `CloseTenantSide` доступен только owner стороны арендодателя: в одной транзакции снимает участия нанимателей, увеличивает поколение tenant-стороны и удаляет ссылки на эту сторону. Пустая сторона — no-op без bump.
+- `passport` выдаёт UUID квартиры и хранит статус `provisioning` → `active`, комнаты и технику. Техника привязана к комнате той же квартиры или лежит на квартире (`room_id` null). Owner в таблицах passport не хранится: список участников собирается из membership. Перед созданием passport спрашивает billing `ApartmentLimit` (1 на базе, 5 на Premium) и вызывает `membership.ClaimOwner`. Перед отдачей паспорта и перед записью комнат passport вызывает `membership.Authorize`; нет ответа — ошибка, данные не отдаются. `getApartment` и список возвращают сохранённые комнаты и технику.
+- `billing` хранит entitlement пользователя и уникальный чек магазина. Новый пользователь — `base`, лимит 1. Успешный чек включает `premium`, лимит 5. Цена месяца — 299 ₽. Проверка чека — порт: в compose `STORE_ADAPTER=fake` (чек `ok:…` принимается), боевые адаптеры App Store Server API и Google Play `subscriptionsv2` без секретов в сеть не ходят. Перед магазином billing спрашивает membership: наниматель при живом арендодателе получает отказ. Повтор того же чека — конфликт.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth`, операции `createApartment` / `listApartments` / `getApartment` / `createRoom` / `updateRoom` / `createAppliance` / `updateAppliance` ходят в passport, `createInvite` / `acceptInvite` / `transferOwnership` / `removeMember` / `closeTenantSide` — в membership, `getEntitlement` / `submitPurchase` — в billing. Остальные операции отвечают `501` `not_implemented`. Gateway для паспорта вызывает passport; для приглашений, owner и закрытия стороны — membership; для тарифа — billing. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -47,16 +48,18 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток входа: телефон → gateway `POST /v1/auth/codes` → identity пишет HMAC кода и log-адаптер печатает `dev sms dispatched` → `POST /v1/auth/sessions` создаёт User при первом успехе и выдаёт access JWT (`sid`) + refresh. Обмен кода идёт в транзакции: строка `sign_in_codes` берётся `FOR UPDATE`, повторный consume не создаёт вторую сессию. Refresh ротируется; проигранная гонка ротации — `401`, reuse по-прежнему отзывает сессию. Logout отзывает сессию из `sid`. E2e читает код из `docker compose -p kvartirnik logs identity`. Публичного HTTP, который отдаёт код, нет. Stub JWT тем же draft private key остаётся для изолированных проверок подписи.
 
-Поток создания квартиры: телефон → gateway `POST /v1/apartments` → passport выдаёт UUID и пишет `provisioning` → billing stub отдаёт лимит → membership `ClaimOwner` (слот + owner) → passport ставит `active`. Если `ClaimOwner` отказал и owner не появился, passport удаляет `provisioning` на неотменяемом контексте. Если owner уже есть, а `Activate` не успел, Get/List/повторный Create дожимают активацию и не плодят вторую квартиру. Список и открытие: gateway → passport; passport спрашивает membership, какие квартиры принадлежат вызывающему, и `Authorize` перед отдачей паспорта. Нет роли при существующей квартире — `403` `not_a_member`; неизвестный UUID — `404`.
+Поток создания квартиры: телефон → gateway `POST /v1/apartments` → passport выдаёт UUID и пишет `provisioning` → billing отдаёт лимит 1 или 5 → membership `ClaimOwner` (слот + owner) → passport ставит `active`. Если `ClaimOwner` отказал и owner не появился, passport удаляет `provisioning` на неотменяемом контексте. Если owner уже есть, а `Activate` не успел, Get/List/повторный Create дожимают активацию и не плодят вторую квартиру. Вторая квартира на базе и шестая на Premium — `403` `apartment_limit`. Список и открытие: gateway → passport; passport спрашивает membership, какие квартиры принадлежат вызывающему, и `Authorize` перед отдачей паспорта. Нет роли при существующей квартире — `403` `not_a_member`; неизвестный UUID — `404`.
 
-Поток приглашения: телефон → gateway `POST /v1/apartments/{id}/invites` → membership. Counterparty на пустую сторону не требует Premium; `same_side` на базе — `403` `premium_required`. Accept: gateway → membership; неизвестный код — `404`, старше 7×24 часов — `410` `invite_expired`, повтор того же человека — то же участие. Принятие tenant-ссылки в «живу сам» переводит пригласившего в `landlord`. Передача owner и закрытие соучастника — только текущий owner своей стороны. Закрытие стороны нанимателя: gateway `POST /v1/apartments/{id}/tenant-side/closure` → membership; только owner арендодателя; ушедшие на следующем `GET` получают `403`; паспорт квартиры остаётся. Повтор close пустой стороны — `204` без нового bump. Комнаты и техника: gateway `POST/PATCH .../rooms` и `.../appliances` → passport; участник любой стороны пишет; вторая сторона видит то же имя и ту же привязку. После close ушедший получает `403`, арендодатель видит прежние комнаты и технику. Счётчики и billing HTTP остаются `501`. Событие `appliance.replaced` для history не публикуется до R7. Локальный compose включает `MEMBERSHIP_STUB_DEBUG`: e2e выдаёт Premium, состаривает ссылку и читает поколение через HTTP membership, не через gateway.
+Поток приглашения: телефон → gateway `POST /v1/apartments/{id}/invites` → membership. Counterparty на пустую сторону не требует Premium; `same_side` на базе — `403` `premium_required`. Accept: gateway → membership; неизвестный код — `404`, старше 7×24 часов — `410` `invite_expired`, повтор того же человека — то же участие. Принятие tenant-ссылки в «живу сам» переводит пригласившего в `landlord`. Передача owner и закрытие соучастника — только текущий owner своей стороны. Закрытие стороны нанимателя: gateway `POST /v1/apartments/{id}/tenant-side/closure` → membership; только owner арендодателя; ушедшие на следующем `GET` получают `403`; паспорт квартиры остаётся. Повтор close пустой стороны — `204` без нового bump. Комнаты и техника: gateway `POST/PATCH .../rooms` и `.../appliances` → passport; участник любой стороны пишет; вторая сторона видит то же имя и ту же привязку. После close ушедший получает `403`, арендодатель видит прежние комнаты и технику. Счётчики остаются `501`. Событие `appliance.replaced` для history не публикуется до R7. Локальный compose включает `MEMBERSHIP_STUB_DEBUG`: e2e состаривает ссылку и читает поколение через HTTP membership, не через gateway.
+
+Поток тарифа: телефон → gateway `GET /v1/me/entitlement` → billing. Покупка: `POST /v1/billing/purchases` с `store` и непрозрачным чеком. Billing спрашивает membership, можно ли платить; наниматель при живом арендодателе — `403` `tenant_cannot_purchase` до проверки магазина. Fake-чек `ok:…` включает Premium; отказ магазина оставляет базу; повтор чека — `409`. После Premium `same_side` проходит, лимит квартир становится 5.
 
 Gateway:
 
 ```
 internal/gateway/gateway.go
 internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [operational]
-  handler.go / content.go / auth_ops.go / passport.go / membership.go / unimplemented.go  живые операции; остальное → 501
+  handler.go / content.go / auth_ops.go / passport.go / membership.go / billing.go / unimplemented.go  живые операции; остальное → 501
   auth.go                                         bearer JWT; публичные auth POST без токена
   errors.go                                       JSON 404/405 вместо text/plain ServeMux
 platform/idempotency                              replay Idempotency-Key после JWT
@@ -64,6 +67,7 @@ internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, d
 internal/gateway/internal/adapters/identitygrpc/  клиент IdentityService, deadline 2s
 internal/gateway/internal/adapters/passportgrpc/  клиент PassportService, deadline 2s
 internal/gateway/internal/adapters/membershipgrpc/ клиент MembershipService, deadline 2s
+internal/gateway/internal/adapters/billinggrpc/   клиент BillingService, deadline 2s
 ```
 
 Identity:
@@ -82,12 +86,12 @@ migrations/identity/000002_login.up.sql         users, sign_in_codes, sessions, 
 Membership:
 
 ```
-internal/membership/membership.go               Config: DATABASE_URL, GRPC_LISTEN_ADDR
+internal/membership/membership.go               Config: DATABASE_URL, GRPC_LISTEN_ADDR, BILLING_GRPC_ADDR
 internal/membership/internal/domain/            Role, Side, Membership, ErrXxx
 internal/membership/internal/app/               ClaimOwner, Authorize, invites, TransferOwnership, RemoveMember, CloseTenantSide
 internal/membership/internal/adapters/postgres/ queries/*.sql -> sqlcgen/
 internal/membership/internal/adapters/grpcserver/
-internal/membership/internal/adapters/premiumstub/  deny|allow|users до R4
+internal/membership/internal/adapters/billinggrpc/  HasPremium
 internal/membership/internal/adapters/stubdebug/    локальные /debug/* при MEMBERSHIP_STUB_DEBUG
 proto/membership/v1/membership.proto
 migrations/membership/000002_sides.up.sql       user_slots, sides, memberships
@@ -97,17 +101,33 @@ migrations/membership/000003_invites.up.sql     invites, TTL 7×24h
 Passport:
 
 ```
-internal/passport/passport.go                   Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR
+internal/passport/passport.go                   Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, BILLING_GRPC_ADDR
 internal/passport/internal/domain/              Apartment, Room, Appliance, Role, View, ErrXxx
 internal/passport/internal/app/                 CreateApartment, ListApartments, GetApartment, rooms, appliances
 internal/passport/internal/adapters/postgres/   queries/*.sql -> sqlcgen/
 internal/passport/internal/adapters/membershipgrpc/
-internal/passport/internal/adapters/billingstub/  always-allow лимит до R4
+internal/passport/internal/adapters/billinggrpc/  ApartmentLimit
 internal/passport/internal/adapters/ids/        UUID квартиры, комнаты и техники (app не импортирует google/uuid)
 internal/passport/internal/adapters/grpcserver/
 proto/passport/v1/passport.proto
 migrations/passport/000002_apartments.up.sql    apartments (id, status)
 migrations/passport/000003_rooms_appliances.up.sql  rooms, appliances (room_id nullable, FK на комнату той же квартиры)
+```
+
+Billing:
+
+```
+internal/billing/billing.go                     Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, STORE_ADAPTER
+internal/billing/internal/domain/               Plan, Store, Entitlement, NFR-8
+internal/billing/internal/app/                  GetEntitlement, SubmitPurchase, ApartmentLimit, HasPremium
+internal/billing/internal/adapters/postgres/    entitlements, store_receipts
+internal/billing/internal/adapters/storefake/   чек ok:… в compose
+internal/billing/internal/adapters/appstore/    Get Transaction Info, без секретов не ходит в сеть
+internal/billing/internal/adapters/googleplay/  subscriptionsv2.get, без секретов не ходит в сеть
+internal/billing/internal/adapters/membershipgrpc/
+internal/billing/internal/adapters/grpcserver/
+proto/billing/v1/billing.proto
+migrations/billing/000002_entitlement.up.sql    entitlements, store_receipts UNIQUE(store, receipt)
 ```
 
 Когда домен оживает: в `unimplemented.go` метод переезжает в свой файл и вызывает `<domain>grpc`. В e2e `IMPLEMENTED` в `test_contract.py` добавляется `operationId`: тег может быть жив только частично (`metering` ещё отдаёт счётчики как `501`). `GET /ping` по-прежнему не генерируется.

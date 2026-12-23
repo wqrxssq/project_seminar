@@ -2,12 +2,14 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-23 — **Базовый лимит квартир ломает e2e, где один пользователь создаёт две квартиры**. После R4 вторая квартира на базе — `403` `apartment_limit`. Тест ролей логинится заново на каждую роль; Premium в приглашениях покупается fake-чеком `ok:<uuid>` через gateway, не через membership debug.
+- 2026-12-23 — **buf STANDARD не даёт двум RPC вернуть одно сообщение `Entitlement`**. Ответы называются `GetEntitlementResponse` и `SubmitPurchaseResponse`.
 - 2026-12-20 — **Wrap-up R2 оставил R2 без `[x]`**, потому что PR #16 ещё не был влит. После merge отметку ставит wrap-up следующего среза, а не повторная реализация пункта.
 - 2026-12-20 — **Пустой proto `Appliance.room_id` — это JSON `null`**. Поле уже было `string`, `optional` сменил бы cardinality. Gateway кладёт пустую строку в `room_id: null`. Идемпотентность 501 после R3.4 проверяется на `POST .../meters`.
 - 2026-12-20 — **Повтор close пустой tenant-стороны не двигает поколение**. Иначе retry после успеха сдвинул бы occupancy и R7 потерял бы привязку документов. Публичного HTTP для поколения нет: e2e читает `GET membership:18083/debug/apartments/{id}/tenant-generation` при `MEMBERSHIP_STUB_DEBUG`.
 - 2026-12-20 — **Close tenant side удаляет ссылки с `invited_side = tenant`**. Иначе ушедший принимает старую 7-дневную ссылку и снова открывает квартиру. Landlord `same_side` ссылки остаются.
 - 2026-12-20 — **CHECK `invites_ttl` не даёт состарить ссылку одним `expires_at`**. Debug expire сдвигает и `created_at` на 8 суток назад, иначе UPDATE падает с 23514. Продуктовый TTL по-прежнему 7×24 часа от создания.
-- 2026-12-20 — **Premium stub не ходит в billing**. Локально `MEMBERSHIP_PREMIUM_STUB=users` и `POST membership:18083/debug/premium`. Gateway эти маршруты не проксирует. Режим `deny` — база, `allow` — все Premium.
+- 2026-12-20 — **Premium stub не ходил в billing**. С R4 membership спрашивает billing; debug Premium снят. `MEMBERSHIP_STUB_DEBUG` оставляет expire ссылки и tenant generation.
 - 2026-12-20 — **Компенсация create нельзя делать на том же ctx**. После таймаута ClaimOwner родительский context уже отменён, `DeleteProvisioning` молча не срабатывает и остаётся `provisioning`. Удаляй на `context.WithoutCancel` со своим timeout и не глотай ошибку.
 - 2026-12-20 — **Schemathesis `include(tag=passport)` тянет и комнаты**. Тег жив частично, поэтому `test_contract.py` фильтрует `operation_id`. Повторный `include(func=x-implemented)` после тега операции 501 не отсёк.
 - 2026-12-20 — **oapi-codegen не проверяет enum тела `CreateApartmentRequest.role`**. `{"role":"AAA"}` доходит до хендлера; passport отвечает `InvalidArgument`, gateway мапит это в JSON 400. Пустое тело и битый UUID в path тоже 400 — эти ответы должны быть в OpenAPI, иначе schemathesis считает их undocumented.

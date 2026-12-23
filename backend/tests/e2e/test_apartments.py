@@ -64,8 +64,8 @@ def test_create_apartment_rejects_bad_body(authed: httpx.Client) -> None:
 
 
 def test_create_list_get_empty_passport(gateway: httpx.Client) -> None:
-    with _authed(gateway) as client:
-        for role in ("landlord", "tenant", "resident"):
+    for role in ("landlord", "tenant", "resident"):
+        with _authed(gateway) as client:
             created = _create(client, role)
             assert created.status_code == 201, created.text
             body = created.json()

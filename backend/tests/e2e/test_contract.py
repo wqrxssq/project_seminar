@@ -34,6 +34,8 @@ IMPLEMENTED = [
     "updateRoom",
     "createAppliance",
     "updateAppliance",
+    "getEntitlement",
+    "submitPurchase",
 ]
 
 
