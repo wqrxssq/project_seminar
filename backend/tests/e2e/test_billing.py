@@ -170,6 +170,41 @@ def test_tenant_with_landlord_cannot_purchase(gateway: httpx.Client) -> None:
         assert entitled.json()["plan"] == "base"
 
 
+def test_landlord_premium_opens_tenant_same_side(gateway: httpx.Client) -> None:
+    with (
+        _session_client(gateway) as landlord,
+        _session_client(gateway) as tenant,
+        _session_client(gateway) as guest,
+    ):
+        created = _create(landlord, "landlord")
+        assert created.status_code == 201, created.text
+        apartment_id = str(created.json()["id"])
+        invited = _invite(landlord, apartment_id, "counterparty")
+        assert invited.status_code == 201, invited.text
+        accepted = _accept(tenant, str(invited.json()["code"]))
+        assert accepted.status_code == 200, accepted.text
+
+        denied = _invite(tenant, apartment_id, "same_side")
+        assert denied.status_code == 403, denied.text
+        assert denied.json()["error"]["code"] == "premium_required"
+
+        bought = _purchase(landlord, f"ok:{uuid.uuid4()}")
+        assert bought.status_code == 200, bought.text
+        assert bought.json()["plan"] == "premium"
+
+        same = _invite(tenant, apartment_id, "same_side")
+        assert same.status_code == 201, same.text
+        joined = _accept(guest, str(same.json()["code"]))
+        assert joined.status_code == 200, joined.text
+        assert joined.json()["role"] == "tenant"
+        assert joined.json()["owner"] is False
+
+        entitled = tenant.get("/v1/me/entitlement")
+        assert entitled.status_code == 200, entitled.text
+        assert entitled.json()["plan"] == "base"
+        assert entitled.json()["apartment_limit"] == 1
+
+
 def test_tenant_without_landlord_can_purchase_and_invite(gateway: httpx.Client) -> None:
     with _session_client(gateway) as owner, _session_client(gateway) as guest:
         created = _create(owner, "tenant")

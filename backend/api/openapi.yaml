@@ -962,9 +962,11 @@ paths:
         is already on one side of this apartment is not accepted onto the other.
 
         same_side invites another person into the caller's role. That is a
-        Premium feature. On the base plan the invite is refused and the client
-        is shown purchase. The invited person has the same actions and is not
-        owner.
+        Premium feature. The invite is refused with premium_required unless
+        the inviter has Premium or the apartment landlord or resident payer
+        has Premium. The landlord's Premium opens same-side access for both
+        sides; it is not copied onto the tenant. The invited person has the
+        same actions and is not owner.
 
         membership asks billing before a second person joins a side.
       parameters:

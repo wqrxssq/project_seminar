@@ -45,12 +45,8 @@ func (uc *CreateInvite) Handle(ctx context.Context, rawApartmentID, rawUserID, r
 			return fmt.Errorf("load membership: %w", err)
 		}
 		if kind == domain.InviteSameSide {
-			ok, err := uc.premium.HasPremium(ctx, userID)
-			if err != nil {
-				return fmt.Errorf("premium: %w", err)
-			}
-			if !ok {
-				return domain.ErrPremiumRequired
+			if err := requireSameSidePremium(ctx, uc.store, uc.premium, apartmentID, userID); err != nil {
+				return err
 			}
 		}
 		code, err := uc.codes.NewCode()
