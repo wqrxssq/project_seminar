@@ -284,12 +284,3 @@ def test_owner_transfer_and_co_member_removal(gateway: httpx.Client) -> None:
     finally:
         owner.close()
         guest.close()
-
-
-def test_close_tenant_side_stays_unimplemented(authed: httpx.Client) -> None:
-    resp = authed.post(
-        f"/v1/apartments/{uuid.uuid4()}/tenant-side/closure",
-        headers={"Idempotency-Key": str(uuid.uuid4())},
-    )
-    assert resp.status_code == 501
-    assert resp.json()["error"]["code"] == "not_implemented"

@@ -87,6 +87,30 @@ func TestNewMemberIsNotOwner(t *testing.T) {
 	assert.Equal(t, domain.SideTenant, got.Side)
 }
 
+func TestCloseTenantSideError(t *testing.T) {
+	t.Parallel()
+	apt, err := domain.ParseApartmentID(apartmentID)
+	require.NoError(t, err)
+	user, err := domain.ParseUserID(userID)
+	require.NoError(t, err)
+
+	landlord, err := domain.NewOwner(apt, user, domain.RoleLandlord)
+	require.NoError(t, err)
+	require.NoError(t, landlord.CloseTenantSideError())
+
+	resident, err := domain.NewOwner(apt, user, domain.RoleResident)
+	require.NoError(t, err)
+	require.NoError(t, resident.CloseTenantSideError())
+
+	coLandlord, err := domain.NewMember(apt, user, domain.RoleLandlord)
+	require.NoError(t, err)
+	require.ErrorIs(t, coLandlord.CloseTenantSideError(), domain.ErrNotOwner)
+
+	tenant, err := domain.NewOwner(apt, user, domain.RoleTenant)
+	require.NoError(t, err)
+	require.ErrorIs(t, tenant.CloseTenantSideError(), domain.ErrWrongSide)
+}
+
 func TestBecomeLandlord(t *testing.T) {
 	t.Parallel()
 	apt, err := domain.ParseApartmentID(apartmentID)

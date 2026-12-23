@@ -44,6 +44,7 @@ func TestClaimOwnerAndAuthorize(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "tenant", got.GetRole())
 	assert.True(t, got.GetOwner())
+	assert.Equal(t, int32(domain.DefaultTenantGeneration), got.GetTenantGeneration())
 
 	_, err = client.Authorize(rpcCtx(t), &membershipv1.AuthorizeRequest{
 		ApartmentId: apartmentID,
@@ -82,6 +83,45 @@ func TestCreateInviteAndPremiumRequired(t *testing.T) {
 	assert.Equal(t, codes.FailedPrecondition, status.Code(err))
 }
 
+func TestCloseTenantSideAndAuthorizeGeneration(t *testing.T) {
+	t.Parallel()
+	client := start(t)
+	_, err := client.ClaimOwner(rpcCtx(t), &membershipv1.ClaimOwnerRequest{
+		ApartmentId:    apartmentID,
+		UserId:         userID,
+		Role:           "landlord",
+		ApartmentLimit: 5,
+	})
+	require.NoError(t, err)
+
+	_, err = client.CloseTenantSide(rpcCtx(t), &membershipv1.CloseTenantSideRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+	})
+	require.NoError(t, err)
+
+	got, err := client.Authorize(rpcCtx(t), &membershipv1.AuthorizeRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, int32(domain.DefaultTenantGeneration), got.GetTenantGeneration())
+
+	_, err = client.ClaimOwner(rpcCtx(t), &membershipv1.ClaimOwnerRequest{
+		ApartmentId:    apartmentID,
+		UserId:         otherUser,
+		Role:           "tenant",
+		ApartmentLimit: 5,
+	})
+	require.NoError(t, err)
+	_, err = client.CloseTenantSide(rpcCtx(t), &membershipv1.CloseTenantSideRequest{
+		ApartmentId: apartmentID,
+		UserId:      otherUser,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
 func TestClaimOwnerRejectsBadRole(t *testing.T) {
 	t.Parallel()
 	client := start(t)
@@ -108,6 +148,7 @@ func start(t *testing.T) membershipv1.MembershipServiceClient {
 		app.NewAcceptInvite(store, passthroughTx{}, denyPremium{}, systemClock{}),
 		app.NewTransferOwnership(store, passthroughTx{}),
 		app.NewRemoveMember(store, passthroughTx{}),
+		app.NewCloseTenantSide(store, passthroughTx{}),
 		logger,
 	)
 
@@ -169,11 +210,19 @@ func (passthroughTx) WithinTx(ctx context.Context, fn func(context.Context) erro
 }
 
 type memStore struct {
-	rows map[string]domain.Membership
+	rows        map[string]domain.Membership
+	generations map[string]int
 }
 
 func newMemStore() *memStore {
-	return &memStore{rows: make(map[string]domain.Membership)}
+	return &memStore{
+		rows:        make(map[string]domain.Membership),
+		generations: make(map[string]int),
+	}
+}
+
+func sideKey(apartmentID domain.ApartmentID, side domain.Side) string {
+	return string(apartmentID) + "/" + string(side)
 }
 
 func key(apartmentID domain.ApartmentID, userID domain.UserID) string {
@@ -200,7 +249,13 @@ func (s *memStore) CountByUser(_ context.Context, userID domain.UserID) (int, er
 	return n, nil
 }
 
-func (s *memStore) InsertSide(context.Context, domain.ApartmentID, domain.Side) error { return nil }
+func (s *memStore) InsertSide(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	key := sideKey(apartmentID, side)
+	if _, ok := s.generations[key]; !ok {
+		s.generations[key] = domain.DefaultTenantGeneration
+	}
+	return nil
+}
 
 func (s *memStore) InsertOwner(_ context.Context, m domain.Membership) error {
 	s.rows[key(m.ApartmentID, m.UserID)] = m
@@ -225,6 +280,37 @@ func (s *memStore) ListByApartment(_ context.Context, apartmentID domain.Apartme
 		}
 	}
 	return out, nil
+}
+
+func (s *memStore) GetTenantGeneration(_ context.Context, apartmentID domain.ApartmentID) (int, error) {
+	got, ok := s.generations[sideKey(apartmentID, domain.SideTenant)]
+	if !ok {
+		return domain.DefaultTenantGeneration, nil
+	}
+	return got, nil
+}
+
+func (s *memStore) BumpTenantGeneration(_ context.Context, apartmentID domain.ApartmentID) error {
+	key := sideKey(apartmentID, domain.SideTenant)
+	got, ok := s.generations[key]
+	if !ok {
+		return app.ErrNotFound
+	}
+	s.generations[key] = got + 1
+	return nil
+}
+
+func (s *memStore) DeleteSideMemberships(_ context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	for key, row := range s.rows {
+		if row.ApartmentID == apartmentID && row.Side == side {
+			delete(s.rows, key)
+		}
+	}
+	return nil
+}
+
+func (s *memStore) DeleteInvitesBySide(context.Context, domain.ApartmentID, domain.Side) error {
+	return nil
 }
 
 func (s *memStore) LockApartment(context.Context, domain.ApartmentID) error { return nil }

@@ -221,6 +221,70 @@ func (r *Repository) DeleteMembership(ctx context.Context, apartmentID domain.Ap
 	return nil
 }
 
+func (r *Repository) GetTenantGeneration(ctx context.Context, apartmentID domain.ApartmentID) (int, error) {
+	apt, err := uuid.Parse(string(apartmentID))
+	if err != nil {
+		return 0, domain.ErrInvalidApartmentID
+	}
+	got, err := r.queries(ctx).GetSideGeneration(ctx, sqlcgen.GetSideGenerationParams{
+		ApartmentID: apt,
+		Side:        string(domain.SideTenant),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.DefaultTenantGeneration, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("get tenant generation: %w", err)
+	}
+	return int(got), nil
+}
+
+func (r *Repository) BumpTenantGeneration(ctx context.Context, apartmentID domain.ApartmentID) error {
+	apt, err := uuid.Parse(string(apartmentID))
+	if err != nil {
+		return domain.ErrInvalidApartmentID
+	}
+	n, err := r.queries(ctx).BumpSideGeneration(ctx, sqlcgen.BumpSideGenerationParams{
+		ApartmentID: apt,
+		Side:        string(domain.SideTenant),
+	})
+	if err != nil {
+		return fmt.Errorf("bump tenant generation: %w", err)
+	}
+	if n == 0 {
+		return app.ErrNotFound
+	}
+	return nil
+}
+
+func (r *Repository) DeleteSideMemberships(ctx context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	apt, err := uuid.Parse(string(apartmentID))
+	if err != nil {
+		return domain.ErrInvalidApartmentID
+	}
+	if err := r.queries(ctx).DeleteSideMemberships(ctx, sqlcgen.DeleteSideMembershipsParams{
+		ApartmentID: apt,
+		Side:        string(side),
+	}); err != nil {
+		return fmt.Errorf("delete side memberships: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) DeleteInvitesBySide(ctx context.Context, apartmentID domain.ApartmentID, side domain.Side) error {
+	apt, err := uuid.Parse(string(apartmentID))
+	if err != nil {
+		return domain.ErrInvalidApartmentID
+	}
+	if err := r.queries(ctx).DeleteInvitesBySide(ctx, sqlcgen.DeleteInvitesBySideParams{
+		ApartmentID: apt,
+		InvitedSide: string(side),
+	}); err != nil {
+		return fmt.Errorf("delete invites by side: %w", err)
+	}
+	return nil
+}
+
 func (r *Repository) InsertInvite(ctx context.Context, invite domain.Invite) error {
 	apt, creator, err := parseIDs(invite.ApartmentID, invite.CreatedBy)
 	if err != nil {

@@ -111,6 +111,16 @@ func (c *Client) RemoveMember(ctx context.Context, apartmentID, userID, memberID
 	return mapErr(err)
 }
 
+func (c *Client) CloseTenantSide(ctx context.Context, apartmentID, userID string) error {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	_, err := c.api.CloseTenantSide(ctx, &membershipv1.CloseTenantSideRequest{
+		ApartmentId: apartmentID,
+		UserId:      userID,
+	})
+	return mapErr(err)
+}
+
 func mapErr(err error) error {
 	if err == nil {
 		return nil

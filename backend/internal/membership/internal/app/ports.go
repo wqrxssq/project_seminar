@@ -25,6 +25,10 @@ type Store interface {
 	DeleteMembership(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error
 	ListByUser(ctx context.Context, userID domain.UserID) ([]domain.Membership, error)
 	ListByApartment(ctx context.Context, apartmentID domain.ApartmentID) ([]domain.Membership, error)
+	GetTenantGeneration(ctx context.Context, apartmentID domain.ApartmentID) (int, error)
+	BumpTenantGeneration(ctx context.Context, apartmentID domain.ApartmentID) error
+	DeleteSideMemberships(ctx context.Context, apartmentID domain.ApartmentID, side domain.Side) error
+	DeleteInvitesBySide(ctx context.Context, apartmentID domain.ApartmentID, side domain.Side) error
 	InsertInvite(ctx context.Context, invite domain.Invite) error
 	GetInvite(ctx context.Context, code string) (domain.Invite, error)
 	GetInviteForUpdate(ctx context.Context, code string) (domain.Invite, error)

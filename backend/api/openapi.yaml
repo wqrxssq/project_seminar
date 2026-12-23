@@ -10,8 +10,8 @@ info:
 
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories, phone login, apartment
-    create/list/get, invites, owner transfer, and co-member removal
-    through api-gateway).
+    create/list/get, invites, owner transfer, co-member removal, and
+    tenant-side closure through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -1092,18 +1092,22 @@ paths:
       tags: [membership]
       operationId: closeTenantSide
       summary: Close the whole tenant side
+      x-implemented: true
       description: |
-        Not implemented. Only the landlord-side owner. One membership
-        transaction revokes tenant memberships and bumps the tenant generation.
-        passport, metering, payments, and history keep their rows. documents
-        filters later reads by that generation. calendar finds an empty
-        recipient list for the closed side when a due day arrives.
+        Only the landlord-side owner. One membership transaction revokes
+        tenant memberships and bumps the tenant generation. An already empty
+        tenant side is a no-op and leaves generation unchanged. passport,
+        metering, payments, and history keep their rows. documents filters
+        later reads by that generation. calendar finds an empty recipient
+        list for the closed side when a due day arrives.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "204":
-          description: Not implemented.
+          description: Tenant memberships are gone. Repeating close on an empty side is a no-op.
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":

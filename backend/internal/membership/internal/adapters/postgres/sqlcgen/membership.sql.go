@@ -12,6 +12,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const bumpSideGeneration = `-- name: BumpSideGeneration :execrows
+UPDATE sides
+SET generation = generation + 1
+WHERE apartment_id = $1 AND side = $2
+`
+
+type BumpSideGenerationParams struct {
+	ApartmentID uuid.UUID
+	Side        string
+}
+
+func (q *Queries) BumpSideGeneration(ctx context.Context, arg BumpSideGenerationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, bumpSideGeneration, arg.ApartmentID, arg.Side)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const clearOwner = `-- name: ClearOwner :exec
 UPDATE memberships
 SET is_owner = false
@@ -59,6 +78,21 @@ func (q *Queries) CountUserApartments(ctx context.Context, userID uuid.UUID) (in
 	return column_1, err
 }
 
+const deleteInvitesBySide = `-- name: DeleteInvitesBySide :exec
+DELETE FROM invites
+WHERE apartment_id = $1 AND invited_side = $2
+`
+
+type DeleteInvitesBySideParams struct {
+	ApartmentID uuid.UUID
+	InvitedSide string
+}
+
+func (q *Queries) DeleteInvitesBySide(ctx context.Context, arg DeleteInvitesBySideParams) error {
+	_, err := q.db.Exec(ctx, deleteInvitesBySide, arg.ApartmentID, arg.InvitedSide)
+	return err
+}
+
 const deleteMembership = `-- name: DeleteMembership :execrows
 DELETE FROM memberships
 WHERE apartment_id = $1 AND user_id = $2
@@ -75,6 +109,21 @@ func (q *Queries) DeleteMembership(ctx context.Context, arg DeleteMembershipPara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteSideMemberships = `-- name: DeleteSideMemberships :exec
+DELETE FROM memberships
+WHERE apartment_id = $1 AND side = $2
+`
+
+type DeleteSideMembershipsParams struct {
+	ApartmentID uuid.UUID
+	Side        string
+}
+
+func (q *Queries) DeleteSideMemberships(ctx context.Context, arg DeleteSideMembershipsParams) error {
+	_, err := q.db.Exec(ctx, deleteSideMemberships, arg.ApartmentID, arg.Side)
+	return err
 }
 
 const expireInvite = `-- name: ExpireInvite :execrows
@@ -173,6 +222,24 @@ func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (G
 		&i.IsOwner,
 	)
 	return i, err
+}
+
+const getSideGeneration = `-- name: GetSideGeneration :one
+SELECT generation
+FROM sides
+WHERE apartment_id = $1 AND side = $2
+`
+
+type GetSideGenerationParams struct {
+	ApartmentID uuid.UUID
+	Side        string
+}
+
+func (q *Queries) GetSideGeneration(ctx context.Context, arg GetSideGenerationParams) (int32, error) {
+	row := q.db.QueryRow(ctx, getSideGeneration, arg.ApartmentID, arg.Side)
+	var generation int32
+	err := row.Scan(&generation)
+	return generation, err
 }
 
 const insertInvite = `-- name: InsertInvite :exec

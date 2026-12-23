@@ -17,6 +17,9 @@ service MembershipService {
   rpc AcceptInvite(AcceptInviteRequest) returns (AcceptInviteResponse);
   rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
   rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  // CloseTenantSide revokes every tenant membership and bumps tenant generation.
+  // Only the landlord-side owner. An already empty tenant side is a no-op.
+  rpc CloseTenantSide(CloseTenantSideRequest) returns (CloseTenantSideResponse);
 }
 
 message ClaimOwnerRequest {
@@ -36,6 +39,8 @@ message AuthorizeRequest {
 message AuthorizeResponse {
   string role = 1;
   bool owner = 2;
+  // tenant_generation is the current tenant-side occupancy. Missing side is 1.
+  int32 tenant_generation = 3;
 }
 
 message ListUserApartmentsRequest {
@@ -104,3 +109,10 @@ message RemoveMemberRequest {
 }
 
 message RemoveMemberResponse {}
+
+message CloseTenantSideRequest {
+  string apartment_id = 1;
+  string user_id = 2;
+}
+
+message CloseTenantSideResponse {}
