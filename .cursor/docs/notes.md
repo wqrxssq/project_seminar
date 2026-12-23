@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-23 — **Compose-цикл billing ↔ membership**. Billing ждёт healthy membership (NFR-8), membership зовёт billing по gRPC, но в `depends_on` billing не ставит: иначе `compose up --wait` не стартует. Gateway и passport ждут оба.
 - 2026-12-23 — **Базовый лимит квартир ломает e2e, где один пользователь создаёт две квартиры**. После R4 вторая квартира на базе — `403` `apartment_limit`. Тест ролей логинится заново на каждую роль; Premium в приглашениях покупается fake-чеком `ok:<uuid>` через gateway, не через membership debug.
 - 2026-12-23 — **buf STANDARD не даёт двум RPC вернуть одно сообщение `Entitlement`**. Ответы называются `GetEntitlementResponse` и `SubmitPurchaseResponse`.
 - 2026-12-20 — **Wrap-up R2 оставил R2 без `[x]`**, потому что PR #16 ещё не был влит. После merge отметку ставит wrap-up следующего среза, а не повторная реализация пункта.
