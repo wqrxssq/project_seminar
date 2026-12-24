@@ -46,16 +46,26 @@ func (c *Client) Send(ctx context.Context, push app.Push) error {
 	if c.credentials == "" || c.client == nil {
 		return errors.New("fcm credentials missing")
 	}
-	_, err := c.client.Send(ctx, &messaging.Message{
-		Token: push.Token, //nolint:staticcheck // FCM registration tokens still use Message.Token; Fid is an installation id
-
-		Android: &messaging.AndroidConfig{
-			CollapseKey: push.CollapseID,
-		},
-		Notification: &messaging.Notification{Title: "kvartirnik", Body: string(push.Type)},
-	})
+	_, err := c.client.Send(ctx, message(push))
 	if err != nil {
 		return fmt.Errorf("fcm send: %w", err)
 	}
 	return nil
+}
+
+// message builds a notification payload. FCM ignores collapse_key on
+// notification messages, and more than four keys can drop other due pushes.
+// Tag replaces the same tray notification on retry (ADR 0014).
+func message(push app.Push) *messaging.Message {
+	return &messaging.Message{
+		Token: push.Token, //nolint:staticcheck // FCM registration tokens still use Message.Token; Fid is an installation id
+		Android: &messaging.AndroidConfig{
+			Notification: &messaging.AndroidNotification{
+				Title: "kvartirnik",
+				Body:  string(push.Type),
+				Tag:   push.CollapseID,
+			},
+		},
+		Notification: &messaging.Notification{Title: "kvartirnik", Body: string(push.Type)},
+	}
 }

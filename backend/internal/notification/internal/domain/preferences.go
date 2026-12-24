@@ -1,5 +1,10 @@
 package domain
 
+import (
+	"crypto/sha256"
+	"encoding/hex"
+)
+
 // Type is one FR-13 push switch.
 type Type string
 
@@ -73,9 +78,11 @@ type Device struct {
 	Timezone  string
 }
 
-// CollapseID is the unique delivery key used as the APNs/FCM collapse id.
+// CollapseID is the provider collapse id for one unique delivery key.
+// SHA-256 hex is 64 bytes, which is the APNs apns-collapse-id limit.
 func CollapseID(userID UserID, taskID TaskID, day Date, kind Type) string {
-	return string(userID) + ":" + string(taskID) + ":" + string(day) + ":" + string(kind)
+	sum := sha256.Sum256([]byte(string(userID) + ":" + string(taskID) + ":" + string(day) + ":" + string(kind)))
+	return hex.EncodeToString(sum[:])
 }
 
 // Delivery is one recorded push.

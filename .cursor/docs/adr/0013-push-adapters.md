@@ -1,6 +1,6 @@
 # 0013. Доставка пушей: fake, APNs HTTP/2, FCM Admin SDK
 
-- Статус: accepted
+- Статус: accepted (collapse id superseded by 0014)
 - Дата: 2026-12-24
 
 ## Контекст и проблема

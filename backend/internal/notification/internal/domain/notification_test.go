@@ -38,8 +38,26 @@ func TestLocalDayUsesDeviceZone(t *testing.T) {
 	assert.Equal(t, domain.Date("2026-11-17"), tokyo)
 }
 
-func TestCollapseIDJoinsUniqueKey(t *testing.T) {
+func TestCollapseIDFitsAPNsAndStaysStable(t *testing.T) {
 	t.Parallel()
-	got := domain.CollapseID("user", "task", "2026-11-16", domain.TypeDocumentDeadlines)
-	assert.Equal(t, "user:task:2026-11-16:document_deadlines", got)
+	user := domain.UserID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+	task := domain.TaskID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+	day := domain.Date("2026-12-31")
+
+	for _, kind := range []domain.Type{
+		domain.TypeReadings, domain.TypePayments, domain.TypeMaintenance, domain.TypeDocumentDeadlines,
+	} {
+		raw := string(user) + ":" + string(task) + ":" + string(day) + ":" + string(kind)
+		require.Greater(t, len(raw), 64)
+
+		got := domain.CollapseID(user, task, day, kind)
+		assert.LessOrEqual(t, len(got), 64)
+		assert.Equal(t, got, domain.CollapseID(user, task, day, kind))
+		assert.NotEqual(t, raw, got)
+	}
+
+	assert.NotEqual(t,
+		domain.CollapseID(user, task, day, domain.TypeReadings),
+		domain.CollapseID(user, task, day, domain.TypePayments),
+	)
 }
