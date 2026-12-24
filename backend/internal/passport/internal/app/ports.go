@@ -41,7 +41,7 @@ type UserApartment struct {
 	Role        domain.Role
 }
 
-// Entitlements answers the apartment cap. R3.1 uses an always-allow stub.
+// Entitlements answers the apartment cap of 1 or 5.
 type Entitlements interface {
 	ApartmentLimit(ctx context.Context, userID domain.UserID) (int, error)
 }

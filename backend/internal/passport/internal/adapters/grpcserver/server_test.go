@@ -13,7 +13,6 @@ import (
 	"google.golang.org/grpc/status"
 
 	passportv1 "github.com/wqrxssq/project_seminar/backend/internal/gen/passport/v1"
-	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/billingstub"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/grpcserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/domain"
@@ -115,7 +114,7 @@ func start(t *testing.T) passportv1.PassportServiceClient {
 	logger := slog.New(slog.DiscardHandler)
 	ids := seqIDs{}
 	api := grpcserver.NewServer(
-		app.NewCreateApartment(store, members, billingstub.New(), ids, passthroughTx{}),
+		app.NewCreateApartment(store, members, allowLimit{}, ids, passthroughTx{}),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
 		app.NewCreateRoom(store, members, ids),
@@ -359,4 +358,10 @@ func (m *fakeMembership) ListUserApartments(_ context.Context, userID domain.Use
 
 func (m *fakeMembership) ListMembers(_ context.Context, apartmentID domain.ApartmentID) ([]domain.Member, error) {
 	return append([]domain.Member(nil), m.members[apartmentID]...), nil
+}
+
+type allowLimit struct{}
+
+func (allowLimit) ApartmentLimit(context.Context, domain.UserID) (int, error) {
+	return 5, nil
 }

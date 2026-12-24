@@ -90,16 +90,6 @@ func (s *Server) ListHistory(context.Context, ListHistoryRequestObject) (ListHis
 	return notImplemented[ListHistoryResponseObject]()
 }
 
-// billing
-
-func (s *Server) GetEntitlement(context.Context, GetEntitlementRequestObject) (GetEntitlementResponseObject, error) {
-	return notImplemented[GetEntitlementResponseObject]()
-}
-
-func (s *Server) SubmitPurchase(context.Context, SubmitPurchaseRequestObject) (SubmitPurchaseResponseObject, error) {
-	return notImplemented[SubmitPurchaseResponseObject]()
-}
-
 // notification
 
 func (s *Server) GetNotificationPreferences(context.Context, GetNotificationPreferencesRequestObject) (GetNotificationPreferencesResponseObject, error) {

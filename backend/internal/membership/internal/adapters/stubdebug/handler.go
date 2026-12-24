@@ -1,6 +1,6 @@
-// Package stubdebug exposes local-only seams for Premium, invite expiry, and
-// tenant generation. It is not part of the public HTTP API; gateway never
-// proxies these routes.
+// Package stubdebug exposes local-only seams for invite expiry and tenant
+// generation. It is not part of the public HTTP API; gateway never proxies
+// these routes. Premium is owned by billing after R4.
 package stubdebug
 
 import (
@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/premiumstub"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/domain"
 )
 
@@ -24,24 +23,8 @@ type Generations interface {
 }
 
 // New returns debug routes. Call only when MEMBERSHIP_STUB_DEBUG is true.
-func New(premium *premiumstub.Stub, invites Invites, generations Generations) http.Handler {
+func New(invites Invites, generations Generations) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /debug/premium", func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			UserID string `json:"user_id"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
-			return
-		}
-		userID, err := domain.ParseUserID(body.UserID)
-		if err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
-			return
-		}
-		premium.Grant(userID)
-		w.WriteHeader(http.StatusNoContent)
-	})
 	mux.HandleFunc("POST /debug/invites/expire", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Code string `json:"code"`

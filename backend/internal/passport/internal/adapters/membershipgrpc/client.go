@@ -35,7 +35,7 @@ func (c *Client) ClaimOwner(ctx context.Context, apartmentID domain.ApartmentID,
 		ApartmentId:    string(apartmentID),
 		UserId:         string(userID),
 		Role:           string(role),
-		ApartmentLimit: int32(limit), //nolint:gosec // stub limit fits in int32
+		ApartmentLimit: int32(limit), //nolint:gosec // billing limit is 1 or 5
 	})
 	return mapErr(err)
 }

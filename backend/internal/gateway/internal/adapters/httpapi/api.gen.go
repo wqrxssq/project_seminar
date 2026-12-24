@@ -719,7 +719,7 @@ type DocumentWriteResult struct {
 type Entitlement struct {
 	ApartmentLimit EntitlementApartmentLimit `json:"apartment_limit"`
 
-	// MonthlyPriceRub One price inside this range. The draft does not choose it.
+	// MonthlyPriceRub Monthly Premium price. This draft uses 299 RUB.
 	MonthlyPriceRub *int            `json:"monthly_price_rub"`
 	Plan            EntitlementPlan `json:"plan"`
 }
@@ -5667,6 +5667,20 @@ func (response SubmitPurchase200JSONResponse) VisitSubmitPurchaseResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitPurchase400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SubmitPurchase400JSONResponse) VisitSubmitPurchaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
@@ -68,7 +69,7 @@ func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -463,6 +464,31 @@ func (stubMembership) RemoveMember(context.Context, string, string, string) erro
 
 func (stubMembership) CloseTenantSide(context.Context, string, string) error { return nil }
 
+type stubBilling struct{}
+
+func (stubBilling) GetEntitlement(context.Context, string) (billinggrpc.Entitlement, error) {
+	return billinggrpc.Entitlement{Plan: "base", ApartmentLimit: 1, MonthlyPriceRUB: 299}, nil
+}
+
+func (stubBilling) SubmitPurchase(_ context.Context, _, store, receipt string) (billinggrpc.Entitlement, error) {
+	if store != "app_store" && store != "google_play" {
+		return billinggrpc.Entitlement{}, billinggrpc.ErrInvalidArgument
+	}
+	if receipt == "" {
+		return billinggrpc.Entitlement{}, billinggrpc.ErrInvalidArgument
+	}
+	if receipt == "refuse:one" {
+		return billinggrpc.Entitlement{Plan: "base", ApartmentLimit: 1, MonthlyPriceRUB: 299}, nil
+	}
+	if receipt == "used:one" {
+		return billinggrpc.Entitlement{}, billinggrpc.ErrReceiptUsed
+	}
+	if receipt == "tenant:one" {
+		return billinggrpc.Entitlement{}, billinggrpc.ErrTenantCannotPurchase
+	}
+	return billinggrpc.Entitlement{Plan: "premium", ApartmentLimit: 5, MonthlyPriceRUB: 299}, nil
+}
+
 func TestCreateInviteAndPremiumRequired(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
@@ -493,6 +519,46 @@ func TestCloseTenantSideReturnsNoContent(t *testing.T) {
 	api := newAPI(t, stubStories{})
 	rec, _ := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/tenant-side/closure", nil, true, "close-1")
 	require.Equal(t, http.StatusNoContent, rec.Code)
+}
+
+func TestGetEntitlementAndPurchase(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	got, body := do(t, api, http.MethodGet, "/v1/me/entitlement", nil, true)
+	require.Equal(t, http.StatusOK, got.Code)
+	assert.Equal(t, "base", body["plan"])
+	assert.Equal(t, 1, int(body["apartment_limit"].(float64)))
+	assert.Equal(t, 299, int(body["monthly_price_rub"].(float64)))
+
+	bought, boughtBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"app_store","receipt":"ok:one"}`), true, "buy-1")
+	require.Equal(t, http.StatusOK, bought.Code)
+	assert.Equal(t, "premium", boughtBody["plan"])
+	assert.Equal(t, 5, int(boughtBody["apartment_limit"].(float64)))
+
+	refused, refusedBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"google_play","receipt":"refuse:one"}`), true, "buy-2")
+	require.Equal(t, http.StatusOK, refused.Code)
+	assert.Equal(t, "base", refusedBody["plan"])
+
+	used, usedBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"app_store","receipt":"used:one"}`), true, "buy-3")
+	require.Equal(t, http.StatusConflict, used.Code)
+	assert.Equal(t, "conflict", usedBody["error"].(map[string]any)["code"])
+
+	denied, deniedBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"app_store","receipt":"tenant:one"}`), true, "buy-4")
+	require.Equal(t, http.StatusForbidden, denied.Code)
+	assert.Equal(t, "tenant_cannot_purchase", deniedBody["error"].(map[string]any)["code"])
+}
+
+func TestBillingWithoutTokenIsUnauthorized(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	got, gotBody := do(t, api, http.MethodGet, "/v1/me/entitlement", nil, false)
+	require.Equal(t, http.StatusUnauthorized, got.Code)
+	assert.Equal(t, "unauthorized", gotBody["error"].(map[string]any)["code"])
+
+	bought, boughtBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"app_store","receipt":"ok:one"}`), false, "buy-anon")
+	require.Equal(t, http.StatusUnauthorized, bought.Code)
+	assert.Equal(t, "unauthorized", boughtBody["error"].(map[string]any)["code"])
 }
 
 func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {

@@ -11,7 +11,8 @@ info:
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites, owner transfer,
-    co-member removal, and tenant-side closure through api-gateway).
+    co-member removal, tenant-side closure, entitlement, and Premium
+    purchase through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -961,9 +962,11 @@ paths:
         is already on one side of this apartment is not accepted onto the other.
 
         same_side invites another person into the caller's role. That is a
-        Premium feature. On the base plan the invite is refused and the client
-        is shown purchase. The invited person has the same actions and is not
-        owner.
+        Premium feature. The invite is refused with premium_required unless
+        the inviter has Premium or the apartment landlord or resident payer
+        has Premium. The landlord's Premium opens same-side access for both
+        sides; it is not copied onto the tenant. The invited person has the
+        same actions and is not owner.
 
         membership asks billing before a second person joins a side.
       parameters:
@@ -1208,14 +1211,14 @@ paths:
       tags: [billing]
       operationId: getEntitlement
       summary: Read the caller's plan
+      x-implemented: true
       description: |
-        Not implemented. Base is one apartment and one person per side.
+        Base is one apartment and one person per side.
         Premium is at most five apartments, same-side members, and history.
-        The monthly price is a single value inside 199–499 RUB. This draft
-        does not pick the number.
+        The monthly price is 299 RUB.
       responses:
         "200":
-          description: Not implemented.
+          description: The caller's current plan.
           content:
             application/json:
               schema:
@@ -1228,8 +1231,9 @@ paths:
       tags: [billing]
       operationId: submitPurchase
       summary: Submit a store receipt for Premium
+      x-implemented: true
       description: |
-        Not implemented. The client buys in App Store or Google Play and sends
+        The client buys in App Store or Google Play and sends
         the receipt here. A refused or cancelled store result leaves the plan
         on base. The receipt is unique.
 
@@ -1252,14 +1256,17 @@ paths:
                   enum: [app_store, google_play]
                 receipt:
                   type: string
+                  minLength: 1
                   description: Store payload. Opaque to this draft.
       responses:
         "200":
-          description: Not implemented.
+          description: Current entitlement after the store result. A refused receipt leaves base.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Entitlement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1895,7 +1902,7 @@ components:
           minimum: 199
           maximum: 499
           nullable: true
-          description: One price inside this range. The draft does not choose it.
+          description: Monthly Premium price. This draft uses 299 RUB.
     NotificationPreferences:
       type: object
       description: Omitted fields on PATCH stay unchanged. A new user has all four enabled.

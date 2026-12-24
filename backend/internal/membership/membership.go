@@ -10,11 +10,11 @@ import (
 
 	"github.com/caarlos0/env/v11"
 
+	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/clock"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/codes"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/grpcserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/postgres"
-	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/premiumstub"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/adapters/stubdebug"
 	"github.com/wqrxssq/project_seminar/backend/internal/membership/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
@@ -25,11 +25,11 @@ import (
 const Name = "membership"
 
 type Config struct {
-	ListenAddr     string `env:"LISTEN_ADDR"      envDefault:":8080"`
-	GRPCListenAddr string `env:"GRPC_LISTEN_ADDR" envDefault:":9090"`
-	DatabaseURL    string `env:"DATABASE_URL,required"`
-	PremiumStub    string `env:"MEMBERSHIP_PREMIUM_STUB" envDefault:"deny"`
-	StubDebug      bool   `env:"MEMBERSHIP_STUB_DEBUG" envDefault:"false"`
+	ListenAddr      string `env:"LISTEN_ADDR"      envDefault:":8080"`
+	GRPCListenAddr  string `env:"GRPC_LISTEN_ADDR" envDefault:":9090"`
+	DatabaseURL     string `env:"DATABASE_URL,required"`
+	BillingGRPCAddr string `env:"BILLING_GRPC_ADDR,required"`
+	StubDebug       bool   `env:"MEMBERSHIP_STUB_DEBUG" envDefault:"false"`
 }
 
 var _ app.TxManager = (*pg.TxManager)(nil)
@@ -46,9 +46,15 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	billingConn, err := grpcx.Dial(cfg.BillingGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = billingConn.Close() }()
+
 	store := postgres.NewRepository(pool)
 	tx := pg.NewTxManager(pool)
-	premium := premiumstub.New(cfg.PremiumStub)
+	premium := billinggrpc.New(billingConn)
 	now := clock.System{}
 	grpcAPI := grpcserver.NewServer(
 		app.NewClaimOwner(store, tx),
@@ -65,7 +71,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 
 	var routes http.Handler
 	if cfg.StubDebug {
-		routes = stubdebug.New(premium, store, store)
+		routes = stubdebug.New(store, store)
 	}
 
 	runCtx, cancel := context.WithCancel(ctx)

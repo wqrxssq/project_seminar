@@ -67,6 +67,18 @@ def unique_phone() -> str:
     return f"+7999{uuid.uuid4().int % 10_000_000:07d}"
 
 
+def buy_premium(client: httpx.Client, store: str = "app_store") -> dict[str, object]:
+    bought = client.post(
+        "/v1/billing/purchases",
+        json={"store": store, "receipt": f"ok:{uuid.uuid4()}"},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert bought.status_code == 200, bought.text
+    body = bought.json()
+    assert body["plan"] == "premium"
+    return body
+
+
 def _log_payload(line: str) -> dict[str, object] | None:
     start = line.find("{")
     if start < 0:

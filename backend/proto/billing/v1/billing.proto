@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package billing.v1;
+
+// BillingService owns the caller's plan, apartment cap, and store receipts.
+service BillingService {
+  rpc GetEntitlement(GetEntitlementRequest) returns (GetEntitlementResponse);
+  // SubmitPurchase verifies a store receipt. A refused store result leaves base.
+  rpc SubmitPurchase(SubmitPurchaseRequest) returns (SubmitPurchaseResponse);
+  rpc ApartmentLimit(ApartmentLimitRequest) returns (ApartmentLimitResponse);
+  rpc HasPremium(HasPremiumRequest) returns (HasPremiumResponse);
+}
+
+message GetEntitlementRequest {
+  string user_id = 1;
+}
+
+message GetEntitlementResponse {
+  Entitlement entitlement = 1;
+}
+
+message SubmitPurchaseRequest {
+  string user_id = 1;
+  string store = 2;
+  string receipt = 3;
+}
+
+message SubmitPurchaseResponse {
+  Entitlement entitlement = 1;
+}
+
+message Entitlement {
+  string plan = 1;
+  int32 apartment_limit = 2;
+  int32 monthly_price_rub = 3;
+}
+
+message ApartmentLimitRequest {
+  string user_id = 1;
+}
+
+message ApartmentLimitResponse {
+  int32 apartment_limit = 1;
+}
+
+message HasPremiumRequest {
+  string user_id = 1;
+}
+
+message HasPremiumResponse {
+  bool premium = 1;
+}

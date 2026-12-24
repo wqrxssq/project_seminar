@@ -40,8 +40,9 @@ type TxManager interface {
 	WithinTx(ctx context.Context, fn func(context.Context) error) error
 }
 
-// Premium reports whether the inviting user currently has Premium.
-// Real entitlement belongs to billing in R4.
+// Premium reports whether a user currently has Premium.
+// Billing owns entitlement; membership asks over gRPC.
+// Same-side invites also ask the apartment landlord/resident payer (FR-19).
 type Premium interface {
 	HasPremium(ctx context.Context, userID domain.UserID) (bool, error)
 }

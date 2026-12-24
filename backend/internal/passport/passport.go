@@ -9,7 +9,7 @@ import (
 
 	"github.com/caarlos0/env/v11"
 
-	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/billingstub"
+	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/grpcserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/ids"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/membershipgrpc"
@@ -27,6 +27,7 @@ type Config struct {
 	GRPCListenAddr     string `env:"GRPC_LISTEN_ADDR" envDefault:":9090"`
 	DatabaseURL        string `env:"DATABASE_URL,required"`
 	MembershipGRPCAddr string `env:"MEMBERSHIP_GRPC_ADDR,required"`
+	BillingGRPCAddr    string `env:"BILLING_GRPC_ADDR,required"`
 }
 
 var _ app.TxManager = (*pg.TxManager)(nil)
@@ -49,12 +50,18 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer func() { _ = membershipConn.Close() }()
 
+	billingConn, err := grpcx.Dial(cfg.BillingGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = billingConn.Close() }()
+
 	store := postgres.NewRepository(pool)
 	tx := pg.NewTxManager(pool)
 	members := membershipgrpc.New(membershipConn)
 	idgen := ids.New()
 	grpcAPI := grpcserver.NewServer(
-		app.NewCreateApartment(store, members, billingstub.New(), idgen, tx),
+		app.NewCreateApartment(store, members, billinggrpc.New(billingConn), idgen, tx),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
 		app.NewCreateRoom(store, members, idgen),

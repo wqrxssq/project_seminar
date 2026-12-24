@@ -80,12 +80,8 @@ func (uc *AcceptInvite) Handle(ctx context.Context, rawCode, rawUserID string) (
 			return nil
 		}
 
-		ok, err := uc.premium.HasPremium(ctx, invite.CreatedBy)
-		if err != nil {
-			return fmt.Errorf("premium: %w", err)
-		}
-		if !ok {
-			return domain.ErrPremiumRequired
+		if err := requireSameSidePremium(ctx, uc.store, uc.premium, invite.ApartmentID, invite.CreatedBy); err != nil {
+			return err
 		}
 		member, err := domain.NewMember(invite.ApartmentID, userID, invite.InvitedRole)
 		if err != nil {

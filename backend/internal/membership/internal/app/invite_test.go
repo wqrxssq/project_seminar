@@ -121,6 +121,35 @@ func TestSameSideInviteRequiresPremium(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrPremiumRequired)
 }
 
+func TestTenantSameSideUsesLandlordPremium(t *testing.T) {
+	t.Parallel()
+	store := newFakeStore()
+	clock := fakeClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}
+	landlordID, err := domain.ParseUserID(userA)
+	require.NoError(t, err)
+	premium := fakePremium{allow: map[domain.UserID]bool{landlordID: true}}
+	require.NoError(t, app.NewClaimOwner(store, immediateTx{}).Handle(t.Context(), apartmentA, userA, "landlord", 5))
+
+	counterparty, err := app.NewCreateInvite(store, immediateTx{}, premium, clock, &seqCodes{}).
+		Handle(t.Context(), apartmentA, userA, "counterparty")
+	require.NoError(t, err)
+	_, err = app.NewAcceptInvite(store, immediateTx{}, premium, clock).Handle(t.Context(), counterparty.Code, userB)
+	require.NoError(t, err)
+
+	_, err = app.NewCreateInvite(store, immediateTx{}, fakePremium{}, clock, &seqCodes{}).
+		Handle(t.Context(), apartmentA, userB, "same_side")
+	require.ErrorIs(t, err, domain.ErrPremiumRequired)
+
+	invite, err := app.NewCreateInvite(store, immediateTx{}, premium, clock, &seqCodes{}).
+		Handle(t.Context(), apartmentA, userB, "same_side")
+	require.NoError(t, err)
+
+	got, err := app.NewAcceptInvite(store, immediateTx{}, premium, clock).Handle(t.Context(), invite.Code, userC)
+	require.NoError(t, err)
+	assert.Equal(t, domain.RoleTenant, got.Role)
+	assert.False(t, got.Owner)
+}
+
 func TestSameSideInviteJoinsWithoutOwnerOnPremium(t *testing.T) {
 	t.Parallel()
 	store := newFakeStore()
