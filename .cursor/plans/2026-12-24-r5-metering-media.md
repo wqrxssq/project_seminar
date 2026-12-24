@@ -71,6 +71,7 @@
 - [x] 2026-12-24 — verifier FAIL: overwrite committed JPEG через тот же presigned PUT. Unit `TestCommittedPhotoSurvivesOverwriteOfThePresignedKey` падал до фикса (скачанный PDF, hash `5fbedb97…` ≠ `2501302c…`).
 - [x] 2026-12-24 — шаг 11: freeze на `objects/{id}/committed`, Content-Length, hash на download/complete, landlord-only `cannot_submit`. Повторный `check-all` зелёный, e2e 113 passed.
 - [x] 2026-12-24 — повторный verifier PASS, в том числе live overwrite probe. PR #28 открыт в master: https://github.com/wqrxssq/project_seminar/pull/28. Merge нет, roadmap не отмечен.
+- [x] 2026-12-24 — PR #28 и wrap-up #29 влиты в master. Roadmap R5 отмечает wrap-up среза R6.
 
 ## Surprises & Discoveries
 
@@ -101,6 +102,6 @@
 
 Сделано: hexagonal metering и media; счётчики FR-9 и показания месяца FR-10; presigned PUT через `aws-sdk-go-v2/service/s3` v1.119.3; completion и `object.committed` / `object.rejected`; скачивание через gateway после повторного `Authorize`; `meter.registered` и `reading.committed` из outbox metering. TC-13, TC-14, TC-29, TC-30. После verifier FAIL committed-байты копируются на `objects/{id}/committed`, presign подписывает Content-Length, download и повторный completion сверяют SHA-256. Landlord-only не сдаёт показание. Повторный `check-all` зелёный, e2e 113 passed.
 
-Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. Roadmap R5 отмечается после merge.
+Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. Roadmap R5 отмечен после merge #28.
 
 Улучшить позже: gateway сейчас буферизует скачивание до 20 МБ вместо проксирования stream; calendar потребит события в R6. PR: https://github.com/wqrxssq/project_seminar/pull/28.

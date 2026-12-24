@@ -39,7 +39,7 @@
 
 ## R5. Учёт и файлы — metering + media (FR-9, FR-10)
 
-- [ ] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed` — открыт #28
+- [x] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed` (#28)
 
 ## R6. Календарь и пуши — calendar + notification (FR-11, FR-13, FR-15)
 
