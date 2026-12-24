@@ -20,6 +20,7 @@ func Dial(target string) (*grpc.ClientConn, error) {
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithStatsHandler(otelgrpc.NewClientHandler(otelgrpc.WithFilter(traceRPC))),
 		grpc.WithUnaryInterceptor(forwardRequestID),
+		grpc.WithStreamInterceptor(forwardRequestIDStream),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("dial %s: %w", target, err)

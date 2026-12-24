@@ -50,6 +50,9 @@ func (uc *DownloadObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 	}
 	body, contentType, err := uc.blobs.Open(ctx, obj.Key)
 	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return Download{}, domain.ErrObjectNotFound
+		}
 		return Download{}, fmt.Errorf("open object: %w", err)
 	}
 	if contentType == "" {

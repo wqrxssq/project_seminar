@@ -33,6 +33,7 @@ vendors:
   river:    { in: [github.com/riverqueue/river, github.com/riverqueue/river/**, github.com/riverqueue/rivercontrib, github.com/riverqueue/rivercontrib/**] }
   otel:     { in: [go.opentelemetry.io/otel, go.opentelemetry.io/otel/**, go.opentelemetry.io/contrib, go.opentelemetry.io/contrib/**] }
   otelpgx:  { in: [github.com/exaring/otelpgx, github.com/exaring/otelpgx/**] }
+  aws:      { in: [github.com/aws/aws-sdk-go-v2, github.com/aws/aws-sdk-go-v2/**, github.com/aws/smithy-go, github.com/aws/smithy-go/**] }
 
 deps:
   cmd:
@@ -46,7 +47,7 @@ deps:
     mayDependOn: [domain, app]
   adapters:
     mayDependOn: [domain, app, adapters, platform, gen]
-    canUse: [pgx, oapi, grpc, protobuf, uuid]
+    canUse: [pgx, oapi, grpc, protobuf, uuid, aws]
   platform:
     mayDependOn: [platform]
     canUse: [pgx, migrate, testing, grpc, uuid, jwt, nats, river, otel, otelpgx]

@@ -35,7 +35,7 @@
 - [x] 2. Контракт: proto `metering.v1` и `media.v1`, OpenAPI media (`completeObject`, `getObject`), sqlc-блоки, миграции metering/media (домен + River 002–008 по файлу + outbox/inbox). `make generate`. Проверка: generate не ломает текущую сборку после появления компилируемого кода.
 - [x] 3. Domain и use case metering: типы счётчиков, upsert месяца, кто сдаёт, фото pending. Unit. Проверка: `go test ./internal/metering/...`.
 - [x] 4. Domain и use case media: резерв, проверка JPEG/PNG и 20 МБ, SHA-256, отказ PDF. Unit. Проверка: `go test ./internal/media/...`.
-- [ ] 5. Postgres, S3 (aws-sdk-go-v2), gRPC, composition root metering и media. Integration: UNIQUE месяца, CHECK типа, резерв/commit объекта. Проверка: `make -C backend check` и `test-integration`.
+- [x] 5. Postgres, S3 (aws-sdk-go-v2), gRPC, composition root metering и media. Integration: UNIQUE месяца, CHECK типа, резерв/commit объекта. Проверка: `make -C backend check` и `test-integration`.
 - [ ] 6. Gateway: клиенты metering/media, HTTP операций metering и media, стрим скачивания, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 7. Compose: gRPC metering/media, membership/media у соседей, публичный S3 endpoint для телефона, бакет `media`. Проверка: стек healthy.
 - [ ] 8. E2e TC-13, TC-14, TC-29 (обрыв до completion), TC-30 (чужой и ушедший), 401, schemathesis. 501-пример идемпотентности переезжает на calendar/payments/documents. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
@@ -60,10 +60,13 @@
 - [x] 2026-12-24 — шаг 2: proto, OpenAPI media, миграции, sqlc, generate. HTTP metering/media ещё 501.
 - [x] 2026-12-24 — шаг 3: domain и use case metering, unit.
 - [x] 2026-12-24 — шаг 4: domain и use case media, unit.
+- [x] 2026-12-24 — шаг 5: postgres, S3, gRPC, composition root. Integration зелёный. HTTP metering/media ещё 501.
 
 ## Surprises & Discoveries
 
 - 2026-12-24 — buf STANDARD требует имя stream-ответа `DownloadObjectResponse`, не `DownloadObjectChunk`.
+- 2026-12-24 — RustFS `/health` отвечает раньше S3 API: `CreateBucket` ловит 503. Ждать `/health/ready` и ретраить.
+- 2026-12-24 — AWS SDK Go v2 по умолчанию считает CRC32 на PUT; для RustFS нужны checksums `WhenRequired`.
 
 ## Decision Log
 

@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-24 — **RustFS `/health` — liveness, не readiness**. S3 API отвечает 503, пока не готов IAM. Жди `GET /health/ready` и ретрай `CreateBucket` на 503. Compose healthcheck на `/health` пускает media слишком рано.
+- 2026-12-24 — **aws-sdk-go-v2 по умолчанию шлёт CRC32 на PUT**. RustFS такие заголовки отвергает. На клиенте: `RequestChecksumCalculation` и `ResponseChecksumValidation` = `WhenRequired`.
 - 2026-12-24 — **expo-doctor краснеет после патча SDK 58**. 22 декабря вышли `expo@58.1.5`, `expo-linking@58.0.18`, `expo-router@58.1.2`, `expo-splash-screen@58.0.16`, `jest-expo@58.0.18`. CI `mobile` на master после #24 уже падал. Лечится `pnpm expo install --fix`, не исключением пакетов.
 - 2026-12-23 — **Wrap-up R3 оставил R3 без `[x]`**, потому что PR #19/#20/#22/#23 ещё не были влиты. После merge отметку ставит wrap-up следующего среза.
 - 2026-12-23 — **same_side только по Premium пригласившего ломает FR-19**. Наниматель при живом арендодателе купить Premium не может (NFR-8). Второй человек на стороне нанимателя проходит, если Premium есть у арендодателя или жильца этой квартиры. `GET /v1/me/entitlement` нанимателя остаётся `base`.
