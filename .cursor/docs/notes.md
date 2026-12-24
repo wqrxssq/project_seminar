@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-24 — **expo-doctor краснеет после патча SDK 58**. 22 декабря вышли `expo@58.1.5`, `expo-linking@58.0.18`, `expo-router@58.1.2`, `expo-splash-screen@58.0.16`, `jest-expo@58.0.18`. CI `mobile` на master после #24 уже падал. Лечится `pnpm expo install --fix`, не исключением пакетов.
 - 2026-12-23 — **same_side только по Premium пригласившего ломает FR-19**. Наниматель при живом арендодателе купить Premium не может (NFR-8). Второй человек на стороне нанимателя проходит, если Premium есть у арендодателя или жильца этой квартиры. `GET /v1/me/entitlement` нанимателя остаётся `base`.
 - 2026-12-23 — **Compose-цикл billing ↔ membership**. Billing ждёт healthy membership (NFR-8), membership зовёт billing по gRPC, но в `depends_on` billing не ставит: иначе `compose up --wait` не стартует. Gateway и passport ждут оба.
 - 2026-12-23 — **Базовый лимит квартир ломает e2e, где один пользователь создаёт две квартиры**. После R4 вторая квартира на базе — `403` `apartment_limit`. Тест ролей логинится заново на каждую роль; Premium в приглашениях покупается fake-чеком `ok:<uuid>` через gateway, не через membership debug.
