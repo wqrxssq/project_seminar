@@ -2,7 +2,7 @@
 
 - Ветка: `feat/calendar-tasks-notifications`
 - Шаг roadmap: R6
-- Статус: done
+- Статус: in progress
 - Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -45,6 +45,9 @@
 - [x] 12. Collapse id: SHA-256 hex ≤ 64 байт, FCM без `collapse_key`. Проверка: unit `TestCollapseIDFitsAPNsAndStaysStable`.
 - [x] 13. Sweep берёт active-квартиры у passport, платёж открывается без listTasks и без счётчика. Проверка: unit + e2e `test_payment_due_without_listing_tasks_or_meters`.
 - [x] 14. Повторный `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [ ] 15. Повторный `document.dated` двигает `due_on` и месяц напоминания; после снятия даты следующее событие с окончанием открывает ту же задачу. Unit, integration, e2e. Проверка: `go test ./internal/calendar/...` и `make -C backend test-integration`.
+- [ ] 16. Документация: `architecture.md`, `notes.md`. Roadmap не отмечать.
+- [ ] 17. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -55,6 +58,7 @@
 - После close tenant side ушедший получает 403 на calendar; landlord видит задачи.
 - В день срока fake-адаптер пишет `dev push dispatched` без сырого токена. На следующий день нового пуша нет. Выключенный тип не доставляется, задача в календаре остаётся.
 - `document.dated` с окончанием 30 ноября ставит напоминание на 16 ноября; без даты напоминания нет; пользователь без видимости не в получателях.
+- Повторный `document.dated` с другой датой окончания двигает `due_on` той же задачи. Пустая дата или `deleted` закрывает напоминание. Восстановленная дата открывает ту же задачу на новый день напоминания.
 - `make -C backend check-all` зелёный.
 
 ## Progress
@@ -73,6 +77,7 @@
 - [x] 2026-12-25 — шаг 12: collapse id = SHA-256 hex, FCM без collapse_key, ADR 0014.
 - [x] 2026-12-25 — шаг 13: passport `ListActiveApartmentIDs`, sweep открывает платёж без listTasks.
 - [x] 2026-12-25 — шаг 14: due-day e2e ждёт доставку до 60 с; `make -C backend check-all` зелёный, e2e 128 passed.
+- [ ] 2026-12-25 — шаг 15: повторный `document.dated` должен двигать `due_on` и открывать закрытое напоминание.
 
 ## Surprises & Discoveries
 
@@ -81,6 +86,7 @@
 - 2026-12-24 — debug `/debug/document-dated` принимает тот же snake_case, что inbox `document.dated`.
 - 2026-12-25 — verifier: сырой collapse id 93–103 байта, APNs лимит 64; sweep не видел квартиру без счётчика и без GET /tasks.
 - 2026-12-25 — после каталога passport due-day e2e не успевал за 20 с: inbox обрабатывает `task.due` всех квартир стека. Ожидание доставки поднято до 60 с.
+- 2026-12-25 — второй verifier: повторный `document.dated` не двигал `due_on` и не открывал закрытое напоминание. `syncDocumentTask` только вставлял или закрывал.
 
 ## Decision Log
 
@@ -94,7 +100,8 @@
 - 2026-12-24 — calendar не ставит `due_requested` на задаче: окно поясов `[utc_today-1, utc_today+1]` требует повторного `task.due`, пока локальный день пользователя ещё не совпал с `due_on`. Один пуш держит уникальный ключ notification (ADR 0012).
 - 2026-12-25 — провайдеру уходит SHA-256 hex ключа доставки (64 байта). FCM `collapse_key` не ставим: notification-сообщения его игнорируют, лимит четыре ключа. Повтор держит UNIQUE Postgres и Android `tag` (ADR 0014).
 - 2026-12-25 — calendar узнаёт квартиры через passport `ListActiveApartmentIDs` на каждом sweep. События `apartment.created` нет, passport без NATS; чужую БД calendar не читает.
+- 2026-12-25 — у документа одна задача (`tasks_document_uidx`). Повторный `document.dated` обновляет `due_on`/`month` и при необходимости ставит `status=open` на той же строке. Схему не меняем.
 
 ## Outcomes & Retrospective
 
-Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport. Повторный `check-all` после правок verifier зелёный.
+План снова открыт: второй verifier нашёл, что повторный `document.dated` не двигает напоминание. Шаги 15–17 закрывают FR-15 до конца.
