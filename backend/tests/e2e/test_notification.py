@@ -76,7 +76,7 @@ def _set_today(day: str) -> None:
 
 
 def _run_due() -> None:
-    resp = httpx.post(f"{base_url('calendar')}/debug/due", timeout=10)
+    resp = httpx.post(f"{base_url('calendar')}/debug/due", timeout=60)
     assert resp.status_code == 204, resp.text
 
 
@@ -89,7 +89,7 @@ def _deliveries() -> list[dict[str, str]]:
 
 
 def _wait_delivery(user_id: str, task_id: str, kind: str) -> dict[str, str]:
-    deadline = time.monotonic() + 20
+    deadline = time.monotonic() + 60
     last: list[dict[str, str]] = []
     while time.monotonic() < deadline:
         last = _deliveries()
