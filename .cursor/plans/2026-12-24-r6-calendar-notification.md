@@ -35,7 +35,7 @@
 - [x] 2. Контракт: proto `calendar.v1`, `notification.v1`, identity `ListUserDevices` и timezone; OpenAPI calendar/notification/`putDevice.timezone`; sqlc; миграции calendar/notification (домен + River 002–008 по файлу + outbox/inbox) и identity timezone. `make generate`. Проверка: generate проходит.
 - [x] 3. Identity: timezone на устройстве, `ListUserDevices`. Unit. Проверка: `go test ./internal/identity/...`.
 - [x] 4. Domain и use case calendar: задачи, получатели, `document.dated`, день срока. Unit. Проверка: `go test ./internal/calendar/...`.
-- [ ] 5. Domain и use case notification: предпочтения, уникальная доставка, выключенный тип. Unit. Проверка: `go test ./internal/notification/...`.
+- [x] 5. Domain и use case notification: предпочтения, уникальная доставка, выключенный тип. Unit. Проверка: `go test ./internal/notification/...`.
 - [ ] 6. Postgres, gRPC, NATS, fake/live push-адаптеры, composition root calendar и notification. Integration. Проверка: `make -C backend check` и `test-integration`.
 - [ ] 7. Gateway: клиенты calendar/notification, HTTP, `x-implemented`, timezone на `putDevice`. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 8. Compose: gRPC, membership/passport/identity у соседей, `PUSH_ADAPTER=fake`, debug clock. Проверка: стек healthy.
@@ -60,6 +60,7 @@
 - [x] 2026-12-24 — шаг 1: ExecPlan и ADR.
 - [x] 2026-12-24 — шаги 2–3: контракт, generate, identity timezone и ListUserDevices. HTTP calendar/notification ещё 501.
 - [x] 2026-12-24 — шаг 4: domain/app calendar, unit зелёный.
+- [x] 2026-12-24 — шаг 5: domain/app notification, unit зелёный.
 
 ## Surprises & Discoveries
 
