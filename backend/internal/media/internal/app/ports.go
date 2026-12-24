@@ -21,6 +21,11 @@ type Membership interface {
 	Authorize(ctx context.Context, apartmentID domain.ApartmentID, userID domain.UserID) error
 }
 
+// Documents decides whether a committed document object is visible (NFR-7).
+type Documents interface {
+	AuthorizeDownload(ctx context.Context, userID domain.UserID, objectID domain.ObjectID) error
+}
+
 // Blobs stores private object bytes.
 type Blobs interface {
 	PresignPut(ctx context.Context, key, contentType string, size int64) (PresignedUpload, error)

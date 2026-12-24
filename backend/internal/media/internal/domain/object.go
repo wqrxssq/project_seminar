@@ -9,14 +9,17 @@ import (
 )
 
 const (
-	// MaxPhotoBytes is the FR-10 / NFR-15 cap.
+	// MaxPhotoBytes is the FR-10 / NFR-15 cap. Receipts and documents share it.
 	MaxPhotoBytes   = 20 << 20
 	purposePhoto    = "reading_photo"
+	purposeReceipt  = "payment_receipt"
+	purposeDocument = "document"
 	statusReserved  = "reserved"
 	statusCommitted = "committed"
 	statusRejected  = "rejected"
 	jpegType        = "image/jpeg"
 	pngType         = "image/png"
+	pdfType         = "application/pdf"
 )
 
 var (
@@ -28,7 +31,7 @@ var (
 	ErrInvalidObjectID = errors.New("invalid object id")
 	// ErrInvalidPurpose is returned when the reservation purpose is unknown.
 	ErrInvalidPurpose = errors.New("invalid purpose")
-	// ErrPhotoType is returned when the bytes are not JPEG or PNG.
+	// ErrPhotoType is returned when the bytes are not an allowed type for the purpose.
 	ErrPhotoType = errors.New("photo type rejected")
 	// ErrPhotoTooLarge is returned when the object is larger than 20 MB.
 	ErrPhotoTooLarge = errors.New("photo too large")
@@ -91,13 +94,31 @@ type Object struct {
 	RejectReason string
 }
 
-// ParsePhotoType accepts JPEG or PNG. PDF is rejected for a reading photo.
-func ParsePhotoType(contentType string) (string, error) {
+// ParsePurpose accepts a reading photo, payment receipt, or document.
+func ParsePurpose(purpose string) (string, error) {
+	switch purpose {
+	case purposePhoto, purposeReceipt, purposeDocument:
+		return purpose, nil
+	default:
+		return "", ErrInvalidPurpose
+	}
+}
+
+// ParseContentType accepts JPEG or PNG. PDF is allowed for receipts and documents.
+func ParseContentType(purpose, contentType string) (string, error) {
 	switch contentType {
 	case jpegType, pngType:
 		return contentType, nil
+	case pdfType:
+		if purpose == purposePhoto {
+			return "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
+		}
+		return contentType, nil
 	default:
-		return "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
+		if purpose == purposePhoto {
+			return "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
+		}
+		return "", fmt.Errorf("%w: file must be JPEG, PNG, or PDF", ErrPhotoType)
 	}
 }
 
@@ -112,7 +133,7 @@ func ParseDeclaredSize(n int64) (int64, error) {
 	return n, nil
 }
 
-// NewReserved builds a pending reading photo.
+// NewReserved builds a pending object for the given purpose.
 func NewReserved(id ObjectID, apartmentID ApartmentID, purpose, contentType string, size int64) (Object, error) {
 	if id == "" {
 		return Object{}, ErrInvalidObjectID
@@ -120,10 +141,11 @@ func NewReserved(id ObjectID, apartmentID ApartmentID, purpose, contentType stri
 	if apartmentID == "" {
 		return Object{}, ErrInvalidApartmentID
 	}
-	if purpose != purposePhoto {
-		return Object{}, ErrInvalidPurpose
+	purpose, err := ParsePurpose(purpose)
+	if err != nil {
+		return Object{}, err
 	}
-	contentType, err := ParsePhotoType(contentType)
+	contentType, err = ParseContentType(purpose, contentType)
 	if err != nil {
 		return Object{}, err
 	}
@@ -142,7 +164,7 @@ func NewReserved(id ObjectID, apartmentID ApartmentID, purpose, contentType stri
 	}, nil
 }
 
-// SniffType returns image/jpeg or image/png from magic bytes.
+// SniffType returns JPEG, PNG, or PDF from magic bytes.
 func SniffType(header []byte) (string, error) {
 	if len(header) >= 3 && header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff {
 		return jpegType, nil
@@ -152,7 +174,10 @@ func SniffType(header []byte) (string, error) {
 		header[4] == 0x0d && header[5] == 0x0a && header[6] == 0x1a && header[7] == 0x0a {
 		return pngType, nil
 	}
-	return "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
+	if len(header) >= 4 && header[0] == '%' && header[1] == 'P' && header[2] == 'D' && header[3] == 'F' {
+		return pdfType, nil
+	}
+	return "", fmt.Errorf("%w: file must be JPEG, PNG, or PDF", ErrPhotoType)
 }
 
 // CheckBytes verifies size, sniffed type, and declared type. SHA-256 is of the bytes.
@@ -166,9 +191,18 @@ func CheckBytes(obj Object, body []byte) (actual int64, sum string, err error) {
 	}
 	sniffed, err := SniffType(body)
 	if err != nil {
+		if obj.Purpose == purposePhoto {
+			return 0, "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
+		}
 		return 0, "", err
 	}
 	if sniffed != obj.ContentType {
+		if obj.Purpose == purposePhoto {
+			return 0, "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
+		}
+		return 0, "", fmt.Errorf("%w: file must be JPEG, PNG, or PDF", ErrPhotoType)
+	}
+	if obj.Purpose == purposePhoto && sniffed == pdfType {
 		return 0, "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
 	}
 	return actual, Digest(body), nil
@@ -192,6 +226,12 @@ func Digest(body []byte) string {
 
 // PurposeReadingPhoto is the R5 reservation purpose.
 func PurposeReadingPhoto() string { return purposePhoto }
+
+// PurposePaymentReceipt is a month receipt (FR-12).
+func PurposePaymentReceipt() string { return purposeReceipt }
+
+// PurposeDocument is an archive file (FR-14).
+func PurposeDocument() string { return purposeDocument }
 
 // StatusReserved is a reservation waiting for bytes.
 func StatusReserved() string { return statusReserved }

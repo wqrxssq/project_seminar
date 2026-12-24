@@ -1,3 +1,4 @@
+ALTER TABLE objects DROP CONSTRAINT objects_photo_type;
 ALTER TABLE objects DROP CONSTRAINT objects_purpose;
 ALTER TABLE objects DROP CONSTRAINT objects_content_type;
 ALTER TABLE objects
