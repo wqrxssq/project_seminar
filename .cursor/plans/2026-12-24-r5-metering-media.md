@@ -1,0 +1,77 @@
+# ExecPlan: Счётчики, показания месяца, presigned PUT, object.committed
+
+- Ветка: `feat/metering-readings-media`
+- Шаг roadmap: R5
+- Статус: in progress
+- Требования: FR-9, FR-10, NFR-3, NFR-5, NFR-6, NFR-13, NFR-14, NFR-15; US-9, US-10; TC-13, TC-14, TC-29, TC-30; `docs/c4.md` (metering, media, «Сдать показание»)
+
+План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
+
+## Цель
+
+Участник квартиры заводит счётчики электричества, холодной воды, горячей воды, газа и свой тип (пример SRS — «отопление»). Вторая сторона видит те же пять. Показание месяца — число, дата и необязательное фото JPEG/PNG до 20 МБ. На счётчик и календарный месяц одна актуальная запись; повторная сдача заменяет прежнюю. Пока есть наниматель, сдаёт сторона нанимателя; без нанимателя — сторона жильца, а если жильца нет — сторона арендодателя. С фото телефон кладёт байты в S3 по presigned PUT; показание становится текущим только после `object.committed`. Обрыв загрузки не сохраняет показание. PDF, чужой тип и файл больше 20 МБ отвергаются с видимой причиной, прежняя запись месяца остаётся. Участник открывает то же фото через gateway; media на каждом скачивании снова спрашивает membership. После закрытия стороны нанимателя ушедший получает 403, счётчики и показания остаются.
+
+## Контекст
+
+База: `master` (`335cdd0`, R4 влит). `metering` и `media` пока `process.PingOnly`. Compose уже поднимает `metering`, `metering-db` (хост 18085), `media`, `media-db` (18090) и RustFS `s3` (`S3_ENDPOINT`, бакет `media`, path-style). Gateway на тег `metering` отвечает 501. ADR 0005 планирует `aws-sdk-go-v2/service/s3` (presign). ADR 0006: локальный S3 — RustFS.
+
+Потоки (c4):
+
+1. Gateway → metering gRPC: список/создание счётчиков, список/чтение/upsert показания.
+2. Metering → membership: `Authorize` до любых данных квартиры; `ListMembers` решает, кто сдаёт.
+3. С фото: metering → media `ReserveObject` → presigned PUT. Телефон кладёт байты в S3, затем `POST /v1/objects/{objectId}/completion`. Media проверяет размер, тип и SHA-256 и пишет outbox `object.committed` или `object.rejected`.
+4. Metering inbox на `object.committed` делает текущую строку месяца и outbox `reading.committed`. `object.rejected` снимает незакоммиченную загрузку.
+5. Без фото: одна транзакция metering — строка месяца + outbox `reading.committed`.
+6. Скачивание: телефон → gateway `GET /v1/objects/{objectId}` → media стримит байты после `Authorize`. Долгоживущей публичной ссылки нет.
+7. Calendar потребляет `meter.registered` и `reading.committed` в R6 — здесь только публикация.
+
+Не входит: R6 календарь и пуши, R7 платежи/документы/история, R8 экран арендодателя, M1+ mobile, H, merge, отметка roadmap.
+
+## Шаги
+
+Каждый шаг — один коммит, у каждого есть проверка.
+
+- [ ] 1. ExecPlan. Проверка: файл на месте.
+- [ ] 2. Контракт: proto `metering.v1` и `media.v1`, OpenAPI media (`completeObject`, `getObject`), sqlc-блоки, миграции metering/media (домен + River 002–008 по файлу + outbox/inbox). `make generate`. Проверка: generate не ломает текущую сборку после появления компилируемого кода.
+- [ ] 3. Domain и use case metering: типы счётчиков, upsert месяца, кто сдаёт, фото pending. Unit. Проверка: `go test ./internal/metering/...`.
+- [ ] 4. Domain и use case media: резерв, проверка JPEG/PNG и 20 МБ, SHA-256, отказ PDF. Unit. Проверка: `go test ./internal/media/...`.
+- [ ] 5. Postgres, S3 (aws-sdk-go-v2), gRPC, composition root metering и media. Integration: UNIQUE месяца, CHECK типа, резерв/commit объекта. Проверка: `make -C backend check` и `test-integration`.
+- [ ] 6. Gateway: клиенты metering/media, HTTP операций metering и media, стрим скачивания, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
+- [ ] 7. Compose: gRPC metering/media, membership/media у соседей, публичный S3 endpoint для телефона, бакет `media`. Проверка: стек healthy.
+- [ ] 8. E2e TC-13, TC-14, TC-29 (обрыв до completion), TC-30 (чужой и ушедший), 401, schemathesis. 501-пример идемпотентности переезжает на calendar/payments/documents. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
+- [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
+- [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+
+## Приёмка
+
+- Пять счётчиков (четыре готовых типа и «отопление») видны второй стороне.
+- Наниматель сдаёт число, дату и JPEG; арендодатель видит те же число, дату и открывает то же фото. Повтор за месяц оставляет одну запись с новым числом.
+- PDF / не JPEG/PNG / больше 20 МБ — отказ с причиной, прежняя запись месяца на месте.
+- PUT показания с фото без completion не делает запись текущей.
+- Без фото показание сохраняется сразу.
+- Чужак и ушедший после close tenant side — 403 на metering и на фото. Счётчики и показания у арендодателя на месте.
+- `meter.registered` и `reading.committed` уходят из outbox metering. Calendar не реализуется.
+- `make -C backend check-all` зелёный.
+
+## Progress
+
+- [x] 2026-12-24 21:34 — ресёрч: stubs metering/media, OpenAPI, c4 «Сдать показание», ADR 0005/0006, aws-sdk-go-v2/service/s3 v1.119.3 (2026-12-22), RustFS presign/path-style.
+
+## Surprises & Discoveries
+
+- …
+
+## Decision Log
+
+- 2026-12-24 — библиотека S3: `aws-sdk-go-v2/service/s3` v1.119.3 + `config` (последние на дату ресёрча). Свой клиент не пишем (ADR 0005).
+- 2026-12-24 — после PUT в S3 телефон зовёт `POST /v1/objects/{objectId}/completion`: без этого media не узнаёт, что байты на месте. Новая операция не ломает контракт.
+- 2026-12-24 — скачивание: `GET /v1/objects/{objectId}` стримит байты через gateway. Presigned GET не выдаём: media на каждом скачивании зовёт `membership.Authorize`.
+- 2026-12-24 — presigned PUT подписывается на `S3_PUBLIC_ENDPOINT` (`http://127.0.0.1:9000` в compose), внутренние Head/Get/Put бакета идут на `S3_ENDPOINT` (`http://s3:9000`). Иначе телефон с хоста не резолвит имя `s3`.
+- 2026-12-24 — кто сдаёт: есть наниматель → только роль `tenant`; иначе есть `resident` → только жилец; иначе сторона арендодателя (квартира landlord без нанимателя). Список участников — `ListMembers` после `Authorize`.
+- 2026-12-24 — текущая строка месяца и незакоммиченная загрузка хранятся раздельно. Отказ файла или обрыв не трогает прежнюю текущую запись. `getReading`/`listReadings` отдают только committed.
+- 2026-12-24 — счётчик заводит любой участник квартиры, как комнаты FR-8. Повтор готового типа не запрещаем: SRS требует возможность пяти счётчиков, не уникальность типа.
+- 2026-12-24 — calendar, payments, documents, history, mobile не входят в срез.
+
+## Outcomes & Retrospective
+
+<После завершения: что сделано, что нет, что улучшить.>
