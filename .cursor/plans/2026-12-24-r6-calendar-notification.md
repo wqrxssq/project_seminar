@@ -39,8 +39,8 @@
 - [x] 6. Postgres, gRPC, NATS, fake/live push-адаптеры, composition root calendar и notification. Integration. Проверка: `make -C backend check` и `test-integration`.
 - [x] 7. Gateway: клиенты calendar/notification, HTTP, `x-implemented`, timezone на `putDevice`. Unit. Проверка: `go test ./internal/gateway/...`.
 - [x] 8. Compose: gRPC, membership/passport/identity у соседей, `PUSH_ADAPTER=fake`, debug clock. Проверка: стек healthy.
-- [ ] 9. E2e TC-15, TC-17 (fake), TC-19 (inbox/debug), 401/403/404, schemathesis. 501-пример идемпотентности переезжает на payments. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
+- [x] 9. E2e TC-15, TC-17 (fake), TC-19 (inbox/debug), 401/403/404, schemathesis. 501-пример идемпотентности переезжает на payments. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
@@ -64,10 +64,14 @@
 - [x] 2026-12-24 — шаг 6: адаптеры, composition root, ListMembers.tenant_generation, integration зелёный.
 - [x] 2026-12-24 — шаг 7: gateway HTTP calendar/notification, timezone на putDevice, 501-идемпотентность на payments receipt.
 - [x] 2026-12-24 — шаг 8: compose gRPC calendar/notification, PUSH_ADAPTER=fake, debug clock; стек healthy.
+- [x] 2026-12-24 — шаг 9: e2e 127 passed, включая TC-15/17/19 и schemathesis.
+- [x] 2026-12-24 — шаг 10: architecture, notes, README, 24-api-contract.
 
 ## Surprises & Discoveries
 
-- …
+- 2026-12-24 — scratch без zoneinfo: identity и notification импортируют `_ "time/tzdata"`.
+- 2026-12-24 — encoding/json принимает тело `null` в struct; gateway отвергает его до bind.
+- 2026-12-24 — debug `/debug/document-dated` принимает тот же snake_case, что inbox `document.dated`.
 
 ## Decision Log
 

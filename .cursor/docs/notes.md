@@ -2,9 +2,12 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-24 — **Scratch-образ без `time/tzdata` отвергает IANA-пояс**. `time.LoadLocation("Europe/Moscow")` на `FROM scratch` падает, `UTC` проходит. Identity и notification импортируют `_ "time/tzdata"`. Schemathesis шлёт pattern-valid `GMT` и `Not/AZone`: контрактный тест подменяет незагружаемый пояс на `UTC`.
 - 2026-12-24 — **Wrap-up R4 оставил R4 без `[x]`**, потому что PR #25 ещё не был влит. После merge отметку ставит wrap-up следующего среза. На `origin/master` после #26 пункт R4 всё ещё `[ ]` с «открыт #25».
 - 2026-12-24 — **Presigned PUT живёт 15 минут и после completion**. Если committed-байты остаются на том же ключе, повторный PUT подменяет фото, а `media.objects.sha256` остаётся старым. На completion копируй проверенные байты на `objects/{id}/committed` и на скачивании сверяй SHA-256. AWS SDK Go v2 подписывает `Content-Type` только вместе с `ContentLength`.
-- 2026-12-24 — **Идемпотентность 501 после R5 проверяется на `POST .../tasks`**. Meters больше не 501.
+- 2026-12-24 — **Идемпотентность 501 после R6 проверяется на `POST .../payments/{month}/receipt`**. Tasks больше не 501.
+- 2026-12-24 — **encoding/json принимает `null` в struct**. PATCH `/v1/me/notification-preferences` с телом `null` иначе становился пустым патчем и 200. Gateway отвергает тело `null` до bind.
+- 2026-12-24 — **Calendar не ставит `due_requested`**. Окно поясов `[utc_today-1, utc_today+1]` шлёт `task.due` повторно, пока локальный день не совпал с `due_on`. Один пуш держит UNIQUE notification.
 - 2026-12-24 — **oapi-codegen без `format: double` делает `value` показания `float32`**. Schemathesis шлёт schema-valid `3.4e38` и ловит отказ декодера. В OpenAPI у `PutReadingRequest.value` и `Reading.value` стоит `format: double`. Битый UUID в path metering/media — документированный 400.
 - 2026-12-24 — **Compose: metering ждёт media, media metering не ждёт**. Иначе цикл. Membership не зависит от metering/media. Presigned PUT подписывается на `S3_PUBLIC_ENDPOINT=http://127.0.0.1:9000`, внутренние Head/Get — на `http://s3:9000`.
 - 2026-12-24 — **RustFS `/health` — liveness, не readiness**. S3 API отвечает 503, пока не готов IAM. Жди `GET /health/ready` и ретрай `CreateBucket` на 503. Compose healthcheck на `/health` пускает media слишком рано.
@@ -16,7 +19,7 @@
 - 2026-12-23 — **Базовый лимит квартир ломает e2e, где один пользователь создаёт две квартиры**. После R4 вторая квартира на базе — `403` `apartment_limit`. Тест ролей логинится заново на каждую роль; Premium в приглашениях покупается fake-чеком `ok:<uuid>` через gateway, не через membership debug.
 - 2026-12-23 — **buf STANDARD не даёт двум RPC вернуть одно сообщение `Entitlement`**. Ответы называются `GetEntitlementResponse` и `SubmitPurchaseResponse`.
 - 2026-12-20 — **Wrap-up R2 оставил R2 без `[x]`**, потому что PR #16 ещё не был влит. После merge отметку ставит wrap-up следующего среза, а не повторная реализация пункта.
-- 2026-12-20 — **Пустой proto `Appliance.room_id` — это JSON `null`**. Поле уже было `string`, `optional` сменил бы cardinality. Gateway кладёт пустую строку в `room_id: null`. Идемпотентность 501 после R3.4 проверялась на `POST .../meters`; после R5 — на `POST .../tasks`.
+- 2026-12-20 — **Пустой proto `Appliance.room_id` — это JSON `null`**. Поле уже было `string`, `optional` сменил бы cardinality. Gateway кладёт пустую строку в `room_id: null`. Идемпотентность 501 после R3.4 проверялась на `POST .../meters`; после R5 — на `POST .../tasks`; после R6 — на `POST .../payments/{month}/receipt`.
 - 2026-12-20 — **Повтор close пустой tenant-стороны не двигает поколение**. Иначе retry после успеха сдвинул бы occupancy и R7 потерял бы привязку документов. Публичного HTTP для поколения нет: e2e читает `GET membership:18083/debug/apartments/{id}/tenant-generation` при `MEMBERSHIP_STUB_DEBUG`.
 - 2026-12-20 — **Close tenant side удаляет ссылки с `invited_side = tenant`**. Иначе ушедший принимает старую 7-дневную ссылку и снова открывает квартиру. Landlord `same_side` ссылки остаются.
 - 2026-12-20 — **CHECK `invites_ttl` не даёт состарить ссылку одним `expires_at`**. Debug expire сдвигает и `created_at` на 8 суток назад, иначе UPDATE падает с 23514. Продуктовый TTL по-прежнему 7×24 часа от создания.
