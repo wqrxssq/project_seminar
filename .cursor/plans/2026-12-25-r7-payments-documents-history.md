@@ -34,7 +34,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 5. Calendar: complete maintenance закрывает задачу и пишет `maintenance.completed`. Unit. Проверка: `go test ./internal/calendar/...`.
 - [x] 6. Payments, documents, history: domain/app/adapters, composition root. Unit + integration. Проверка: `make -C backend check` и `test-integration`.
 - [x] 7. Gateway: клиенты, HTTP, `x-implemented`, PDF в `getObject`. 501-идемпотентность переезжает на landlord apartments. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 8. Compose: gRPC, membership/media/billing/nats у соседей. Проверка: стек healthy.
+- [x] 8. Compose: gRPC, membership/media/billing/nats у соседей. Проверка: стек healthy.
 - [ ] 9. E2e TC-16, TC-18, TC-19 живой путь, TC-20, TC-11 документы/история, 401/403. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
 - [ ] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
@@ -55,11 +55,13 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 2026-12-25 — шаг 5: complete maintenance закрывает задачу и пишет `maintenance.completed`.
 - [x] 2026-12-25 — шаг 6: payments/documents/history живые composition roots; unit и integration зелёные.
 - [x] 2026-12-25 — шаг 7: gateway ходит в payments/documents/history, replacement и completion. Landlord остаётся 501.
+- [x] 2026-12-25 — шаг 8: compose поднимает живые payments/documents/history; media знает documents; passport знает NATS. Ping всех сервисов зелёный.
 
 ## Surprises & Discoveries
 
 - 2026-12-25 — `make test-integration` один раз упал на `TestNATSCreateRejectsDuplicate`: Docker не отдал mapped port 4222/tcp. Повтор того же пакета и полный прогон прошли. Это флак testcontainers, не схема R7.
 - 2026-12-25 — после R7 единственная 501-операция — `GET /v1/landlord/apartments`. Идемпотентность на GET не действует, поэтому replay/reuse проверяются на живом `POST .../payments/{month}/receipt`. 501 остаётся на landlord GET.
+- 2026-12-25 — media и documents зависят друг от друга по gRPC. Compose: documents ждёт media, media documents не ждёт. Иначе `up --wait` встаёт в цикл, как billing ↔ membership.
 
 ## Decision Log
 
