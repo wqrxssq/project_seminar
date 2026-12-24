@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
@@ -59,7 +60,17 @@ type Membership interface {
 	TransferOwnership(ctx context.Context, apartmentID, userID, newOwnerID string) error
 	RemoveMember(ctx context.Context, apartmentID, userID, memberID string) error
 	CloseTenantSide(ctx context.Context, apartmentID, userID string) error
+	ListUserApartments(ctx context.Context, userID string) ([]membershipgrpc.UserApartment, error)
 }
+
+// Clock supplies the current instant so the default landlord month is testable.
+type Clock interface {
+	Now() time.Time
+}
+
+type utcClock struct{}
+
+func (utcClock) Now() time.Time { return time.Now().UTC() }
 
 // Billing is the entitlement backend the HTTP adapter needs.
 type Billing interface {
@@ -121,7 +132,7 @@ var _ StrictServerInterface = (*Server)(nil)
 // rooms, appliances, invites, owner transfer, co-member removal,
 // tenant-side closure, billing entitlement, meters, readings, object
 // download, calendar tasks, notification preferences, payments, documents,
-// and history are live; landlord apartments stay unimplemented until R8.
+// history, and the landlord month board are live.
 type Server struct {
 	stories      Stories
 	identity     Identity
@@ -135,6 +146,7 @@ type Server struct {
 	payments     Payments
 	documents    Documents
 	history      History
+	clock        Clock
 }
 
 func NewServer(
@@ -151,10 +163,35 @@ func NewServer(
 	documents Documents,
 	history History,
 ) *Server {
+	return NewServerWithClock(
+		stories, identity, passport, membership, billing, metering, media,
+		calendar, notification, payments, documents, history, utcClock{},
+	)
+}
+
+// NewServerWithClock is NewServer with a replaceable clock for the landlord month.
+func NewServerWithClock(
+	stories Stories,
+	identity Identity,
+	passport Passport,
+	membership Membership,
+	billing Billing,
+	metering Metering,
+	media Media,
+	calendar Calendar,
+	notification Notification,
+	payments Payments,
+	documents Documents,
+	history History,
+	clock Clock,
+) *Server {
+	if clock == nil {
+		clock = utcClock{}
+	}
 	return &Server{
 		stories: stories, identity: identity, passport: passport, membership: membership,
 		billing: billing, metering: metering, media: media, calendar: calendar, notification: notification,
-		payments: payments, documents: documents, history: history,
+		payments: payments, documents: documents, history: history, clock: clock,
 	}
 }
 

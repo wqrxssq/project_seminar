@@ -40,7 +40,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 1. ExecPlan — проверка: файл `.cursor/plans/2026-12-25-r8-landlord-month.md` на месте.
 - [x] 2. OpenAPI: `x-implemented: true`, убрать «Not implemented», `400` на битый `month`. `make -C backend generate`. Проверка: generate проходит, схема `LandlordApartment` та же.
 - [x] 3. Gateway `membershipgrpc.ListUserApartments`. Unit клиента. Проверка: `go test ./internal/gateway/internal/adapters/membershipgrpc/`.
-- [ ] 4. HTTP-склейка, часы, unit FR-17, заменить тест `501`. Проверка: `go test ./internal/gateway/...`.
+- [x] 4. HTTP-склейка, часы, unit FR-17, заменить тест `501`. Проверка: `go test ./internal/gateway/...`.
 - [ ] 5. E2e TC-21 / FR-17, `IMPLEMENTED` + `listLandlordApartments`, 401, resident, битый month. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
 - [ ] 6. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`, OpenAPI info. Roadmap не отмечать.
 - [ ] 7. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
@@ -60,6 +60,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 2026-12-25 — шаг 1: ExecPlan.
 - [x] 2026-12-25 — шаг 2: OpenAPI x-implemented, 400 на битый month, generate. HTTP ещё 501 до шага 4.
 - [x] 2026-12-25 — шаг 3: gateway membershipgrpc.ListUserApartments.
+- [x] 2026-12-25 — шаг 4: HTTP склейка FR-17, unit, тест 501 снят.
 
 ## Surprises & Discoveries
 
