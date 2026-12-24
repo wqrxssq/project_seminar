@@ -75,6 +75,34 @@ func (s *Server) CreateMaintenanceTask(ctx context.Context, req CreateMaintenanc
 	return CreateMaintenanceTask201JSONResponse(dto), nil
 }
 
+func (s *Server) CompleteMaintenanceTask(ctx context.Context, req CompleteMaintenanceTaskRequestObject) (CompleteMaintenanceTaskResponseObject, error) {
+	userID := UserIDFromContext(ctx)
+	if userID == "" {
+		return CompleteMaintenanceTask401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
+	}
+	got, err := s.calendar.CompleteMaintenanceTask(ctx, userID, req.ApartmentId.String(), req.TaskId.String())
+	if errors.Is(err, calendargrpc.ErrInvalidArgument) {
+		return CompleteMaintenanceTask400JSONResponse{BadRequestJSONResponse: badRequest(err.Error())}, nil
+	}
+	if errors.Is(err, calendargrpc.ErrNotMember) {
+		return CompleteMaintenanceTask403JSONResponse{ForbiddenJSONResponse: forbidden("not_a_member", "not a member")}, nil
+	}
+	if errors.Is(err, calendargrpc.ErrApartmentNotFound) {
+		return CompleteMaintenanceTask404JSONResponse{NotFoundJSONResponse: notFound("not_found", "task not found")}, nil
+	}
+	if errors.Is(err, calendargrpc.ErrTaskClosed) {
+		return CompleteMaintenanceTask409JSONResponse{ConflictJSONResponse: conflict("task already closed")}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	dto, err := toTaskDTO(got)
+	if err != nil {
+		return nil, err
+	}
+	return CompleteMaintenanceTask200JSONResponse(dto), nil
+}
+
 func toTaskDTO(row calendargrpc.Task) (Task, error) {
 	id, err := uuid.Parse(row.ID)
 	if err != nil {

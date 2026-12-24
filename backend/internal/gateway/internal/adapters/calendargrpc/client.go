@@ -21,8 +21,10 @@ var (
 	ErrNotMember = errors.New("not a member")
 	// ErrApartmentNotFound is returned when the apartment id is unknown.
 	ErrApartmentNotFound = errors.New("apartment not found")
-	// ErrInvalidArgument is a rejected id, month, title, or due date.
+	// ErrInvalidArgument is a rejected id, month, title, due date, or task kind.
 	ErrInvalidArgument = errors.New("invalid argument")
+	// ErrTaskClosed is returned when completion is asked of a closed task.
+	ErrTaskClosed = errors.New("task closed")
 )
 
 // Task is one calendar item as returned by calendar.
@@ -73,6 +75,18 @@ func (c *Client) CreateMaintenanceTask(ctx context.Context, userID, apartmentID,
 	return taskFrom(resp.GetTask()), nil
 }
 
+func (c *Client) CompleteMaintenanceTask(ctx context.Context, userID, apartmentID, taskID string) (Task, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.CompleteMaintenanceTask(ctx, &calendarv1.CompleteMaintenanceTaskRequest{
+		UserId: userID, ApartmentId: apartmentID, TaskId: taskID,
+	})
+	if err != nil {
+		return Task{}, mapErr(err)
+	}
+	return taskFrom(resp.GetTask()), nil
+}
+
 func taskFrom(row *calendarv1.Task) Task {
 	if row == nil {
 		return Task{}
@@ -98,6 +112,8 @@ func mapErr(err error) error {
 		return ErrNotMember
 	case codes.NotFound:
 		return ErrApartmentNotFound
+	case codes.FailedPrecondition:
+		return ErrTaskClosed
 	case codes.DeadlineExceeded:
 		return fmt.Errorf("calendar rpc: %w", context.DeadlineExceeded)
 	case codes.Canceled:

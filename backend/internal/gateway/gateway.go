@@ -12,6 +12,8 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/documentsgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/historygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
@@ -19,6 +21,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/notificationgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/paymentsgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
@@ -39,6 +42,9 @@ type Config struct {
 	MediaGRPCAddr        string `env:"MEDIA_GRPC_ADDR,required"`
 	CalendarGRPCAddr     string `env:"CALENDAR_GRPC_ADDR,required"`
 	NotificationGRPCAddr string `env:"NOTIFICATION_GRPC_ADDR,required"`
+	PaymentsGRPCAddr     string `env:"PAYMENTS_GRPC_ADDR,required"`
+	DocumentsGRPCAddr    string `env:"DOCUMENTS_GRPC_ADDR,required"`
+	HistoryGRPCAddr      string `env:"HISTORY_GRPC_ADDR,required"`
 	JWTPublicKey         string `env:"JWT_PUBLIC_KEY,required"`
 	NATSURL              string `env:"NATS_URL,required"`
 	NATSStreamReplicas   int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
@@ -104,6 +110,24 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer func() { _ = notificationConn.Close() }()
 
+	paymentsConn, err := grpcx.Dial(cfg.PaymentsGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = paymentsConn.Close() }()
+
+	documentsConn, err := grpcx.Dial(cfg.DocumentsGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = documentsConn.Close() }()
+
+	historyConn, err := grpcx.Dial(cfg.HistoryGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = historyConn.Close() }()
+
 	pub, err := accesstoken.ParsePublicKey([]byte(cfg.JWTPublicKey))
 	if err != nil {
 		return err
@@ -130,6 +154,9 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		mediagrpc.New(mediaConn),
 		calendargrpc.New(calendarConn),
 		notificationgrpc.New(notificationConn),
+		paymentsgrpc.New(paymentsConn),
+		documentsgrpc.New(documentsConn),
+		historygrpc.New(historyConn),
 	)
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,
