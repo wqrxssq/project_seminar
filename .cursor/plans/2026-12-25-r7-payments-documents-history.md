@@ -2,7 +2,7 @@
 
 - Ветка: `feat/payments-documents-history`
 - Шаг roadmap: R7
-- Статус: in progress
+- Статус: done (PR ещё не открыт: оркестратор ждёт verifier)
 - Требования: FR-12, FR-14, FR-16, FR-7 (видимость документов после close), NFR-4, NFR-7, NFR-14, NFR-15; US-12, US-14, US-16; TC-16, TC-18, TC-19 (живой путь), TC-20, TC-11; `docs/c4.md` (payments, documents, history, события, close tenant side шаги 2–3)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -37,7 +37,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 8. Compose: gRPC, membership/media/billing/nats у соседей. Проверка: стек healthy.
 - [x] 9. E2e TC-16, TC-18, TC-19 живой путь, TC-20, TC-11 документы/история, 401/403. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
 - [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
-- [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -58,6 +58,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 2026-12-25 — шаг 8: compose поднимает живые payments/documents/history; media знает documents; passport знает NATS. Ping всех сервисов зелёный.
 - [x] 2026-12-25 — шаг 9: e2e TC-16/18/19/20/11 на чистых томах; 149 passed. Идемпотентность replay/reuse на живом receipt POST.
 - [x] 2026-12-25 — шаг 10: architecture, notes, README, 24-api-contract. Roadmap не отмечен.
+- [x] 2026-12-25 — шаг 11: `check-all` зелёный на чистых томах; 149 e2e passed. Стек остановлен.
 
 ## Surprises & Discoveries
 
@@ -77,4 +78,4 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 
 ## Outcomes & Retrospective
 
-<После завершения>
+R7 закрыт в ветке `feat/payments-documents-history`. Живые payments, documents и history; замена техники и завершение обслуживания пишут факты для ленты. `make -C backend check-all` зелёный. Roadmap не отмечен до merge. Push и PR — после verifier PASS у оркестратора.
