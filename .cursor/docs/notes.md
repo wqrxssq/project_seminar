@@ -2,6 +2,9 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-24 — **Идемпотентность 501 после R5 проверяется на `POST .../tasks`**. Meters больше не 501.
+- 2026-12-24 — **oapi-codegen без `format: double` делает `value` показания `float32`**. Schemathesis шлёт schema-valid `3.4e38` и ловит отказ декодера. В OpenAPI у `PutReadingRequest.value` и `Reading.value` стоит `format: double`. Битый UUID в path metering/media — документированный 400.
+- 2026-12-24 — **Compose: metering ждёт media, media metering не ждёт**. Иначе цикл. Membership не зависит от metering/media. Presigned PUT подписывается на `S3_PUBLIC_ENDPOINT=http://127.0.0.1:9000`, внутренние Head/Get — на `http://s3:9000`.
 - 2026-12-24 — **RustFS `/health` — liveness, не readiness**. S3 API отвечает 503, пока не готов IAM. Жди `GET /health/ready` и ретрай `CreateBucket` на 503. Compose healthcheck на `/health` пускает media слишком рано.
 - 2026-12-24 — **aws-sdk-go-v2 по умолчанию шлёт CRC32 на PUT**. RustFS такие заголовки отвергает. На клиенте: `RequestChecksumCalculation` и `ResponseChecksumValidation` = `WhenRequired`.
 - 2026-12-24 — **expo-doctor краснеет после патча SDK 58**. 22 декабря вышли `expo@58.1.5`, `expo-linking@58.0.18`, `expo-router@58.1.2`, `expo-splash-screen@58.0.16`, `jest-expo@58.0.18`. CI `mobile` на master после #24 уже падал. Лечится `pnpm expo install --fix`, не исключением пакетов.
@@ -11,7 +14,7 @@
 - 2026-12-23 — **Базовый лимит квартир ломает e2e, где один пользователь создаёт две квартиры**. После R4 вторая квартира на базе — `403` `apartment_limit`. Тест ролей логинится заново на каждую роль; Premium в приглашениях покупается fake-чеком `ok:<uuid>` через gateway, не через membership debug.
 - 2026-12-23 — **buf STANDARD не даёт двум RPC вернуть одно сообщение `Entitlement`**. Ответы называются `GetEntitlementResponse` и `SubmitPurchaseResponse`.
 - 2026-12-20 — **Wrap-up R2 оставил R2 без `[x]`**, потому что PR #16 ещё не был влит. После merge отметку ставит wrap-up следующего среза, а не повторная реализация пункта.
-- 2026-12-20 — **Пустой proto `Appliance.room_id` — это JSON `null`**. Поле уже было `string`, `optional` сменил бы cardinality. Gateway кладёт пустую строку в `room_id: null`. Идемпотентность 501 после R3.4 проверяется на `POST .../meters`.
+- 2026-12-20 — **Пустой proto `Appliance.room_id` — это JSON `null`**. Поле уже было `string`, `optional` сменил бы cardinality. Gateway кладёт пустую строку в `room_id: null`. Идемпотентность 501 после R3.4 проверялась на `POST .../meters`; после R5 — на `POST .../tasks`.
 - 2026-12-20 — **Повтор close пустой tenant-стороны не двигает поколение**. Иначе retry после успеха сдвинул бы occupancy и R7 потерял бы привязку документов. Публичного HTTP для поколения нет: e2e читает `GET membership:18083/debug/apartments/{id}/tenant-generation` при `MEMBERSHIP_STUB_DEBUG`.
 - 2026-12-20 — **Close tenant side удаляет ссылки с `invited_side = tenant`**. Иначе ушедший принимает старую 7-дневную ссылку и снова открывает квартиру. Landlord `same_side` ссылки остаются.
 - 2026-12-20 — **CHECK `invites_ttl` не даёт состарить ссылку одним `expires_at`**. Debug expire сдвигает и `created_at` на 8 суток назад, иначе UPDATE падает с 23514. Продуктовый TTL по-прежнему 7×24 часа от создания.

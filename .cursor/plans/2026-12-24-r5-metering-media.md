@@ -39,7 +39,7 @@
 - [x] 6. Gateway: клиенты metering/media, HTTP операций metering и media, стрим скачивания, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
 - [x] 7. Compose: gRPC metering/media, membership/media у соседей, публичный S3 endpoint для телефона, бакет `media`. Проверка: стек healthy.
 - [x] 8. E2e TC-13, TC-14, TC-29 (обрыв до completion), TC-30 (чужой и ушедший), 401, schemathesis. 501-пример идемпотентности переезжает на calendar/payments/documents. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
+- [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
@@ -64,6 +64,7 @@
 - [x] 2026-12-24 — шаг 6: gateway клиенты metering/media, HTTP, `x-implemented`. Unit зелёный. Compose ещё PingOnly.
 - [x] 2026-12-24 — шаг 7: compose gRPC metering/media, `S3_PUBLIC_ENDPOINT`, healthcheck `/health/ready`. Стек healthy.
 - [x] 2026-12-24 — шаг 8: e2e TC-13/14/29/30, 401, schemathesis. OpenAPI GET metering/media документирует 400 на битый UUID; `value` — `format: double`.
+- [x] 2026-12-24 — шаг 9: architecture, notes, README, правило контракта. Roadmap не отмечен.
 
 ## Surprises & Discoveries
 
