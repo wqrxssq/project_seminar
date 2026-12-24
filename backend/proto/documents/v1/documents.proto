@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package documents.v1;
+
+// DocumentsService owns the archive, visibility, and generation filter.
+service DocumentsService {
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  rpc CreateDocument(CreateDocumentRequest) returns (CreateDocumentResponse);
+  rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
+  // AuthorizeDownload is called by media. Gateway does not expose it.
+  rpc AuthorizeDownload(AuthorizeDownloadRequest) returns (AuthorizeDownloadResponse);
+}
+
+message ListDocumentsRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+}
+
+message ListDocumentsResponse {
+  repeated Document documents = 1;
+}
+
+message CreateDocumentRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string title = 3;
+  string type = 4;
+  string visibility = 5;
+  string expires_on = 6;
+  string content_type = 7;
+  int64 byte_size = 8;
+}
+
+message CreateDocumentResponse {
+  Document document = 1;
+  PresignedUpload upload = 2;
+}
+
+message DeleteDocumentRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string document_id = 3;
+}
+
+message DeleteDocumentResponse {}
+
+message AuthorizeDownloadRequest {
+  string user_id = 1;
+  string object_id = 2;
+}
+
+message AuthorizeDownloadResponse {}
+
+message Document {
+  string id = 1;
+  string title = 2;
+  string type = 3;
+  string visibility = 4;
+  string expires_on = 5;
+  string status = 6;
+  string object_id = 7;
+}
+
+message PresignedUpload {
+  string method = 1;
+  string url = 2;
+  map<string, string> headers = 3;
+  string expires_at = 4;
+}

@@ -27,6 +27,7 @@ const (
 	PassportService_UpdateRoom_FullMethodName             = "/passport.v1.PassportService/UpdateRoom"
 	PassportService_CreateAppliance_FullMethodName        = "/passport.v1.PassportService/CreateAppliance"
 	PassportService_UpdateAppliance_FullMethodName        = "/passport.v1.PassportService/UpdateAppliance"
+	PassportService_ReplaceAppliance_FullMethodName       = "/passport.v1.PassportService/ReplaceAppliance"
 )
 
 // PassportServiceClient is the client API for PassportService service.
@@ -44,6 +45,8 @@ type PassportServiceClient interface {
 	UpdateRoom(ctx context.Context, in *UpdateRoomRequest, opts ...grpc.CallOption) (*UpdateRoomResponse, error)
 	CreateAppliance(ctx context.Context, in *CreateApplianceRequest, opts ...grpc.CallOption) (*CreateApplianceResponse, error)
 	UpdateAppliance(ctx context.Context, in *UpdateApplianceRequest, opts ...grpc.CallOption) (*UpdateApplianceResponse, error)
+	// ReplaceAppliance rewrites the stored appliance and emits appliance.replaced.
+	ReplaceAppliance(ctx context.Context, in *ReplaceApplianceRequest, opts ...grpc.CallOption) (*ReplaceApplianceResponse, error)
 }
 
 type passportServiceClient struct {
@@ -134,6 +137,16 @@ func (c *passportServiceClient) UpdateAppliance(ctx context.Context, in *UpdateA
 	return out, nil
 }
 
+func (c *passportServiceClient) ReplaceAppliance(ctx context.Context, in *ReplaceApplianceRequest, opts ...grpc.CallOption) (*ReplaceApplianceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReplaceApplianceResponse)
+	err := c.cc.Invoke(ctx, PassportService_ReplaceAppliance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PassportServiceServer is the server API for PassportService service.
 // All implementations must embed UnimplementedPassportServiceServer
 // for forward compatibility.
@@ -149,6 +162,8 @@ type PassportServiceServer interface {
 	UpdateRoom(context.Context, *UpdateRoomRequest) (*UpdateRoomResponse, error)
 	CreateAppliance(context.Context, *CreateApplianceRequest) (*CreateApplianceResponse, error)
 	UpdateAppliance(context.Context, *UpdateApplianceRequest) (*UpdateApplianceResponse, error)
+	// ReplaceAppliance rewrites the stored appliance and emits appliance.replaced.
+	ReplaceAppliance(context.Context, *ReplaceApplianceRequest) (*ReplaceApplianceResponse, error)
 	mustEmbedUnimplementedPassportServiceServer()
 }
 
@@ -182,6 +197,9 @@ func (UnimplementedPassportServiceServer) CreateAppliance(context.Context, *Crea
 }
 func (UnimplementedPassportServiceServer) UpdateAppliance(context.Context, *UpdateApplianceRequest) (*UpdateApplianceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateAppliance not implemented")
+}
+func (UnimplementedPassportServiceServer) ReplaceAppliance(context.Context, *ReplaceApplianceRequest) (*ReplaceApplianceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReplaceAppliance not implemented")
 }
 func (UnimplementedPassportServiceServer) mustEmbedUnimplementedPassportServiceServer() {}
 func (UnimplementedPassportServiceServer) testEmbeddedByValue()                         {}
@@ -348,6 +366,24 @@ func _PassportService_UpdateAppliance_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PassportService_ReplaceAppliance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplaceApplianceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PassportServiceServer).ReplaceAppliance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PassportService_ReplaceAppliance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PassportServiceServer).ReplaceAppliance(ctx, req.(*ReplaceApplianceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PassportService_ServiceDesc is the grpc.ServiceDesc for PassportService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -386,6 +422,10 @@ var PassportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateAppliance",
 			Handler:    _PassportService_UpdateAppliance_Handler,
+		},
+		{
+			MethodName: "ReplaceAppliance",
+			Handler:    _PassportService_ReplaceAppliance_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

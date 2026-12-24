@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package payments.v1;
+
+// PaymentsService owns the monthly payment marker and an optional receipt.
+service PaymentsService {
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+  rpc AttachReceipt(AttachReceiptRequest) returns (AttachReceiptResponse);
+  rpc SubmitPayment(SubmitPaymentRequest) returns (SubmitPaymentResponse);
+  rpc ConfirmPayment(ConfirmPaymentRequest) returns (ConfirmPaymentResponse);
+}
+
+message GetPaymentRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string month = 3;
+}
+
+message GetPaymentResponse {
+  Payment payment = 1;
+}
+
+message AttachReceiptRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string month = 3;
+  string content_type = 4;
+  int64 byte_size = 5;
+}
+
+message AttachReceiptResponse {
+  FileWriteResult result = 1;
+}
+
+message SubmitPaymentRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string month = 3;
+}
+
+message SubmitPaymentResponse {
+  Payment payment = 1;
+}
+
+message ConfirmPaymentRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string month = 3;
+}
+
+message ConfirmPaymentResponse {
+  Payment payment = 1;
+}
+
+message Payment {
+  string month = 1;
+  string status = 2;
+  string receipt_object_id = 3;
+}
+
+message FileWriteResult {
+  PresignedUpload upload = 1;
+  string status = 2;
+}
+
+message PresignedUpload {
+  string method = 1;
+  string url = 2;
+  map<string, string> headers = 3;
+  string expires_at = 4;
+}

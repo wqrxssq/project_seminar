@@ -13,6 +13,8 @@ service PassportService {
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   rpc CreateAppliance(CreateApplianceRequest) returns (CreateApplianceResponse);
   rpc UpdateAppliance(UpdateApplianceRequest) returns (UpdateApplianceResponse);
+  // ReplaceAppliance rewrites the stored appliance and emits appliance.replaced.
+  rpc ReplaceAppliance(ReplaceApplianceRequest) returns (ReplaceApplianceResponse);
 }
 
 message CreateApartmentRequest {
@@ -116,5 +118,18 @@ message UpdateApplianceRequest {
 }
 
 message UpdateApplianceResponse {
+  Appliance appliance = 1;
+}
+
+message ReplaceApplianceRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string appliance_id = 3;
+  string name = 4;
+  // Empty keeps the appliance on the apartment.
+  string room_id = 5;
+}
+
+message ReplaceApplianceResponse {
   Appliance appliance = 1;
 }

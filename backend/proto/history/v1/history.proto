@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package history.v1;
+
+// HistoryService serves the Premium feed. Writes come from inbox facts.
+service HistoryService {
+  rpc ListHistory(ListHistoryRequest) returns (ListHistoryResponse);
+}
+
+message ListHistoryRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+}
+
+message ListHistoryResponse {
+  repeated HistoryEntry entries = 1;
+}
+
+message HistoryEntry {
+  string id = 1;
+  string kind = 2;
+  string at = 3;
+  string text = 4;
+}

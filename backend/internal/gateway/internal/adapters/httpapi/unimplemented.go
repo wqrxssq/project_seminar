@@ -14,6 +14,16 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
+// passport replacement and calendar completion stay 501 until those facts are wired.
+
+func (s *Server) ReplaceAppliance(context.Context, ReplaceApplianceRequestObject) (ReplaceApplianceResponseObject, error) {
+	return notImplemented[ReplaceApplianceResponseObject]()
+}
+
+func (s *Server) CompleteMaintenanceTask(context.Context, CompleteMaintenanceTaskRequestObject) (CompleteMaintenanceTaskResponseObject, error) {
+	return notImplemented[CompleteMaintenanceTaskResponseObject]()
+}
+
 // payments
 
 func (s *Server) GetPayment(context.Context, GetPaymentRequestObject) (GetPaymentResponseObject, error) {

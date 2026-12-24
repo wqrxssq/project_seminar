@@ -12,8 +12,9 @@ info:
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites, owner transfer,
     co-member removal, tenant-side closure, entitlement, Premium
-    purchase, meters, readings, object download, calendar tasks, and
-    notification preferences through api-gateway).
+    purchase, meters, readings, object download, calendar tasks,
+    notification preferences, payments, documents, and history
+    through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -472,7 +473,9 @@ paths:
       operationId: updateAppliance
       summary: Edit an appliance
       x-implemented: true
-      description: Either side may edit. room_id null keeps the appliance on the apartment.
+      description: |
+        Either side may edit. room_id null keeps the appliance on the apartment.
+        An edit is not a replacement and does not emit appliance.replaced.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/ApplianceId"
@@ -497,6 +500,48 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /v1/apartments/{apartmentId}/appliances/{applianceId}/replacement:
+    post:
+      tags: [passport]
+      operationId: replaceAppliance
+      summary: Replace an appliance
+      x-implemented: true
+      description: |
+        Either side may replace an appliance. The stored id stays. Name and
+        room_id are the replacement. This is the passport fact
+        appliance.replaced. PATCH remains an edit and does not emit that fact.
+      parameters:
+        - $ref: "#/components/parameters/ApartmentId"
+        - $ref: "#/components/parameters/ApplianceId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplianceWrite"
+      responses:
+        "200":
+          description: The stored appliance after replacement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appliance"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 
   /v1/apartments/{apartmentId}/meters:
     get:
@@ -681,18 +726,24 @@ paths:
       x-implemented: true
       description: |
         Streams the bytes after media re-checks apartment
-        membership. A long-lived public URL is not issued.
+        membership. A document download also asks documents whether the
+        caller may see that file, including own_side and tenant generation.
+        A long-lived public URL is not issued.
       parameters:
         - $ref: "#/components/parameters/ObjectId"
       responses:
         "200":
-          description: The stored JPEG or PNG bytes.
+          description: The stored JPEG, PNG, or PDF bytes.
           content:
             image/jpeg:
               schema:
                 type: string
                 format: binary
             image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
               schema:
                 type: string
                 format: binary
@@ -789,8 +840,7 @@ paths:
       x-implemented: true
       description: |
         Caller supplies a title and a due date. The task is visible to both
-        sides when a second side exists. Completing it is the fact
-        maintenance.completed and is not an operation of this draft.
+        sides when a second side exists.         Completing it is the fact maintenance.completed.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -830,13 +880,49 @@ paths:
         "503":
           $ref: "#/components/responses/Unavailable"
 
+  /v1/apartments/{apartmentId}/tasks/{taskId}/completion:
+    post:
+      tags: [calendar]
+      operationId: completeMaintenanceTask
+      summary: Complete a maintenance task
+      x-implemented: true
+      description: |
+        Any current member may close an open maintenance task. Completion is
+        the fact maintenance.completed. History appends the stored title.
+      parameters:
+        - $ref: "#/components/parameters/ApartmentId"
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: The closed maintenance task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
   /v1/apartments/{apartmentId}/payments/{month}:
     get:
       tags: [payments]
       operationId: getPayment
       summary: Read one month's payment marker
+      x-implemented: true
       description: |
-        Not implemented. This is a mark, not a transfer. With two sides the
+        This is a mark, not a transfer. With two sides the
         month closes only when the landlord confirms, with or without a receipt.
         With one side, that side closes the month itself.
       parameters:
@@ -844,23 +930,28 @@ paths:
         - $ref: "#/components/parameters/Month"
       responses:
         "200":
-          description: Not implemented.
+          description: The month marker.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Payment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/apartments/{apartmentId}/payments/{month}/receipt:
     post:
       tags: [payments]
       operationId: attachPaymentReceipt
       summary: Attach a receipt to a month
+      x-implemented: true
       description: |
-        Not implemented. JPEG, PNG, or PDF, up to 20 MB. Attaching a receipt
+        JPEG, PNG, or PDF, up to 20 MB. Attaching a receipt
         does not close a two-sided month. The file is a presigned PUT. The
         receipt becomes visible after object.committed.
       parameters:
@@ -875,7 +966,7 @@ paths:
               $ref: "#/components/schemas/FileIntent"
       responses:
         "200":
-          description: Not implemented.
+          description: The receipt is waiting for bytes, or already committed.
           content:
             application/json:
               schema:
@@ -886,6 +977,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -898,8 +991,9 @@ paths:
       tags: [payments]
       operationId: submitPayment
       summary: Close the month when the apartment has one side
+      x-implemented: true
       description: |
-        Not implemented. Used when the apartment has a single side. That side
+        Used when the apartment has a single side. That side
         records the month, with or without a receipt, and the payment task closes.
         Refused while two sides exist. Those months close through confirmation.
       parameters:
@@ -908,15 +1002,19 @@ paths:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "200":
-          description: Not implemented.
+          description: The closed month marker.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Payment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -929,8 +1027,9 @@ paths:
       tags: [payments]
       operationId: confirmPayment
       summary: Landlord confirms a two-sided month
+      x-implemented: true
       description: |
-        Not implemented. Only the landlord side confirms, including with no
+        Only the landlord side confirms, including with no
         receipt. A tenant is refused while a landlord side exists. Confirmation
         is the payment.settled fact. It closes the payment task and history
         appends the month. A single-sided month uses submission.
@@ -940,15 +1039,19 @@ paths:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "200":
-          description: Not implemented.
+          description: The closed month marker.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Payment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -961,8 +1064,9 @@ paths:
       tags: [documents]
       operationId: listDocuments
       summary: List documents the caller may see
+      x-implemented: true
       description: |
-        Not implemented. own_side is absent from the other side, including by
+        own_side is absent from the other side, including by
         a direct file link. both_sides is visible to both current sides.
         After the tenant side is closed, an old both_sides document stays
         visible to the landlord and stays hidden from the next tenant. An old
@@ -971,7 +1075,7 @@ paths:
         - $ref: "#/components/parameters/ApartmentId"
       responses:
         "200":
-          description: Not implemented.
+          description: Documents the caller may see.
           content:
             application/json:
               schema:
@@ -982,16 +1086,21 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
     post:
       tags: [documents]
       operationId: createDocument
       summary: Add a document
+      x-implemented: true
       description: |
-        Not implemented. JPEG, PNG, or PDF, up to 20 MB, plus a title and a
+        JPEG, PNG, or PDF, up to 20 MB, plus a title and a
         type. Visibility defaults to both_sides. expires_on is optional. When
         it is set, calendar is expected to remind 14 days earlier
         (document.dated). The bytes go to object storage with the presigned PUT.
@@ -1007,7 +1116,7 @@ paths:
               $ref: "#/components/schemas/CreateDocumentRequest"
       responses:
         "201":
-          description: Not implemented.
+          description: The document is waiting for bytes.
           content:
             application/json:
               schema:
@@ -1018,6 +1127,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -1030,8 +1141,9 @@ paths:
       tags: [documents]
       operationId: deleteDocument
       summary: Delete a document
+      x-implemented: true
       description: |
-        Not implemented. The author can delete their document. A landlord-side
+        The author can delete their document. A landlord-side
         member can delete any document in the apartment. A tenant cannot delete
         another side's document.
       parameters:
@@ -1040,7 +1152,9 @@ paths:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "204":
-          description: Not implemented.
+          description: The document is gone for every side that could see it.
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1284,8 +1398,9 @@ paths:
       tags: [history]
       operationId: listHistory
       summary: Read the maintenance history
+      x-implemented: true
       description: |
-        Not implemented. Premium only. On the base plan the response is
+        Premium only. On the base plan the response is
         premium_required and the entries are not returned. The feed appends
         appliance replacements, completed maintenance, and confirmed payments.
         Closing the tenant side does not delete entries. history does not
@@ -1294,7 +1409,7 @@ paths:
         - $ref: "#/components/parameters/ApartmentId"
       responses:
         "200":
-          description: Not implemented.
+          description: History entries of this apartment.
           content:
             application/json:
               schema:
@@ -1305,10 +1420,14 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/HistoryEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/me/entitlement:
     get:
@@ -1519,6 +1638,12 @@ components:
         $ref: "#/components/schemas/UUID"
     MeterId:
       name: meterId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/UUID"
+    TaskId:
+      name: taskId
       in: path
       required: true
       schema:

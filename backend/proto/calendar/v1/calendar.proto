@@ -7,6 +7,8 @@ service CalendarService {
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
   // CreateMaintenanceTask adds a dated maintenance task visible to both sides.
   rpc CreateMaintenanceTask(CreateMaintenanceTaskRequest) returns (CreateMaintenanceTaskResponse);
+  // CompleteMaintenanceTask closes a maintenance task and emits maintenance.completed.
+  rpc CompleteMaintenanceTask(CompleteMaintenanceTaskRequest) returns (CompleteMaintenanceTaskResponse);
 }
 
 message ListTasksRequest {
@@ -28,6 +30,16 @@ message CreateMaintenanceTaskRequest {
 }
 
 message CreateMaintenanceTaskResponse {
+  Task task = 1;
+}
+
+message CompleteMaintenanceTaskRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string task_id = 3;
+}
+
+message CompleteMaintenanceTaskResponse {
   Task task = 1;
 }
 
