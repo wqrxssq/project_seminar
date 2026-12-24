@@ -873,6 +873,10 @@ func TestNotificationPreferences(t *testing.T) {
 	noToken, noTokenBody := do(t, api, http.MethodGet, "/v1/me/notification-preferences", nil, false)
 	require.Equal(t, http.StatusUnauthorized, noToken.Code)
 	assert.Equal(t, "unauthorized", noTokenBody["error"].(map[string]any)["code"])
+
+	empty, emptyBody := do(t, api, http.MethodPatch, "/v1/me/notification-preferences", []byte(`null`), true)
+	require.Equal(t, http.StatusBadRequest, empty.Code)
+	assert.Equal(t, "bad_request", emptyBody["error"].(map[string]any)["code"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {

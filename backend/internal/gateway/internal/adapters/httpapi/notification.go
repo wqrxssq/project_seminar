@@ -24,12 +24,12 @@ func (s *Server) UpdateNotificationPreferences(ctx context.Context, req UpdateNo
 	if userID == "" {
 		return UpdateNotificationPreferences401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
 	}
-	var patch notificationgrpc.Patch
-	if req.Body != nil {
-		patch = notificationgrpc.Patch{
-			Readings: req.Body.Readings, Payments: req.Body.Payments,
-			Maintenance: req.Body.Maintenance, DocumentDeadlines: req.Body.DocumentDeadlines,
-		}
+	if req.Body == nil {
+		return UpdateNotificationPreferences400JSONResponse{BadRequestJSONResponse: badRequest("invalid preferences")}, nil
+	}
+	patch := notificationgrpc.Patch{
+		Readings: req.Body.Readings, Payments: req.Body.Payments,
+		Maintenance: req.Body.Maintenance, DocumentDeadlines: req.Body.DocumentDeadlines,
 	}
 	got, err := s.notification.UpdatePreferences(ctx, userID, patch)
 	if errors.Is(err, notificationgrpc.ErrInvalidArgument) {

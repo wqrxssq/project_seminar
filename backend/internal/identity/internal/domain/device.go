@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"time"
+	_ "time/tzdata" // scratch images have no zoneinfo; LoadLocation needs the embedded DB
 )
 
 // Platform is the mobile OS that owns a push token.

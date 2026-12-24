@@ -81,9 +81,9 @@ def test_missing_idempotency_key_is_400(authed: httpx.Client) -> None:
 def test_idempotency_replay_returns_stored_response(authed: httpx.Client) -> None:
     key = str(uuid.uuid4())
     headers = {IDEMPOTENCY_KEY: key}
-    path = f"/v1/apartments/{uuid.uuid4()}/tasks"
-    first = authed.post(path, json={"title": "boiler", "due_on": "2026-12-01"}, headers=headers)
-    second = authed.post(path, json={"title": "boiler", "due_on": "2026-12-01"}, headers=headers)
+    path = f"/v1/apartments/{uuid.uuid4()}/payments/2026-12/receipt"
+    first = authed.post(path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers)
+    second = authed.post(path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers)
 
     assert first.status_code == 501
     assert second.status_code == 501
@@ -96,9 +96,11 @@ def test_idempotency_replay_returns_stored_response(authed: httpx.Client) -> Non
 def test_idempotency_key_reuse_with_different_body_is_422(authed: httpx.Client) -> None:
     key = str(uuid.uuid4())
     headers = {IDEMPOTENCY_KEY: key}
-    path = f"/v1/apartments/{uuid.uuid4()}/tasks"
-    first = authed.post(path, json={"title": "boiler", "due_on": "2026-12-01"}, headers=headers)
-    conflict = authed.post(path, json={"title": "pump", "due_on": "2026-12-01"}, headers=headers)
+    path = f"/v1/apartments/{uuid.uuid4()}/payments/2026-12/receipt"
+    first = authed.post(path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers)
+    conflict = authed.post(
+        path, json={"content_type": "image/jpeg", "byte_size": 5}, headers=headers
+    )
 
     assert first.status_code == 501
     assert conflict.status_code == 422

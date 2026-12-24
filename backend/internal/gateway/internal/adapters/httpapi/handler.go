@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 
@@ -150,7 +152,30 @@ func NewHandler(s *Server, parser TokenParser, store idempotency.Store, logger *
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
 		},
 	})
-	return JSONErrors(RequireAccessToken(parser, idempotency.Middleware(store, UserIDFromContext, api)))
+	return JSONErrors(RequireAccessToken(parser, idempotency.Middleware(store, UserIDFromContext, rejectNullJSON(api))))
+}
+
+// rejectNullJSON rejects a JSON `null` body. encoding/json accepts null into a
+// struct, so PATCH preferences would otherwise treat it as an empty patch.
+func rejectNullJSON(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body == nil || r.Method == http.MethodGet || r.Method == http.MethodHead {
+			next.ServeHTTP(w, r)
+			return
+		}
+		raw, err := io.ReadAll(r.Body)
+		_ = r.Body.Close()
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "bad_request", "invalid body")
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			writeError(w, http.StatusBadRequest, "bad_request", "invalid body")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func notFound(code, msg string) NotFoundJSONResponse {

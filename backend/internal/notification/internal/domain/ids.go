@@ -4,6 +4,7 @@ import (
 	"errors"
 	"regexp"
 	"time"
+	_ "time/tzdata" // scratch images have no zoneinfo; LoadLocation needs the embedded DB
 )
 
 var (

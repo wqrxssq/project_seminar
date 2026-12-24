@@ -234,6 +234,7 @@ paths:
                 timezone:
                   type: string
                   minLength: 1
+                  pattern: "^(UTC|GMT|[A-Za-z_]+/[A-Za-z0-9_+\\-]+(/[A-Za-z0-9_+\\-]+)?)$"
                   description: IANA time zone of the device calendar date.
       responses:
         "204":
@@ -2031,16 +2032,20 @@ components:
           description: Monthly Premium price. This draft uses 299 RUB.
     NotificationPreferences:
       type: object
-      description: Omitted fields on PATCH stay unchanged. A new user has all four enabled.
+      description: Omitted or null fields on PATCH stay unchanged. A new user has all four enabled.
       properties:
         readings:
           type: boolean
+          nullable: true
         payments:
           type: boolean
+          nullable: true
         maintenance:
           type: boolean
+          nullable: true
         document_deadlines:
           type: boolean
+          nullable: true
     StoryId:
       type: string
       enum: [utilities, electricity_modes, insurance, registration]

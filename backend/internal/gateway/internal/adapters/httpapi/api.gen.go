@@ -843,12 +843,12 @@ type MeterKind string
 // Example: 2026-10
 type Month = string
 
-// NotificationPreferences Omitted fields on PATCH stay unchanged. A new user has all four enabled.
+// NotificationPreferences Omitted or null fields on PATCH stay unchanged. A new user has all four enabled.
 type NotificationPreferences struct {
-	DocumentDeadlines *bool `json:"document_deadlines,omitempty"`
-	Maintenance       *bool `json:"maintenance,omitempty"`
-	Payments          *bool `json:"payments,omitempty"`
-	Readings          *bool `json:"readings,omitempty"`
+	DocumentDeadlines *bool `json:"document_deadlines"`
+	Maintenance       *bool `json:"maintenance"`
+	Payments          *bool `json:"payments"`
+	Readings          *bool `json:"readings"`
 }
 
 // ObjectCompletion defines model for ObjectCompletion.
