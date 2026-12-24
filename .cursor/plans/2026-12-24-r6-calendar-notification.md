@@ -38,7 +38,7 @@
 - [x] 5. Domain и use case notification: предпочтения, уникальная доставка, выключенный тип. Unit. Проверка: `go test ./internal/notification/...`.
 - [x] 6. Postgres, gRPC, NATS, fake/live push-адаптеры, composition root calendar и notification. Integration. Проверка: `make -C backend check` и `test-integration`.
 - [x] 7. Gateway: клиенты calendar/notification, HTTP, `x-implemented`, timezone на `putDevice`. Unit. Проверка: `go test ./internal/gateway/...`.
-- [ ] 8. Compose: gRPC, membership/passport/identity у соседей, `PUSH_ADAPTER=fake`, debug clock. Проверка: стек healthy.
+- [x] 8. Compose: gRPC, membership/passport/identity у соседей, `PUSH_ADAPTER=fake`, debug clock. Проверка: стек healthy.
 - [ ] 9. E2e TC-15, TC-17 (fake), TC-19 (inbox/debug), 401/403/404, schemathesis. 501-пример идемпотентности переезжает на payments. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
@@ -63,6 +63,7 @@
 - [x] 2026-12-24 — шаг 5: domain/app notification, unit зелёный.
 - [x] 2026-12-24 — шаг 6: адаптеры, composition root, ListMembers.tenant_generation, integration зелёный.
 - [x] 2026-12-24 — шаг 7: gateway HTTP calendar/notification, timezone на putDevice, 501-идемпотентность на payments receipt.
+- [x] 2026-12-24 — шаг 8: compose gRPC calendar/notification, PUSH_ADAPTER=fake, debug clock; стек healthy.
 
 ## Surprises & Discoveries
 
