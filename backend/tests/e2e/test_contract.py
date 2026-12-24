@@ -36,6 +36,13 @@ IMPLEMENTED = [
     "updateAppliance",
     "getEntitlement",
     "submitPurchase",
+    "listMeters",
+    "createMeter",
+    "listReadings",
+    "getReading",
+    "putReading",
+    "getObject",
+    "completeObject",
 ]
 
 

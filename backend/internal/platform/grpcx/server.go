@@ -38,6 +38,7 @@ func Run(ctx context.Context, logger *slog.Logger, cfg Config) error {
 	srv := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler(otelgrpc.WithFilter(traceRPC))),
 		grpc.ChainUnaryInterceptor(copyRequestID, recoverUnary(logger)),
+		grpc.ChainStreamInterceptor(copyRequestIDStream, recoverStream(logger)), //nolint:contextcheck // stream interceptor has no ctx argument; recover logs ss.Context()
 	)
 	healthSrv := health.NewServer()
 	healthpb.RegisterHealthServer(srv, healthSrv)

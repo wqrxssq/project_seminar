@@ -1,7 +1,10 @@
 package main
 
-import "github.com/wqrxssq/project_seminar/backend/internal/platform/process"
+import (
+	"github.com/wqrxssq/project_seminar/backend/internal/media"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/process"
+)
 
 func main() {
-	process.Main("media", process.PingOnly("media"))
+	process.Main(media.Name, media.Run)
 }

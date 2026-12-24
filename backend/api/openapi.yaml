@@ -11,8 +11,8 @@ info:
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites, owner transfer,
-    co-member removal, tenant-side closure, entitlement, and Premium
-    purchase through api-gateway).
+    co-member removal, tenant-side closure, entitlement, Premium
+    purchase, meters, readings, and object download through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -45,6 +45,8 @@ tags:
     description: passport. Apartment, rooms, appliances.
   - name: metering
     description: metering. Meters and the current reading of a month.
+  - name: media
+    description: media. Private objects, upload completion, and membership-checked download.
   - name: calendar
     description: calendar. Reading, payment, and maintenance tasks.
   - name: payments
@@ -493,12 +495,13 @@ paths:
       tags: [metering]
       operationId: listMeters
       summary: List meters
-      description: Not implemented.
+      x-implemented: true
+      description: FR-9. Both sides see the same meters.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
       responses:
         "200":
-          description: Not implemented.
+          description: Meters of this apartment.
           content:
             application/json:
               schema:
@@ -509,6 +512,8 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Meter"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -517,8 +522,9 @@ paths:
       tags: [metering]
       operationId: createMeter
       summary: Add a meter
+      x-implemented: true
       description: |
-        Not implemented. Kinds are electricity, cold water, hot water, gas,
+        Kinds are electricity, cold water, hot water, gas,
         or custom with a caller-supplied name. Registering a meter is the
         fact meter.registered, which opens the current month's reading task.
       parameters:
@@ -532,7 +538,7 @@ paths:
               $ref: "#/components/schemas/CreateMeterRequest"
       responses:
         "201":
-          description: Not implemented.
+          description: The registered meter.
           content:
             application/json:
               schema:
@@ -555,13 +561,14 @@ paths:
       tags: [metering]
       operationId: listReadings
       summary: List readings of one meter
-      description: Not implemented. One current reading per calendar month.
+      x-implemented: true
+      description: One current committed reading per calendar month.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/MeterId"
       responses:
         "200":
-          description: Not implemented.
+          description: Committed readings of this meter.
           content:
             application/json:
               schema:
@@ -572,28 +579,35 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Reading"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/apartments/{apartmentId}/meters/{meterId}/readings/{month}:
     get:
       tags: [metering]
       operationId: getReading
       summary: Read the current value for a month
-      description: Not implemented.
+      x-implemented: true
+      description: The committed reading. A pending photo upload is not returned.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/MeterId"
         - $ref: "#/components/parameters/Month"
       responses:
         "200":
-          description: Not implemented.
+          description: The committed reading for this month.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reading"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -604,8 +618,9 @@ paths:
       tags: [metering]
       operationId: putReading
       summary: Submit the reading for a month
+      x-implemented: true
       description: |
-        Not implemented. FR-10. Value, date, and an optional JPEG or PNG up
+        FR-10. Value, date, and an optional JPEG or PNG up
         to 20 MB. PDF is rejected. A new submit for the same month replaces
         the current row. The previous row stays if the file is rejected.
 
@@ -630,7 +645,7 @@ paths:
               $ref: "#/components/schemas/PutReadingRequest"
       responses:
         "200":
-          description: Not implemented. Committed, or waiting for the photo bytes.
+          description: Committed, or waiting for the photo bytes.
           content:
             application/json:
               schema:
@@ -641,6 +656,75 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /v1/objects/{objectId}:
+    get:
+      tags: [media]
+      operationId: getObject
+      summary: Download a committed object
+      x-implemented: true
+      description: |
+        Streams the bytes after media re-checks apartment
+        membership. A long-lived public URL is not issued.
+      parameters:
+        - $ref: "#/components/parameters/ObjectId"
+      responses:
+        "200":
+          description: The stored JPEG or PNG bytes.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/objects/{objectId}/completion:
+    post:
+      tags: [media]
+      operationId: completeObject
+      summary: Confirm uploaded object bytes
+      x-implemented: true
+      description: |
+        The phone calls this after the presigned PUT.
+        Media checks size, type, and SHA-256, then emits object.committed
+        or object.rejected. A dropped upload never becomes a saved reading.
+      parameters:
+        - $ref: "#/components/parameters/ObjectId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Committed, or rejected with a visible reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectCompletion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -1416,6 +1500,12 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/UUID"
+    ObjectId:
+      name: objectId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/UUID"
     DocumentId:
       name: documentId
       in: path
@@ -1659,6 +1749,7 @@ components:
       properties:
         value:
           type: number
+          format: double
         read_on:
           type: string
           format: date
@@ -1686,6 +1777,7 @@ components:
           $ref: "#/components/schemas/Month"
         value:
           type: number
+          format: double
         read_on:
           type: string
           format: date
@@ -1724,6 +1816,18 @@ components:
         expires_at:
           type: string
           format: date-time
+    ObjectCompletion:
+      type: object
+      required: [object_id, status]
+      properties:
+        object_id:
+          $ref: "#/components/schemas/UUID"
+        status:
+          type: string
+          enum: [committed, rejected]
+        reject_reason:
+          type: string
+          description: Visible prohibition when status is rejected.
     Task:
       type: object
       required: [id, kind, status]

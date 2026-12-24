@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package media.v1;
+
+// MediaService reserves private objects, checks uploaded bytes, and streams downloads.
+service MediaService {
+  // ReserveObject stores a pending object and returns a presigned PUT.
+  rpc ReserveObject(ReserveObjectRequest) returns (ReserveObjectResponse);
+  // CompleteObject reads the uploaded bytes, checks size, type, and SHA-256,
+  // then emits object.committed or object.rejected.
+  rpc CompleteObject(CompleteObjectRequest) returns (CompleteObjectResponse);
+  // DownloadObject re-checks membership, then streams the committed bytes.
+  rpc DownloadObject(DownloadObjectRequest) returns (stream DownloadObjectResponse);
+}
+
+message ReserveObjectRequest {
+  string apartment_id = 1;
+  string content_type = 2;
+  int64 byte_size = 3;
+  // purpose is reading_photo in R5. Documents and receipts reuse the same RPC later.
+  string purpose = 4;
+}
+
+message ReserveObjectResponse {
+  string object_id = 1;
+  PresignedUpload upload = 2;
+}
+
+message CompleteObjectRequest {
+  string user_id = 1;
+  string object_id = 2;
+}
+
+message CompleteObjectResponse {
+  string object_id = 1;
+  string status = 2;
+  string reject_reason = 3;
+}
+
+message DownloadObjectRequest {
+  string user_id = 1;
+  string object_id = 2;
+}
+
+message DownloadObjectResponse {
+  string content_type = 1;
+  bytes data = 2;
+}
+
+message PresignedUpload {
+  string method = 1;
+  string url = 2;
+  map<string, string> headers = 3;
+  string expires_at = 4;
+}
