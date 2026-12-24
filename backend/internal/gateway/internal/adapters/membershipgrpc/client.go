@@ -49,6 +49,13 @@ type AcceptResult struct {
 	Owner       bool
 }
 
+// UserApartment is one apartment the caller belongs to.
+type UserApartment struct {
+	ApartmentID string
+	Role        string
+	Owner       bool
+}
+
 // Client is a MembershipService client with a per-RPC deadline.
 type Client struct {
 	api membershipv1.MembershipServiceClient
@@ -109,6 +116,24 @@ func (c *Client) RemoveMember(ctx context.Context, apartmentID, userID, memberID
 		MemberId:    memberID,
 	})
 	return mapErr(err)
+}
+
+func (c *Client) ListUserApartments(ctx context.Context, userID string) ([]UserApartment, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.ListUserApartments(ctx, &membershipv1.ListUserApartmentsRequest{UserId: userID})
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	out := make([]UserApartment, 0, len(resp.GetMemberships()))
+	for _, row := range resp.GetMemberships() {
+		out = append(out, UserApartment{
+			ApartmentID: row.GetApartmentId(),
+			Role:        row.GetRole(),
+			Owner:       row.GetOwner(),
+		})
+	}
+	return out, nil
 }
 
 func (c *Client) CloseTenantSide(ctx context.Context, apartmentID, userID string) error {

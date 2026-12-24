@@ -44,6 +44,18 @@ func (stubMembership) AcceptInvite(_ context.Context, req *membershipv1.AcceptIn
 	}, nil
 }
 
+func (stubMembership) ListUserApartments(_ context.Context, req *membershipv1.ListUserApartmentsRequest) (*membershipv1.ListUserApartmentsResponse, error) {
+	if req.GetUserId() == "bad" {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	return &membershipv1.ListUserApartmentsResponse{
+		Memberships: []*membershipv1.Membership{
+			{ApartmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", Role: "landlord", Owner: true},
+			{ApartmentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", Role: "tenant", Owner: true},
+		},
+	}, nil
+}
+
 func TestClientMapsInviteErrors(t *testing.T) {
 	t.Parallel()
 	client := startMembership(t)
@@ -57,6 +69,21 @@ func TestClientMapsInviteErrors(t *testing.T) {
 
 	_, err = client.AcceptInvite(rpcCtx(t), "expired", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 	require.ErrorIs(t, err, membershipgrpc.ErrInviteExpired)
+}
+
+func TestClientListsUserApartments(t *testing.T) {
+	t.Parallel()
+	client := startMembership(t)
+
+	got, err := client.ListUserApartments(rpcCtx(t), "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+	require.NoError(t, err)
+	assert.Equal(t, []membershipgrpc.UserApartment{
+		{ApartmentID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", Role: "landlord", Owner: true},
+		{ApartmentID: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", Role: "tenant", Owner: true},
+	}, got)
+
+	_, err = client.ListUserApartments(rpcCtx(t), "bad")
+	require.ErrorIs(t, err, membershipgrpc.ErrInvalidArgument)
 }
 
 func startMembership(t *testing.T) *membershipgrpc.Client {
