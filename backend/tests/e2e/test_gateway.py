@@ -31,12 +31,12 @@ def test_invalid_request_id_is_replaced(gateway: httpx.Client) -> None:
     assert echoed
 
 
-def test_unimplemented_operation_is_501(authed: httpx.Client) -> None:
+def test_landlord_apartments_are_live(authed: httpx.Client) -> None:
     resp = authed.get("/v1/landlord/apartments")
 
-    assert resp.status_code == 501
+    assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("application/json")
-    assert resp.json()["error"]["code"] == "not_implemented"
+    assert isinstance(resp.json()["apartments"], list)
     assert resp.headers[REQUEST_ID]
 
 
