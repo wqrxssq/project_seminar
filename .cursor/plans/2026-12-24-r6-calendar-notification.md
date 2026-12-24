@@ -45,8 +45,8 @@
 - [x] 12. Collapse id: SHA-256 hex ≤ 64 байт, FCM без `collapse_key`. Проверка: unit `TestCollapseIDFitsAPNsAndStaysStable`.
 - [x] 13. Sweep берёт active-квартиры у passport, платёж открывается без listTasks и без счётчика. Проверка: unit + e2e `test_payment_due_without_listing_tasks_or_meters`.
 - [x] 14. Повторный `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
-- [ ] 15. Повторный `document.dated` двигает `due_on` и месяц напоминания; после снятия даты следующее событие с окончанием открывает ту же задачу. Unit, integration, e2e. Проверка: `go test ./internal/calendar/...` и `make -C backend test-integration`.
-- [ ] 16. Документация: `architecture.md`, `notes.md`. Roadmap не отмечать.
+- [x] 15. Повторный `document.dated` двигает `due_on` и месяц напоминания; после снятия даты следующее событие с окончанием открывает ту же задачу. Unit, integration, e2e. Проверка: `go test ./internal/calendar/...` и `make -C backend test-integration`.
+- [x] 16. Документация: `architecture.md`, `notes.md`. Roadmap не отмечать.
 - [ ] 17. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
@@ -77,7 +77,8 @@
 - [x] 2026-12-25 — шаг 12: collapse id = SHA-256 hex, FCM без collapse_key, ADR 0014.
 - [x] 2026-12-25 — шаг 13: passport `ListActiveApartmentIDs`, sweep открывает платёж без listTasks.
 - [x] 2026-12-25 — шаг 14: due-day e2e ждёт доставку до 60 с; `make -C backend check-all` зелёный, e2e 128 passed.
-- [ ] 2026-12-25 — шаг 15: повторный `document.dated` должен двигать `due_on` и открывать закрытое напоминание.
+- [x] 2026-12-25 — шаг 15: `TestDocumentDatedMovesDueAndReopensReminder` падал до правки (`due_on` оставался 2026-11-16, закрытая задача не открывалась). `syncDocumentTask` обновляет ту же строку.
+- [x] 2026-12-25 — шаг 16: architecture и notes описывают follow/reopen напоминания.
 
 ## Surprises & Discoveries
 

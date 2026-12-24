@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Повторный `document.dated` должен двигать напоминание**. У документа одна задача (`tasks_document_uidx`). Inbox обновляет `due_on`/`month` и ставит `status=open` на той же строке. Вставка второй задачи после снятия даты ломает уникальный индекс.
 - 2026-12-25 — **Сырой ключ доставки длиннее лимита APNs**. `user:task:day:type` занимает 93–103 байта, `apns-collapse-id` — не больше 64. Провайдеру уходит SHA-256 hex. FCM на notification-сообщениях игнорирует `collapse_key` и хранит не больше четырёх ключей: уникальный ключ на задачу не ставим.
 - 2026-12-25 — **Sweep календаря не видел квартиру без счётчика**. `calendar.apartments` заполнялся на listTasks и inbox. Worker теперь берёт active id у passport `ListActiveApartmentIDs`. После этого due-day e2e ждёт доставку до 60 с: в стеке копятся платёжные задачи всех квартир.
 - 2026-12-24 — **Scratch-образ без `time/tzdata` отвергает IANA-пояс**. `time.LoadLocation("Europe/Moscow")` на `FROM scratch` падает, `UTC` проходит. Identity и notification импортируют `_ "time/tzdata"`. Schemathesis шлёт pattern-valid `GMT` и `Not/AZone`: контрактный тест подменяет незагружаемый пояс на `UTC`.
