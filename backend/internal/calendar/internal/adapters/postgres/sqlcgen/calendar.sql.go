@@ -482,6 +482,23 @@ func (q *Queries) ListOpenReadingTasks(ctx context.Context) ([]ListOpenReadingTa
 	return items, nil
 }
 
+const rescheduleDocumentTask = `-- name: RescheduleDocumentTask :exec
+UPDATE tasks
+SET status = 'open', month = $2, due_on = $3
+WHERE id = $1 AND kind = 'document'
+`
+
+type RescheduleDocumentTaskParams struct {
+	ID    uuid.UUID
+	Month *string
+	DueOn time.Time
+}
+
+func (q *Queries) RescheduleDocumentTask(ctx context.Context, arg RescheduleDocumentTaskParams) error {
+	_, err := q.db.Exec(ctx, rescheduleDocumentTask, arg.ID, arg.Month, arg.DueOn)
+	return err
+}
+
 const upsertApartment = `-- name: UpsertApartment :exec
 INSERT INTO apartments (apartment_id)
 VALUES ($1)

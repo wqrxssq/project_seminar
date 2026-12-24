@@ -56,3 +56,43 @@ func TestDocumentFactWithoutExpiryHasNoTaskLookup(t *testing.T) {
 	_, err := repo.GetDocumentTask(t.Context(), "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
 	require.ErrorIs(t, err, app.ErrNotFound)
 }
+
+func TestDocumentTaskRescheduleMovesDueAndReopens(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "calendar")
+	repo := postgres.NewRepository(pool)
+	apartmentID := domain.ApartmentID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+	documentID := domain.DocumentID("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
+	require.NoError(t, repo.UpsertApartment(t.Context(), apartmentID))
+
+	first := domain.Task{
+		ID: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", ApartmentID: apartmentID, Kind: domain.KindDocument,
+		Status: domain.StatusOpen, Month: "2026-11", DueOn: "2026-11-16", DocumentID: documentID,
+	}
+	require.NoError(t, repo.InsertTask(t.Context(), first))
+	require.NoError(t, repo.RescheduleDocumentTask(t.Context(), first.ID, "2026-12", "2026-12-06"))
+
+	got, err := repo.GetDocumentTask(t.Context(), documentID)
+	require.NoError(t, err)
+	assert.Equal(t, first.ID, got.ID)
+	assert.Equal(t, domain.StatusOpen, got.Status)
+	assert.Equal(t, domain.Month("2026-12"), got.Month)
+	assert.Equal(t, domain.Date("2026-12-06"), got.DueOn)
+
+	require.NoError(t, repo.CloseTask(t.Context(), first.ID))
+	require.NoError(t, repo.RescheduleDocumentTask(t.Context(), first.ID, "2027-01", "2027-01-01"))
+	got, err = repo.GetDocumentTask(t.Context(), documentID)
+	require.NoError(t, err)
+	assert.Equal(t, first.ID, got.ID)
+	assert.Equal(t, domain.StatusOpen, got.Status)
+	assert.Equal(t, domain.Month("2027-01"), got.Month)
+	assert.Equal(t, domain.Date("2027-01-01"), got.DueOn)
+
+	second := first
+	second.ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+	err = repo.InsertTask(t.Context(), second)
+	require.Error(t, err)
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, err, &pgErr)
+	assert.Equal(t, "23505", pgErr.Code)
+}

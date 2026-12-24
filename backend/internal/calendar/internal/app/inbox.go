@@ -179,8 +179,18 @@ func syncDocumentTask(ctx context.Context, store Store, ids IDGenerator, fact do
 	if err != nil {
 		return fmt.Errorf("load document task: %w", err)
 	}
-	if withdraw && task.Status == domain.StatusOpen {
-		return store.CloseTask(ctx, task.ID)
+	if withdraw {
+		if task.Status == domain.StatusOpen {
+			return store.CloseTask(ctx, task.ID)
+		}
+		return nil
+	}
+	month := domain.MonthOf(remind)
+	if task.Status == domain.StatusOpen && task.DueOn == remind && task.Month == month {
+		return nil
+	}
+	if err := store.RescheduleDocumentTask(ctx, task.ID, month, remind); err != nil {
+		return fmt.Errorf("reschedule document task: %w", err)
 	}
 	return nil
 }

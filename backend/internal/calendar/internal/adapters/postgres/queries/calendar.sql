@@ -92,6 +92,11 @@ ORDER BY due_on, kind, id;
 -- name: CloseTask :exec
 UPDATE tasks SET status = 'closed' WHERE id = $1;
 
+-- name: RescheduleDocumentTask :exec
+UPDATE tasks
+SET status = 'open', month = $2, due_on = $3
+WHERE id = $1 AND kind = 'document';
+
 -- name: ListOpenDueTasks :many
 SELECT id, apartment_id, kind, status, month, due_on, meter_id, document_id, title
 FROM tasks

@@ -27,6 +27,7 @@ type Store interface {
 	GetDocumentTask(ctx context.Context, documentID domain.DocumentID) (domain.Task, error)
 	ListMonthTasks(ctx context.Context, apartmentID domain.ApartmentID, month domain.Month) ([]domain.Task, error)
 	CloseTask(ctx context.Context, id domain.TaskID) error
+	RescheduleDocumentTask(ctx context.Context, id domain.TaskID, month domain.Month, dueOn domain.Date) error
 	ListOpenDueTasks(ctx context.Context, from, to domain.Date) ([]domain.Task, error)
 	ListOpenReadingTasks(ctx context.Context) ([]domain.Task, error)
 }

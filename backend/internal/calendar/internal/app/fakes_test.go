@@ -200,6 +200,20 @@ func (s *memStore) CloseTask(_ context.Context, id domain.TaskID) error {
 	return nil
 }
 
+func (s *memStore) RescheduleDocumentTask(_ context.Context, id domain.TaskID, month domain.Month, dueOn domain.Date) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	task, ok := s.tasks[id]
+	if !ok {
+		return app.ErrNotFound
+	}
+	task.Status = domain.StatusOpen
+	task.Month = month
+	task.DueOn = dueOn
+	s.tasks[id] = task
+	return nil
+}
+
 func (s *memStore) ListOpenDueTasks(_ context.Context, from, to domain.Date) ([]domain.Task, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

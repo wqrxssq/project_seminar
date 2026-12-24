@@ -375,3 +375,66 @@ def test_document_reminder_fourteen_days_before_expiry(gateway: httpx.Client) ->
         _set_today("")
         owner.close()
         tenant.close()
+
+
+def test_document_reminder_follows_expiry_and_reopens(gateway: httpx.Client) -> None:
+    owner, owner_token = _session(gateway)
+    try:
+        _set_today("2026-11-01")
+        created = _create(owner, "landlord")
+        apartment_id = str(created["id"])
+        owner_id = _user_id(owner_token)
+        document_id = str(uuid.uuid4())
+
+        def dated(expires_on: str, deleted: bool) -> None:
+            resp = httpx.post(
+                f"{base_url('calendar')}/debug/document-dated",
+                json={
+                    "document_id": document_id,
+                    "apartment_id": apartment_id,
+                    "expires_on": expires_on,
+                    "visibility": "both_sides",
+                    "author_user_id": owner_id,
+                    "author_role": "landlord",
+                    "tenant_generation": 1,
+                    "deleted": deleted,
+                },
+                timeout=5,
+            )
+            assert resp.status_code == 204, resp.text
+
+        def reminder() -> tuple[str, str, str]:
+            row = _psql_calendar(
+                "SELECT id || ' ' || due_on || ' ' || status FROM tasks "
+                f"WHERE document_id = '{document_id}' AND kind = 'document'"
+            )
+            task_id, due_on, status = row.split()
+            return task_id, due_on, status
+
+        dated("2026-11-30", False)
+        task_id, due_on, status = reminder()
+        assert due_on == "2026-11-16"
+        assert status == "open"
+
+        dated("2026-12-20", False)
+        moved_id, due_on, status = reminder()
+        assert moved_id == task_id
+        assert due_on == "2026-12-06"
+        assert status == "open"
+        assert (
+            _psql_calendar(f"SELECT count(*) FROM tasks WHERE document_id = '{document_id}'") == "1"
+        )
+
+        dated("", False)
+        closed_id, _, status = reminder()
+        assert closed_id == task_id
+        assert status == "closed"
+
+        dated("2026-12-20", False)
+        reopened_id, due_on, status = reminder()
+        assert reopened_id == task_id
+        assert due_on == "2026-12-06"
+        assert status == "open"
+    finally:
+        _set_today("")
+        owner.close()

@@ -129,6 +129,63 @@ func TestDocumentDatedReminderAndNoDate(t *testing.T) {
 	require.ErrorIs(t, err, app.ErrNotFound)
 }
 
+func TestDocumentDatedMovesDueAndReopensReminder(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	inbox := app.NewInbox(store, &seqIDs{}, frozenClock{today: "2026-11-01"}, passthroughTx{})
+	apply := func(expires string, deleted bool) {
+		t.Helper()
+		require.NoError(t, inbox.ApplyDocumentDated(t.Context(), app.DocumentDated{
+			DocumentID: documentA, ApartmentID: apartmentA, ExpiresOn: expires,
+			Visibility: domain.VisibilityBoth, AuthorUserID: userLord, AuthorRole: "landlord",
+			TenantGeneration: 1, Deleted: deleted,
+		}))
+	}
+
+	apply("2026-11-30", false)
+	task, err := store.GetDocumentTask(t.Context(), documentA)
+	require.NoError(t, err)
+	assert.Equal(t, domain.Date("2026-11-16"), task.DueOn)
+	assert.Equal(t, domain.Month("2026-11"), task.Month)
+	assert.Equal(t, domain.StatusOpen, task.Status)
+	firstID := task.ID
+
+	apply("2026-12-20", false)
+	task, err = store.GetDocumentTask(t.Context(), documentA)
+	require.NoError(t, err)
+	assert.Equal(t, firstID, task.ID)
+	assert.Equal(t, domain.Date("2026-12-06"), task.DueOn)
+	assert.Equal(t, domain.Month("2026-12"), task.Month)
+	assert.Equal(t, domain.StatusOpen, task.Status)
+
+	apply("", false)
+	task, err = store.GetDocumentTask(t.Context(), documentA)
+	require.NoError(t, err)
+	assert.Equal(t, firstID, task.ID)
+	assert.Equal(t, domain.StatusClosed, task.Status)
+
+	apply("2026-12-20", false)
+	task, err = store.GetDocumentTask(t.Context(), documentA)
+	require.NoError(t, err)
+	assert.Equal(t, firstID, task.ID)
+	assert.Equal(t, domain.StatusOpen, task.Status)
+	assert.Equal(t, domain.Date("2026-12-06"), task.DueOn)
+	assert.Equal(t, domain.Month("2026-12"), task.Month)
+
+	apply("2026-12-20", true)
+	task, err = store.GetDocumentTask(t.Context(), documentA)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusClosed, task.Status)
+
+	apply("2027-01-15", false)
+	task, err = store.GetDocumentTask(t.Context(), documentA)
+	require.NoError(t, err)
+	assert.Equal(t, firstID, task.ID)
+	assert.Equal(t, domain.StatusOpen, task.Status)
+	assert.Equal(t, domain.Date("2027-01-01"), task.DueOn)
+	assert.Equal(t, domain.Month("2027-01"), task.Month)
+}
+
 func TestSweepOpensPaymentTaskWithoutListOrMeter(t *testing.T) {
 	t.Parallel()
 	store := newMemStore()

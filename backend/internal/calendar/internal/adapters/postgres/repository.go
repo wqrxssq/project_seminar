@@ -287,6 +287,23 @@ func (r *Repository) CloseTask(ctx context.Context, id domain.TaskID) error {
 	return nil
 }
 
+func (r *Repository) RescheduleDocumentTask(ctx context.Context, id domain.TaskID, month domain.Month, dueOn domain.Date) error {
+	parsed, err := uuid.Parse(string(id))
+	if err != nil {
+		return domain.ErrInvalidTaskID
+	}
+	due, err := parseDay(dueOn)
+	if err != nil {
+		return err
+	}
+	if err := r.queries(ctx).RescheduleDocumentTask(ctx, sqlcgen.RescheduleDocumentTaskParams{
+		ID: parsed, Month: optionalMonth(month), DueOn: due,
+	}); err != nil {
+		return fmt.Errorf("reschedule document task: %w", err)
+	}
+	return nil
+}
+
 func (r *Repository) ListOpenDueTasks(ctx context.Context, from, to domain.Date) ([]domain.Task, error) {
 	start, err := parseDay(from)
 	if err != nil {
