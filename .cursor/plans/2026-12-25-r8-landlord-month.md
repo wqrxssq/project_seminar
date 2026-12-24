@@ -2,7 +2,7 @@
 
 - Ветка: `feat/gateway-landlord-month`
 - Шаг roadmap: R8
-- Статус: in progress
+- Статус: done
 - Требования: FR-17, US-17, TC-21; `docs/c4.md` (экран арендодателя собирает gateway)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -43,7 +43,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 4. HTTP-склейка, часы, unit FR-17, заменить тест `501`. Проверка: `go test ./internal/gateway/...`.
 - [x] 5. E2e TC-21 / FR-17, `IMPLEMENTED` + `listLandlordApartments`, 401, resident, битый month. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
 - [x] 6. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`, OpenAPI info. Roadmap не отмечать.
-- [ ] 7. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 7. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -63,6 +63,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 2026-12-25 — шаг 4: HTTP склейка FR-17, unit, тест 501 снят.
 - [x] 2026-12-25 — шаг 5: e2e TC-21, 152 passed. Пустой `month=` и лишний query — 400.
 - [x] 2026-12-25 — шаг 6: architecture, notes, 24-api-contract, backend README. Roadmap не отмечен.
+- [x] 2026-12-25 — шаг 7: `make -C backend check-all` зелёный, 152 e2e. Первый прогон integration упал на testcontainers NATS (`mapped port: invalid port`); повтор прошёл. Стек остановить после коммита плана.
 
 ## Surprises & Discoveries
 
@@ -81,4 +82,4 @@ c4: gateway без своей БД собирает экран из membership, 
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: `GET /v1/landlord/apartments` собирает экран из membership, metering и payments. В списке роли `landlord` и `resident`, tenant-only квартиры нет. `readings_complete` смотрит committed-показания; пустой список счётчиков — `true`. `payment_confirmed` только при `confirmed`. Месяц по умолчанию — UTC с часов. Без токена `401`. Продуктовых `501` не осталось. TC-21 закрыт unit `TestLandlordBoardListsManagedApartmentsWithMonthFlags` и e2e `test_landlord_board_lists_two_managed_apartments_and_hides_tenant_only`. Новых RPC и ADR нет. Roadmap не отмечен: отметка после merge. Mobile не входил.
