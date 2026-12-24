@@ -2,7 +2,7 @@
 
 - Ветка: `feat/calendar-tasks-notifications`
 - Шаг roadmap: R6
-- Статус: in progress
+- Статус: done
 - Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -47,7 +47,7 @@
 - [x] 14. Повторный `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 - [x] 15. Повторный `document.dated` двигает `due_on` и месяц напоминания; после снятия даты следующее событие с окончанием открывает ту же задачу. Unit, integration, e2e. Проверка: `go test ./internal/calendar/...` и `make -C backend test-integration`.
 - [x] 16. Документация: `architecture.md`, `notes.md`. Roadmap не отмечать.
-- [ ] 17. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 17. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -79,6 +79,7 @@
 - [x] 2026-12-25 — шаг 14: due-day e2e ждёт доставку до 60 с; `make -C backend check-all` зелёный, e2e 128 passed.
 - [x] 2026-12-25 — шаг 15: `TestDocumentDatedMovesDueAndReopensReminder` падал до правки (`due_on` оставался 2026-11-16, закрытая задача не открывалась). `syncDocumentTask` обновляет ту же строку.
 - [x] 2026-12-25 — шаг 16: architecture и notes описывают follow/reopen напоминания.
+- [x] 2026-12-25 — шаг 17: `make -C backend check-all` зелёный на чистых томах, e2e 129 passed. Стек остановлен.
 
 ## Surprises & Discoveries
 
@@ -106,4 +107,4 @@
 
 ## Outcomes & Retrospective
 
-План снова открыт: второй verifier нашёл, что повторный `document.dated` не двигает напоминание. Шаги 15–17 закрывают FR-15 до конца.
+Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents: повтор события двигает `due_on` той же задачи, снятая дата закрывает напоминание, восстановленная дата открывает его снова. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport. `check-all` после правки напоминания зелёный, e2e 129 passed. Roadmap не отмечен.
