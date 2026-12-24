@@ -75,12 +75,15 @@ func (s *Server) PutDevice(ctx context.Context, req PutDeviceRequestObject) (Put
 	if userID == "" {
 		return PutDevice401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
 	}
-	platform, token := "", ""
+	platform, token, timezone := "", "", ""
 	if req.Body != nil {
 		platform = string(req.Body.Platform)
 		token = req.Body.PushToken
+		if req.Body.Timezone != nil {
+			timezone = *req.Body.Timezone
+		}
 	}
-	if err := s.identity.PutDevice(ctx, userID, platform, token); err != nil {
+	if err := s.identity.PutDevice(ctx, userID, platform, token, timezone); err != nil {
 		if errors.Is(err, identitygrpc.ErrUnauthenticated) {
 			return PutDevice401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
 		}

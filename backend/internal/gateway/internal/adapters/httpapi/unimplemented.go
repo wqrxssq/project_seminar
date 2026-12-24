@@ -14,16 +14,6 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// calendar
-
-func (s *Server) ListTasks(context.Context, ListTasksRequestObject) (ListTasksResponseObject, error) {
-	return notImplemented[ListTasksResponseObject]()
-}
-
-func (s *Server) CreateMaintenanceTask(context.Context, CreateMaintenanceTaskRequestObject) (CreateMaintenanceTaskResponseObject, error) {
-	return notImplemented[CreateMaintenanceTaskResponseObject]()
-}
-
 // payments
 
 func (s *Server) GetPayment(context.Context, GetPaymentRequestObject) (GetPaymentResponseObject, error) {
@@ -66,14 +56,4 @@ func (s *Server) ListLandlordApartments(context.Context, ListLandlordApartmentsR
 
 func (s *Server) ListHistory(context.Context, ListHistoryRequestObject) (ListHistoryResponseObject, error) {
 	return notImplemented[ListHistoryResponseObject]()
-}
-
-// notification
-
-func (s *Server) GetNotificationPreferences(context.Context, GetNotificationPreferencesRequestObject) (GetNotificationPreferencesResponseObject, error) {
-	return notImplemented[GetNotificationPreferencesResponseObject]()
-}
-
-func (s *Server) UpdateNotificationPreferences(context.Context, UpdateNotificationPreferencesRequestObject) (UpdateNotificationPreferencesResponseObject, error) {
-	return notImplemented[UpdateNotificationPreferencesResponseObject]()
 }

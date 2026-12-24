@@ -8,11 +8,13 @@ import (
 	"net/http"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/notificationgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
@@ -30,7 +32,7 @@ type Identity interface {
 	CreateSession(ctx context.Context, phone, code string) (identitygrpc.Session, error)
 	RefreshSession(ctx context.Context, refreshToken string) (identitygrpc.Session, error)
 	RevokeSession(ctx context.Context, userID, sessionID string) error
-	PutDevice(ctx context.Context, userID, platform, pushToken string) error
+	PutDevice(ctx context.Context, userID, platform, pushToken, timezone string) error
 }
 
 // Passport is the apartment backend the HTTP adapter needs.
@@ -74,21 +76,35 @@ type Media interface {
 	DownloadObject(ctx context.Context, userID, objectID string) (mediagrpc.Download, error)
 }
 
+// Calendar is the month-task backend the HTTP adapter needs.
+type Calendar interface {
+	ListTasks(ctx context.Context, userID, apartmentID, month string) ([]calendargrpc.Task, error)
+	CreateMaintenanceTask(ctx context.Context, userID, apartmentID, title, dueOn string) (calendargrpc.Task, error)
+}
+
+// Notification is the push-preference backend the HTTP adapter needs.
+type Notification interface {
+	GetPreferences(ctx context.Context, userID string) (notificationgrpc.Preferences, error)
+	UpdatePreferences(ctx context.Context, userID string, patch notificationgrpc.Patch) (notificationgrpc.Preferences, error)
+}
+
 var _ StrictServerInterface = (*Server)(nil)
 
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
 // rooms, appliances, invites, owner transfer, co-member removal,
-// tenant-side closure, billing entitlement, meters, readings, and object
-// download are live; every other operation returns errNotImplemented until
-// its domain is wired.
+// tenant-side closure, billing entitlement, meters, readings, object
+// download, calendar tasks, and notification preferences are live; every
+// other operation returns errNotImplemented until its domain is wired.
 type Server struct {
-	stories    Stories
-	identity   Identity
-	passport   Passport
-	membership Membership
-	billing    Billing
-	metering   Metering
-	media      Media
+	stories      Stories
+	identity     Identity
+	passport     Passport
+	membership   Membership
+	billing      Billing
+	metering     Metering
+	media        Media
+	calendar     Calendar
+	notification Notification
 }
 
 func NewServer(
@@ -99,10 +115,12 @@ func NewServer(
 	billing Billing,
 	metering Metering,
 	media Media,
+	calendar Calendar,
+	notification Notification,
 ) *Server {
 	return &Server{
 		stories: stories, identity: identity, passport: passport, membership: membership,
-		billing: billing, metering: metering, media: media,
+		billing: billing, metering: metering, media: media, calendar: calendar, notification: notification,
 	}
 }
 

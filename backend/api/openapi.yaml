@@ -12,7 +12,8 @@ info:
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites, owner transfer,
     co-member removal, tenant-side closure, entitlement, Premium
-    purchase, meters, readings, and object download through api-gateway).
+    purchase, meters, readings, object download, calendar tasks, and
+    notification preferences through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -743,6 +744,7 @@ paths:
       tags: [calendar]
       operationId: listTasks
       summary: List calendar tasks
+      x-implemented: true
       description: |
         A reading task stays open until that meter has a current reading for
         the month. A payment task stays open until the month is closed. Other
@@ -783,6 +785,7 @@ paths:
       tags: [calendar]
       operationId: createMaintenanceTask
       summary: Add a maintenance task
+      x-implemented: true
       description: |
         Caller supplies a title and a due date. The task is visible to both
         sides when a second side exists. Completing it is the fact
@@ -1383,6 +1386,7 @@ paths:
       tags: [notification]
       operationId: getNotificationPreferences
       summary: Read push type switches
+      x-implemented: true
       description: |
         Types are readings, payments, maintenance, and document deadlines. A
         new user has all four on. At most one push per user, task, local due
@@ -1400,6 +1404,7 @@ paths:
       tags: [notification]
       operationId: updateNotificationPreferences
       summary: Change push type switches
+      x-implemented: true
       description: Each type is independent. Omitted fields stay as they are.
       requestBody:
         required: true
