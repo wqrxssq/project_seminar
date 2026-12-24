@@ -221,7 +221,23 @@ func NewHandler(s *Server, parser TokenParser, store idempotency.Store, logger *
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
 		},
 	})
-	return JSONErrors(RequireAccessToken(parser, idempotency.Middleware(store, UserIDFromContext, rejectNullJSON(api))))
+	return JSONErrors(RequireAccessToken(parser, idempotency.Middleware(store, UserIDFromContext, rejectNullJSON(rejectUnknownLandlordQuery(api)))))
+}
+
+// rejectUnknownLandlordQuery rejects query keys other than month. The operation
+// declares that parameter, so extra keys violate the contract.
+func rejectUnknownLandlordQuery(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/v1/landlord/apartments" {
+			for key := range r.URL.Query() {
+				if key != "month" {
+					writeError(w, http.StatusBadRequest, "bad_request", "unknown query parameter")
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // rejectNullJSON rejects a JSON `null` body. encoding/json accepts null into a
