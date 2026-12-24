@@ -74,6 +74,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - 2026-12-25 — `payment_confirmed` истинно только при `status=confirmed`. `receipt_attached` двусторонний месяц не закрывает.
 - 2026-12-25 — месяц по умолчанию — календарный месяц UTC с часов gateway, как у calendar. Query `month` перекрывает часы.
 - 2026-12-25 — битый `month` — `400`. Binder oapi-codegen pattern не проверяет; без `400` в схеме schemathesis сочтёт ответ недокументированным. Добавление `400` схему `LandlordApartment` не ломает.
+- 2026-12-25 — пустой query `month=` — тоже `400`. Schemathesis шлёт pattern-invalid пустую строку; считать её «месяц не передан» нельзя.
 
 ## Outcomes & Retrospective
 

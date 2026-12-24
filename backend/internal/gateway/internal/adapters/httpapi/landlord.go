@@ -28,7 +28,7 @@ func (s *Server) ListLandlordApartments(ctx context.Context, req ListLandlordApa
 		return ListLandlordApartments401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
 	}
 	month := s.clock.Now().UTC().Format("2006-01")
-	if req.Params.Month != nil && *req.Params.Month != "" {
+	if req.Params.Month != nil {
 		month = *req.Params.Month
 	}
 	if !monthRE.MatchString(month) {

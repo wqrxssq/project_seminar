@@ -209,6 +209,10 @@ func TestLandlordBoardUsesQueryMonthAndRejectsInvalidMonth(t *testing.T) {
 	bad, badBody := do(t, api, http.MethodGet, "/v1/landlord/apartments?month=2026-13", nil, true)
 	require.Equal(t, http.StatusBadRequest, bad.Code)
 	assert.Equal(t, "bad_request", badBody["error"].(map[string]any)["code"])
+
+	empty, emptyBody := do(t, api, http.MethodGet, "/v1/landlord/apartments?month=", nil, true)
+	require.Equal(t, http.StatusBadRequest, empty.Code)
+	assert.Equal(t, "bad_request", emptyBody["error"].(map[string]any)["code"])
 }
 
 func TestLandlordBoardTreatsAwaitingPhotoAsIncomplete(t *testing.T) {
