@@ -482,7 +482,7 @@ services:
 
   # RustFS replaces MinIO: MinIO community images are no longer published.
   s3:
-    image: rustfs/rustfs:1.0.7
+    image: rustfs/rustfs:1.1.0
     restart: unless-stopped
     networks: [kvartirnik]
     command: ["/data"]
