@@ -2,7 +2,7 @@
 
 - Ветка: `feat/calendar-tasks-notifications`
 - Шаг roadmap: R6
-- Статус: in progress
+- Статус: done
 - Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -44,7 +44,7 @@
 - [x] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 - [x] 12. Collapse id: SHA-256 hex ≤ 64 байт, FCM без `collapse_key`. Проверка: unit `TestCollapseIDFitsAPNsAndStaysStable`.
 - [x] 13. Sweep берёт active-квартиры у passport, платёж открывается без listTasks и без счётчика. Проверка: unit + e2e `test_payment_due_without_listing_tasks_or_meters`.
-- [ ] 14. Повторный `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 14. Повторный `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -72,6 +72,7 @@
 - [x] 2026-12-24 — шаг 11: `make -C backend check-all` зелёный, e2e 127 passed.
 - [x] 2026-12-25 — шаг 12: collapse id = SHA-256 hex, FCM без collapse_key, ADR 0014.
 - [x] 2026-12-25 — шаг 13: passport `ListActiveApartmentIDs`, sweep открывает платёж без listTasks.
+- [x] 2026-12-25 — шаг 14: due-day e2e ждёт доставку до 60 с; `make -C backend check-all` зелёный, e2e 128 passed.
 
 ## Surprises & Discoveries
 
@@ -79,6 +80,7 @@
 - 2026-12-24 — encoding/json принимает тело `null` в struct; gateway отвергает его до bind.
 - 2026-12-24 — debug `/debug/document-dated` принимает тот же snake_case, что inbox `document.dated`.
 - 2026-12-25 — verifier: сырой collapse id 93–103 байта, APNs лимит 64; sweep не видел квартиру без счётчика и без GET /tasks.
+- 2026-12-25 — после каталога passport due-day e2e не успевал за 20 с: inbox обрабатывает `task.due` всех квартир стека. Ожидание доставки поднято до 60 с.
 
 ## Decision Log
 
@@ -95,4 +97,4 @@
 
 ## Outcomes & Retrospective
 
-Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport.
+Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport. Повторный `check-all` после правок verifier зелёный.
