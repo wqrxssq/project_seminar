@@ -3,7 +3,8 @@
 # NATS JetStream is three nodes. RustFS stands in for private S3.
 # Every image comes from ./Dockerfile with the SERVICE build arg.
 # Most processes serve GET /ping only. Stories, phone login, apartment
-# create/list/get, invites, owner transfer, and billing are served by api-gateway.
+# create/list/get, invites, owner transfer, billing, meters, readings, and
+# object download are served by api-gateway.
 # See README.md and ../docs/c4.md.
 name: kvartirnik
 
@@ -50,6 +51,8 @@ services:
       PASSPORT_GRPC_ADDR: "passport:9090"
       MEMBERSHIP_GRPC_ADDR: "membership:9090"
       BILLING_GRPC_ADDR: "billing:9090"
+      METERING_GRPC_ADDR: "metering:9090"
+      MEDIA_GRPC_ADDR: "media:9090"
       JWT_PUBLIC_KEY: |
         -----BEGIN PUBLIC KEY-----
         MCowBQYDK2VwAyEAjESqgw0ql3rwyq/un4xpKNDNA5CNn+G0l2EDEbmDhyg=
@@ -66,6 +69,10 @@ services:
       membership:
         condition: service_healthy
       billing:
+        condition: service_healthy
+      metering:
+        condition: service_healthy
+      media:
         condition: service_healthy
       nats-1:
         condition: service_healthy
@@ -166,11 +173,25 @@ services:
       - "18085:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://metering:metering-draft@metering-db:5432/metering?sslmode=disable"
+      MEMBERSHIP_GRPC_ADDR: "membership:9090"
+      MEDIA_GRPC_ADDR: "media:9090"
       NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      NATS_STREAM_REPLICAS: "3"
 
     depends_on:
       metering-db:
+        condition: service_healthy
+      membership:
+        condition: service_healthy
+      media:
+        condition: service_healthy
+      nats-1:
+        condition: service_healthy
+      nats-2:
+        condition: service_healthy
+      nats-3:
         condition: service_healthy
 
   payments:
@@ -246,9 +267,13 @@ services:
       - "18090:8080"
     environment:
       LISTEN_ADDR: ":8080"
+      GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://media:media-draft@media-db:5432/media?sslmode=disable"
+      MEMBERSHIP_GRPC_ADDR: "membership:9090"
       NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
+      NATS_STREAM_REPLICAS: "3"
       S3_ENDPOINT: "http://s3:9000"
+      S3_PUBLIC_ENDPOINT: "http://127.0.0.1:9000"
       S3_BUCKET: "media"
       S3_REGION: "us-east-1"
       S3_USE_PATH_STYLE: "true"
@@ -257,6 +282,16 @@ services:
 
     depends_on:
       media-db:
+        condition: service_healthy
+      membership:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+      nats-1:
+        condition: service_healthy
+      nats-2:
+        condition: service_healthy
+      nats-3:
         condition: service_healthy
 
   notification:
@@ -463,7 +498,7 @@ services:
     volumes:
       - s3:/data
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 12
