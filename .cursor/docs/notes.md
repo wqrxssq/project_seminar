@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **`compose down` не чистит тома**. После нескольких e2e в passport остаются тысячи квартир, calendar на конце месяца пишет тысячи `task.due`, River не успевает за 60 с, и `test_document_reminder_fourteen_days_before_expiry` не видит пуш. Перед `check-all` нужен чистый стек: `docker compose -p kvartirnik down -v`.
 - 2026-12-25 — **Повторный `document.dated` должен двигать напоминание**. У документа одна задача (`tasks_document_uidx`). Inbox обновляет `due_on`/`month` и ставит `status=open` на той же строке. Вставка второй задачи после снятия даты ломает уникальный индекс.
 - 2026-12-25 — **Сырой ключ доставки длиннее лимита APNs**. `user:task:day:type` занимает 93–103 байта, `apns-collapse-id` — не больше 64. Провайдеру уходит SHA-256 hex. FCM на notification-сообщениях игнорирует `collapse_key` и хранит не больше четырёх ключей: уникальный ключ на задачу не ставим.
 - 2026-12-25 — **Sweep календаря не видел квартиру без счётчика**. `calendar.apartments` заполнялся на listTasks и inbox. Worker теперь берёт active id у passport `ListActiveApartmentIDs`. После этого due-day e2e ждёт доставку до 60 с: в стеке копятся платёжные задачи всех квартир.
