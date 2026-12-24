@@ -1,0 +1,78 @@
+# ExecPlan: Задачи месяца, день срока, `task.due`, доставка пушей
+
+- Ветка: `feat/calendar-tasks-notifications`
+- Шаг roadmap: R6
+- Статус: in progress
+- Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
+
+План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
+
+## Цель
+
+Участник квартиры видит задачи показаний по каждому счётчику, задачу платежа месяца и задачи обслуживания. Сдача показания снимает задачу только этого счётчика. В день срока calendar спрашивает membership, кому слать пуш сейчас, и пишет `task.due`. Notification читает токены устройств в момент отправки, не шлёт выключенный тип и не повторяет пуш на следующий день. Напоминание о сроке документа ставится за 14 дней по событию `document.dated`. APNs и FCM стоят за портом; в compose работает fake-адаптер без платных аккаунтов.
+
+## Контекст
+
+База: `master` (`501d583`, R5 влит). `calendar` и `notification` пока `process.PingOnly`. Compose уже поднимает `calendar`, `calendar-db` (хост 18088), `notification`, `notification-db` (18091). Миграции — только черновик `app_meta`. Gateway на теги `calendar` и `notification` отвечает 501. Идемпотентность 501 сейчас проверяется на `POST /v1/apartments/{id}/tasks`.
+
+Потоки (c4):
+
+1. Metering уже публикует `meter.registered` и `reading.committed`. Calendar открывает задачу показания текущего месяца и закрывает задачу этого счётчика.
+2. Задача платежа открывается из проекции месяца calendar. Закрытие — inbox `payment.settled`. HTTP payments не реализуется (R7).
+3. Участник добавляет обслуживание с названием и `due_on`. Завершение (`maintenance.completed`) в OpenAPI нет — не добавляем.
+4. Worker calendar раз в минуту выбирает открытые задачи, у которых `due_on` попал в окно часовых поясов, спрашивает membership `ListMembers` сейчас, пишет outbox `task.due` с уже известными получателями.
+5. Notification inbox на `task.due` читает предпочтения, в момент отправки зовёт identity `ListUserDevices`, шлёт через порт PushSender. Ключ доставки: пользователь, задача, локальный день срока, тип.
+6. `document.dated` потребляет calendar. Documents HTTP нет (R7). Контракт inbox фиксируется здесь.
+7. После close tenant side ушедший на следующем запросе calendar получает 403; landlord видит задачи. В день срока список получателей закрытой стороны пуст.
+
+Не входит: R5, R7 payments/documents/history HTTP, R8, mobile, H, merge, отметка roadmap.
+
+## Шаги
+
+Каждый шаг — один коммит, у каждого есть проверка.
+
+- [ ] 1. ExecPlan и ADR дня срока / пуш-адаптеров — проверка: файлы на месте.
+- [ ] 2. Контракт: proto `calendar.v1`, `notification.v1`, identity `ListUserDevices` и timezone; OpenAPI calendar/notification/`putDevice.timezone`; sqlc; миграции calendar/notification (домен + River 002–008 по файлу + outbox/inbox) и identity timezone. `make generate`. Проверка: generate проходит.
+- [ ] 3. Identity: timezone на устройстве, `ListUserDevices`. Unit. Проверка: `go test ./internal/identity/...`.
+- [ ] 4. Domain и use case calendar: задачи, получатели, `document.dated`, день срока. Unit. Проверка: `go test ./internal/calendar/...`.
+- [ ] 5. Domain и use case notification: предпочтения, уникальная доставка, выключенный тип. Unit. Проверка: `go test ./internal/notification/...`.
+- [ ] 6. Postgres, gRPC, NATS, fake/live push-адаптеры, composition root calendar и notification. Integration. Проверка: `make -C backend check` и `test-integration`.
+- [ ] 7. Gateway: клиенты calendar/notification, HTTP, `x-implemented`, timezone на `putDevice`. Unit. Проверка: `go test ./internal/gateway/...`.
+- [ ] 8. Compose: gRPC, membership/passport/identity у соседей, `PUSH_ADAPTER=fake`, debug clock. Проверка: стек healthy.
+- [ ] 9. E2e TC-15, TC-17 (fake), TC-19 (inbox/debug), 401/403/404, schemathesis. 501-пример идемпотентности переезжает на payments. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
+- [ ] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
+- [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+
+## Приёмка
+
+- Два счётчика без показаний → две открытые задачи чтения. Сдача по одному снимает только его задачу.
+- Задача платежа открыта при одной стороне и при двух. Inbox `payment.settled` закрывает месяц.
+- Задача обслуживания видна второй стороне на `due_on`.
+- Чужак — 403 `not_a_member`; неизвестный UUID квартиры — 404; битый UUID — 400; без bearer — 401.
+- После close tenant side ушедший получает 403 на calendar; landlord видит задачи.
+- В день срока fake-адаптер пишет `dev push dispatched` без сырого токена. На следующий день нового пуша нет. Выключенный тип не доставляется, задача в календаре остаётся.
+- `document.dated` с окончанием 30 ноября ставит напоминание на 16 ноября; без даты напоминания нет; пользователь без видимости не в получателях.
+- `make -C backend check-all` зелёный.
+
+## Progress
+
+- [x] 2026-12-24 23:27 — ресёрч: stubs calendar/notification, OpenAPI, c4, metering events, identity devices, R5 как образец. FCM: `firebase.google.com/go/v4` v4.23.0 (2026-11-11). APNs: `sideshow/apns2` v0.25.0 (2024-10-25) без коммитов 12 месяцев; боевой адаптер — HTTP/2 + JWT из ADR 0005.
+- [ ] 2026-12-24 — шаг 1: ExecPlan и ADR.
+
+## Surprises & Discoveries
+
+- …
+
+## Decision Log
+
+- 2026-12-24 — день срока месячных задач показаний и платежа — последний календарный день этого месяца. SRS/PRD день не называют; обслуживание берёт `due_on`; документ — окончание минус 14 дней (ADR 0012).
+- 2026-12-24 — локальный день: необязательное IANA `timezone` на `PUT /v1/me/devices`. Пустое поле не ломает старых клиентов и даёт `UTC` (ADR 0012).
+- 2026-12-24 — неизвестная квартира на calendar — 404: после отказа `membership.Authorize` calendar спрашивает passport `GetApartment`. Metering по-прежнему отвечает 403 на неизвестный UUID.
+- 2026-12-24 — FCM: официальный `firebase.google.com/go/v4` v4.23.0. APNs: свой HTTP/2-клиент на stdlib и `golang-jwt/jwt/v5`, потому что `sideshow/apns2` не поддерживается, а свежие форки незрелые (ADR 0013). Compose: `PUSH_ADAPTER=fake`.
+- 2026-12-24 — inbox `document.dated`: `document_id`, `apartment_id`, `expires_on` (пусто — снять), `visibility` `both_sides`|`own_side`, `author_user_id`, `author_role`, `tenant_generation`, `deleted`. Inbox `payment.settled`: `apartment_id`, `month`.
+- 2026-12-24 — e2e не ждёт конец месяца: `CALENDAR_STUB_DEBUG` / `NOTIFICATION_STUB_DEBUG` и `POST /debug/today`. Fake push пишет лог `dev push dispatched` и `GET /debug/deliveries` без токена.
+- 2026-12-24 — complete maintenance не добавляем: операции нет в OpenAPI, R6 этого не требует.
+
+## Outcomes & Retrospective
+
+<После завершения>
