@@ -42,7 +42,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 3. Gateway `membershipgrpc.ListUserApartments`. Unit клиента. Проверка: `go test ./internal/gateway/internal/adapters/membershipgrpc/`.
 - [x] 4. HTTP-склейка, часы, unit FR-17, заменить тест `501`. Проверка: `go test ./internal/gateway/...`.
 - [x] 5. E2e TC-21 / FR-17, `IMPLEMENTED` + `listLandlordApartments`, 401, resident, битый month. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
-- [ ] 6. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`, OpenAPI info. Roadmap не отмечать.
+- [x] 6. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`, OpenAPI info. Roadmap не отмечать.
 - [ ] 7. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
@@ -62,10 +62,11 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 2026-12-25 — шаг 3: gateway membershipgrpc.ListUserApartments.
 - [x] 2026-12-25 — шаг 4: HTTP склейка FR-17, unit, тест 501 снят.
 - [x] 2026-12-25 — шаг 5: e2e TC-21, 152 passed. Пустой `month=` и лишний query — 400.
+- [x] 2026-12-25 — шаг 6: architecture, notes, 24-api-contract, backend README. Roadmap не отмечен.
 
 ## Surprises & Discoveries
 
-- …
+- 2026-12-25 — oapi-codegen binder не проверяет pattern `Month` и не отвергает лишние query. Schemathesis сначала поймал `month=` как 200, затем `?=false` как 200. Handler валидирует месяц; неизвестный ключ режется после JWT.
 
 ## Decision Log
 
