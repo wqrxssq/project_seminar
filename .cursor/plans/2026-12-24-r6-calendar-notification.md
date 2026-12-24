@@ -2,7 +2,7 @@
 
 - Ветка: `feat/calendar-tasks-notifications`
 - Шаг roadmap: R6
-- Статус: in progress
+- Статус: done
 - Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -41,7 +41,7 @@
 - [x] 8. Compose: gRPC, membership/passport/identity у соседей, `PUSH_ADAPTER=fake`, debug clock. Проверка: стек healthy.
 - [x] 9. E2e TC-15, TC-17 (fake), TC-19 (inbox/debug), 401/403/404, schemathesis. 501-пример идемпотентности переезжает на payments. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
-- [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -66,6 +66,7 @@
 - [x] 2026-12-24 — шаг 8: compose gRPC calendar/notification, PUSH_ADAPTER=fake, debug clock; стек healthy.
 - [x] 2026-12-24 — шаг 9: e2e 127 passed, включая TC-15/17/19 и schemathesis.
 - [x] 2026-12-24 — шаг 10: architecture, notes, README, 24-api-contract.
+- [x] 2026-12-24 — шаг 11: `make -C backend check-all` зелёный, e2e 127 passed.
 
 ## Surprises & Discoveries
 
@@ -86,4 +87,4 @@
 
 ## Outcomes & Retrospective
 
-<После завершения>
+Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents. Identity отдаёт `ListUserDevices`. `make -C backend check-all` зелёный.
