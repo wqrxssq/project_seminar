@@ -19,13 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PassportService_CreateApartment_FullMethodName = "/passport.v1.PassportService/CreateApartment"
-	PassportService_ListApartments_FullMethodName  = "/passport.v1.PassportService/ListApartments"
-	PassportService_GetApartment_FullMethodName    = "/passport.v1.PassportService/GetApartment"
-	PassportService_CreateRoom_FullMethodName      = "/passport.v1.PassportService/CreateRoom"
-	PassportService_UpdateRoom_FullMethodName      = "/passport.v1.PassportService/UpdateRoom"
-	PassportService_CreateAppliance_FullMethodName = "/passport.v1.PassportService/CreateAppliance"
-	PassportService_UpdateAppliance_FullMethodName = "/passport.v1.PassportService/UpdateAppliance"
+	PassportService_CreateApartment_FullMethodName        = "/passport.v1.PassportService/CreateApartment"
+	PassportService_ListApartments_FullMethodName         = "/passport.v1.PassportService/ListApartments"
+	PassportService_GetApartment_FullMethodName           = "/passport.v1.PassportService/GetApartment"
+	PassportService_ListActiveApartmentIDs_FullMethodName = "/passport.v1.PassportService/ListActiveApartmentIDs"
+	PassportService_CreateRoom_FullMethodName             = "/passport.v1.PassportService/CreateRoom"
+	PassportService_UpdateRoom_FullMethodName             = "/passport.v1.PassportService/UpdateRoom"
+	PassportService_CreateAppliance_FullMethodName        = "/passport.v1.PassportService/CreateAppliance"
+	PassportService_UpdateAppliance_FullMethodName        = "/passport.v1.PassportService/UpdateAppliance"
 )
 
 // PassportServiceClient is the client API for PassportService service.
@@ -37,6 +38,8 @@ type PassportServiceClient interface {
 	CreateApartment(ctx context.Context, in *CreateApartmentRequest, opts ...grpc.CallOption) (*CreateApartmentResponse, error)
 	ListApartments(ctx context.Context, in *ListApartmentsRequest, opts ...grpc.CallOption) (*ListApartmentsResponse, error)
 	GetApartment(ctx context.Context, in *GetApartmentRequest, opts ...grpc.CallOption) (*GetApartmentResponse, error)
+	// ListActiveApartmentIDs is the internal catalog calendar sweeps. Gateway does not expose it.
+	ListActiveApartmentIDs(ctx context.Context, in *ListActiveApartmentIDsRequest, opts ...grpc.CallOption) (*ListActiveApartmentIDsResponse, error)
 	CreateRoom(ctx context.Context, in *CreateRoomRequest, opts ...grpc.CallOption) (*CreateRoomResponse, error)
 	UpdateRoom(ctx context.Context, in *UpdateRoomRequest, opts ...grpc.CallOption) (*UpdateRoomResponse, error)
 	CreateAppliance(ctx context.Context, in *CreateApplianceRequest, opts ...grpc.CallOption) (*CreateApplianceResponse, error)
@@ -75,6 +78,16 @@ func (c *passportServiceClient) GetApartment(ctx context.Context, in *GetApartme
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetApartmentResponse)
 	err := c.cc.Invoke(ctx, PassportService_GetApartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *passportServiceClient) ListActiveApartmentIDs(ctx context.Context, in *ListActiveApartmentIDsRequest, opts ...grpc.CallOption) (*ListActiveApartmentIDsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListActiveApartmentIDsResponse)
+	err := c.cc.Invoke(ctx, PassportService_ListActiveApartmentIDs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -130,6 +143,8 @@ type PassportServiceServer interface {
 	CreateApartment(context.Context, *CreateApartmentRequest) (*CreateApartmentResponse, error)
 	ListApartments(context.Context, *ListApartmentsRequest) (*ListApartmentsResponse, error)
 	GetApartment(context.Context, *GetApartmentRequest) (*GetApartmentResponse, error)
+	// ListActiveApartmentIDs is the internal catalog calendar sweeps. Gateway does not expose it.
+	ListActiveApartmentIDs(context.Context, *ListActiveApartmentIDsRequest) (*ListActiveApartmentIDsResponse, error)
 	CreateRoom(context.Context, *CreateRoomRequest) (*CreateRoomResponse, error)
 	UpdateRoom(context.Context, *UpdateRoomRequest) (*UpdateRoomResponse, error)
 	CreateAppliance(context.Context, *CreateApplianceRequest) (*CreateApplianceResponse, error)
@@ -152,6 +167,9 @@ func (UnimplementedPassportServiceServer) ListApartments(context.Context, *ListA
 }
 func (UnimplementedPassportServiceServer) GetApartment(context.Context, *GetApartmentRequest) (*GetApartmentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetApartment not implemented")
+}
+func (UnimplementedPassportServiceServer) ListActiveApartmentIDs(context.Context, *ListActiveApartmentIDsRequest) (*ListActiveApartmentIDsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListActiveApartmentIDs not implemented")
 }
 func (UnimplementedPassportServiceServer) CreateRoom(context.Context, *CreateRoomRequest) (*CreateRoomResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateRoom not implemented")
@@ -236,6 +254,24 @@ func _PassportService_GetApartment_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PassportServiceServer).GetApartment(ctx, req.(*GetApartmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PassportService_ListActiveApartmentIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListActiveApartmentIDsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PassportServiceServer).ListActiveApartmentIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PassportService_ListActiveApartmentIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PassportServiceServer).ListActiveApartmentIDs(ctx, req.(*ListActiveApartmentIDsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -330,6 +366,10 @@ var PassportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetApartment",
 			Handler:    _PassportService_GetApartment_Handler,
+		},
+		{
+			MethodName: "ListActiveApartmentIDs",
+			Handler:    _PassportService_ListActiveApartmentIDs_Handler,
 		},
 		{
 			MethodName: "CreateRoom",

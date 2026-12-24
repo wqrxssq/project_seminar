@@ -42,6 +42,12 @@ type Apartments interface {
 	Lookup(ctx context.Context, userID domain.UserID, apartmentID domain.ApartmentID) error
 }
 
+// ApartmentCatalog lists active apartments so sweep can open a payment task
+// before anyone lists tasks or registers a meter.
+type ApartmentCatalog interface {
+	ListActive(ctx context.Context) ([]domain.ApartmentID, error)
+}
+
 // Events writes task.due on the current transaction.
 type Events interface {
 	TaskDue(ctx context.Context, due TaskDue) error

@@ -10,18 +10,19 @@ import (
 
 // Sweep opens the current month and closes tasks whose facts already arrived.
 type Sweep struct {
-	store Store
-	ids   IDGenerator
-	clock Clock
-	tx    TxManager
+	store   Store
+	catalog ApartmentCatalog
+	ids     IDGenerator
+	clock   Clock
+	tx      TxManager
 }
 
-func NewSweep(store Store, ids IDGenerator, clock Clock, tx TxManager) *Sweep {
-	return &Sweep{store: store, ids: ids, clock: clock, tx: tx}
+func NewSweep(store Store, catalog ApartmentCatalog, ids IDGenerator, clock Clock, tx TxManager) *Sweep {
+	return &Sweep{store: store, catalog: catalog, ids: ids, clock: clock, tx: tx}
 }
 
 func (uc *Sweep) Handle(ctx context.Context) error {
-	apartments, err := uc.store.ListApartments(ctx)
+	apartments, err := uc.catalog.ListActive(ctx)
 	if err != nil {
 		return fmt.Errorf("list apartments: %w", err)
 	}

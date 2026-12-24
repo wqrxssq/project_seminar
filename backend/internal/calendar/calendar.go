@@ -78,7 +78,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	outboxStore := outbox.NewStore(pool)
 	events := postgres.NewEvents(outboxStore)
 	inboxUC := app.NewInbox(store, idgen, clk, tx)
-	sweep := app.NewSweep(store, idgen, clk, tx)
+	sweep := app.NewSweep(store, apartments, idgen, clk, tx)
 	due := app.NewRequestDue(store, members, events, clk, tx)
 	grpcAPI := grpcserver.NewServer(
 		app.NewListTasks(store, members, apartments, idgen, clk, tx),

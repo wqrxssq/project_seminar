@@ -252,6 +252,14 @@ type stubApartments struct {
 	missing map[domain.ApartmentID]struct{}
 }
 
+type stubCatalog struct {
+	ids []domain.ApartmentID
+}
+
+func (s stubCatalog) ListActive(context.Context) ([]domain.ApartmentID, error) {
+	return s.ids, nil
+}
+
 func (s stubApartments) Lookup(_ context.Context, _ domain.UserID, apartmentID domain.ApartmentID) error {
 	if _, ok := s.missing[apartmentID]; ok {
 		return domain.ErrApartmentNotFound

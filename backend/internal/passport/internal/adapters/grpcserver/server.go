@@ -21,6 +21,7 @@ type Server struct {
 	create          *app.CreateApartment
 	list            *app.ListApartments
 	get             *app.GetApartment
+	listActive      *app.ListActiveApartmentIDs
 	createRoom      *app.CreateRoom
 	updateRoom      *app.UpdateRoom
 	createAppliance *app.CreateAppliance
@@ -32,6 +33,7 @@ func NewServer(
 	create *app.CreateApartment,
 	list *app.ListApartments,
 	get *app.GetApartment,
+	listActive *app.ListActiveApartmentIDs,
 	createRoom *app.CreateRoom,
 	updateRoom *app.UpdateRoom,
 	createAppliance *app.CreateAppliance,
@@ -42,6 +44,7 @@ func NewServer(
 		create:          create,
 		list:            list,
 		get:             get,
+		listActive:      listActive,
 		createRoom:      createRoom,
 		updateRoom:      updateRoom,
 		createAppliance: createAppliance,
@@ -84,6 +87,18 @@ func (s *Server) GetApartment(ctx context.Context, req *passportv1.GetApartmentR
 		return nil, s.mapErr(ctx, "GetApartment", err)
 	}
 	return &passportv1.GetApartmentResponse{Apartment: toProto(view)}, nil
+}
+
+func (s *Server) ListActiveApartmentIDs(ctx context.Context, _ *passportv1.ListActiveApartmentIDsRequest) (*passportv1.ListActiveApartmentIDsResponse, error) {
+	ids, err := s.listActive.Handle(ctx)
+	if err != nil {
+		return nil, s.mapErr(ctx, "ListActiveApartmentIDs", err)
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, string(id))
+	}
+	return &passportv1.ListActiveApartmentIDsResponse{ApartmentIds: out}, nil
 }
 
 func (s *Server) CreateRoom(ctx context.Context, req *passportv1.CreateRoomRequest) (*passportv1.CreateRoomResponse, error) {

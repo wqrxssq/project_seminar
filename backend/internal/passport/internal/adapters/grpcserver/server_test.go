@@ -52,6 +52,10 @@ func TestCreateListGetApartment(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, apt.GetId(), got.GetApartment().GetId())
 
+	ids, err := client.ListActiveApartmentIDs(rpcCtx(t), &passportv1.ListActiveApartmentIDsRequest{})
+	require.NoError(t, err)
+	assert.Contains(t, ids.GetApartmentIds(), apt.GetId())
+
 	_, err = client.GetApartment(rpcCtx(t), &passportv1.GetApartmentRequest{
 		UserId:      otherUser,
 		ApartmentId: apt.GetId(),
@@ -117,6 +121,7 @@ func start(t *testing.T) passportv1.PassportServiceClient {
 		app.NewCreateApartment(store, members, allowLimit{}, ids, passthroughTx{}),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
+		app.NewListActiveApartmentIDs(store),
 		app.NewCreateRoom(store, members, ids),
 		app.NewUpdateRoom(store, members),
 		app.NewCreateAppliance(store, members, ids),
@@ -220,6 +225,16 @@ func (s *memStore) Activate(_ context.Context, id domain.ApartmentID) error {
 func (s *memStore) DeleteProvisioning(_ context.Context, id domain.ApartmentID) error {
 	delete(s.rows, id)
 	return nil
+}
+
+func (s *memStore) ListActiveIDs(_ context.Context) ([]domain.ApartmentID, error) {
+	out := make([]domain.ApartmentID, 0, len(s.rows))
+	for id, apt := range s.rows {
+		if apt.Status == domain.StatusActive {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func (s *memStore) ListActiveByIDs(_ context.Context, ids []domain.ApartmentID) ([]domain.Apartment, error) {

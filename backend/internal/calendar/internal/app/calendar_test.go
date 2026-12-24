@@ -129,6 +129,30 @@ func TestDocumentDatedReminderAndNoDate(t *testing.T) {
 	require.ErrorIs(t, err, app.ErrNotFound)
 }
 
+func TestSweepOpensPaymentTaskWithoutListOrMeter(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	catalog := stubCatalog{ids: []domain.ApartmentID{apartmentA}}
+	require.NoError(t, app.NewSweep(store, catalog, &seqIDs{}, frozenClock{today: "2026-12-31"}, passthroughTx{}).Handle(t.Context()))
+
+	task, err := store.GetPaymentTask(t.Context(), apartmentA, "2026-12")
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusOpen, task.Status)
+	assert.Equal(t, domain.Date("2026-12-31"), task.DueOn)
+
+	events := &memEvents{}
+	require.NoError(t, app.NewRequestDue(store, twoSides(), events, frozenClock{today: "2026-12-31"}, passthroughTx{}).Handle(t.Context()))
+	require.NotEmpty(t, events.dues)
+	found := false
+	for _, due := range events.dues {
+		if due.Kind == domain.KindPayment {
+			found = true
+			assert.NotEmpty(t, due.RecipientIDs)
+		}
+	}
+	assert.True(t, found)
+}
+
 func TestDueAsksMembersNowAndClosedSideIsEmpty(t *testing.T) {
 	t.Parallel()
 	store := newMemStore()

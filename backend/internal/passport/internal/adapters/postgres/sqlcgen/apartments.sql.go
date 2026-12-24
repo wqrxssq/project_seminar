@@ -68,6 +68,33 @@ func (q *Queries) InsertApartment(ctx context.Context, arg InsertApartmentParams
 	return err
 }
 
+const listActiveApartmentIDs = `-- name: ListActiveApartmentIDs :many
+SELECT id
+FROM apartments
+WHERE status = 'active'
+ORDER BY id
+`
+
+func (q *Queries) ListActiveApartmentIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listActiveApartmentIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listActiveApartmentsByIDs = `-- name: ListActiveApartmentsByIDs :many
 SELECT id, status
 FROM apartments

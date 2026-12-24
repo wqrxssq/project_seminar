@@ -144,6 +144,19 @@ func TestGetApartmentDoesNotReturnDataWhenAuthorizeFails(t *testing.T) {
 	assert.NotErrorIs(t, err, domain.ErrNotMember)
 }
 
+func TestListActiveApartmentIDsReturnsCreatedPassport(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	members := newFakeMembership()
+	_, err := app.NewCreateApartment(store, members, allowAll{limit: 1000}, fixedIDs{id: apartmentID}, immediateTx{}).
+		Handle(t.Context(), userA, "resident")
+	require.NoError(t, err)
+
+	ids, err := app.NewListActiveApartmentIDs(store).Handle(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []domain.ApartmentID{apartmentID}, ids)
+}
+
 func TestListApartmentsReturnsCreatedPassport(t *testing.T) {
 	t.Parallel()
 	store := newMemStore()

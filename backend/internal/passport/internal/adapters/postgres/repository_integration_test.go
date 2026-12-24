@@ -45,6 +45,10 @@ func TestApartmentLifecycle(t *testing.T) {
 	listed, err = repo.ListActiveByIDs(t.Context(), []domain.ApartmentID{id})
 	require.NoError(t, err)
 	require.Len(t, listed, 1)
+
+	ids, err := repo.ListActiveIDs(t.Context())
+	require.NoError(t, err)
+	assert.Contains(t, ids, id)
 }
 
 func TestDeleteProvisioningLeavesActive(t *testing.T) {

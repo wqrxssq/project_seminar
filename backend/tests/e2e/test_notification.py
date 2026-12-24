@@ -3,6 +3,7 @@
 import subprocess
 import time
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -261,6 +262,48 @@ def test_due_day_sends_one_fake_push(gateway: httpx.Client) -> None:
         _set_today("")
         owner.close()
         tenant.close()
+
+
+def _month() -> str:
+    return datetime.now(UTC).strftime("%Y-%m")
+
+
+def _last_day(month: str) -> str:
+    year, mon = (int(part) for part in month.split("-"))
+    if mon == 12:
+        nxt = datetime(year + 1, 1, 1, tzinfo=UTC)
+    else:
+        nxt = datetime(year, mon + 1, 1, tzinfo=UTC)
+    last = datetime.fromtimestamp(nxt.timestamp() - 86400, tz=UTC)
+    return f"{last.day:02d}"
+
+
+def test_payment_due_without_listing_tasks_or_meters(gateway: httpx.Client) -> None:
+    owner, owner_token = _session(gateway)
+    month = _month()
+    due_on = f"{month}-{_last_day(month)}"
+    try:
+        _set_today(due_on)
+        created = _create(owner, "resident")
+        apartment_id = str(created["id"])
+        _put_device(owner, f"tok-{uuid.uuid4()}")
+        _run_due()
+
+        task_id = ""
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            task_id = _psql_calendar(
+                "SELECT id FROM tasks WHERE apartment_id = "
+                f"'{apartment_id}' AND kind = 'payment' AND month = '{month}'"
+            )
+            if task_id:
+                break
+            time.sleep(0.3)
+        assert task_id
+        _wait_delivery(_user_id(owner_token), task_id, "payments")
+    finally:
+        _set_today("")
+        owner.close()
 
 
 def test_document_reminder_fourteen_days_before_expiry(gateway: httpx.Client) -> None:

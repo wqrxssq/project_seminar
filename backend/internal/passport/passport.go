@@ -64,6 +64,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		app.NewCreateApartment(store, members, billinggrpc.New(billingConn), idgen, tx),
 		app.NewListApartments(store, members),
 		app.NewGetApartment(store, members),
+		app.NewListActiveApartmentIDs(store),
 		app.NewCreateRoom(store, members, idgen),
 		app.NewUpdateRoom(store, members),
 		app.NewCreateAppliance(store, members, idgen),

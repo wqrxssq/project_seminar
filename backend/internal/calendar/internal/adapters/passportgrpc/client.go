@@ -17,7 +17,10 @@ import (
 
 const rpcTimeout = 2 * time.Second
 
-var _ app.Apartments = (*Client)(nil)
+var (
+	_ app.Apartments       = (*Client)(nil)
+	_ app.ApartmentCatalog = (*Client)(nil)
+)
 
 // Client looks up an apartment after membership has already refused access.
 type Client struct {
@@ -26,6 +29,24 @@ type Client struct {
 
 func New(conn *grpc.ClientConn) *Client {
 	return &Client{api: passportv1.NewPassportServiceClient(conn)}
+}
+
+func (c *Client) ListActive(ctx context.Context) ([]domain.ApartmentID, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.ListActiveApartmentIDs(ctx, &passportv1.ListActiveApartmentIDsRequest{})
+	if err != nil {
+		return nil, fmt.Errorf("passport rpc: %w", err)
+	}
+	out := make([]domain.ApartmentID, 0, len(resp.GetApartmentIds()))
+	for _, raw := range resp.GetApartmentIds() {
+		id, parseErr := domain.ParseApartmentID(raw)
+		if parseErr != nil {
+			return nil, fmt.Errorf("passport apartment id: %w", parseErr)
+		}
+		out = append(out, id)
+	}
+	return out, nil
 }
 
 func (c *Client) Lookup(ctx context.Context, userID domain.UserID, apartmentID domain.ApartmentID) error {
