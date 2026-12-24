@@ -51,7 +51,7 @@
 
 ## R8. Режим арендодателя — gateway (FR-17)
 
-- [ ] Склейка экрана из membership, metering и payments
+- [ ] Склейка экрана из membership, metering и payments — открыт #41
 
 ## M. Мобильный клиент (параллельно с R1+)
 

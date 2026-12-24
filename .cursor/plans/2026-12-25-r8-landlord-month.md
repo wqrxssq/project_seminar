@@ -2,7 +2,7 @@
 
 - Ветка: `feat/gateway-landlord-month`
 - Шаг roadmap: R8
-- Статус: done
+- Статус: done (PR #41 открыт в стеке с #40, не влит)
 - Требования: FR-17, US-17, TC-21; `docs/c4.md` (экран арендодателя собирает gateway)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -64,6 +64,7 @@ c4: gateway без своей БД собирает экран из membership, 
 - [x] 2026-12-25 — шаг 5: e2e TC-21, 152 passed. Пустой `month=` и лишний query — 400.
 - [x] 2026-12-25 — шаг 6: architecture, notes, 24-api-contract, backend README. Roadmap не отмечен.
 - [x] 2026-12-25 — шаг 7: `make -C backend check-all` зелёный, 152 e2e. Первый прогон integration упал на testcontainers NATS (`mapped port: invalid port`); повтор прошёл. Стек остановить после коммита плана.
+- [x] 2026-12-25 — verifier PASS. PR #41 открыт в стеке #39: https://github.com/wqrxssq/project_seminar/pull/41. Merge нет.
 
 ## Surprises & Discoveries
 
@@ -82,4 +83,4 @@ c4: gateway без своей БД собирает экран из membership, 
 
 ## Outcomes & Retrospective
 
-Сделано: `GET /v1/landlord/apartments` собирает экран из membership, metering и payments. В списке роли `landlord` и `resident`, tenant-only квартиры нет. `readings_complete` смотрит committed-показания; пустой список счётчиков — `true`. `payment_confirmed` только при `confirmed`. Месяц по умолчанию — UTC с часов. Без токена `401`. Продуктовых `501` не осталось. TC-21 закрыт unit `TestLandlordBoardListsManagedApartmentsWithMonthFlags` и e2e `test_landlord_board_lists_two_managed_apartments_and_hides_tenant_only`. Новых RPC и ADR нет. Roadmap не отмечен: отметка после merge. Mobile не входил.
+Сделано: `GET /v1/landlord/apartments` собирает экран из membership, metering и payments. В списке роли `landlord` и `resident`, tenant-only квартиры нет. `readings_complete` смотрит committed-показания; пустой список счётчиков — `true`. `payment_confirmed` только при `confirmed`. Месяц по умолчанию — UTC с часов. Без токена `401`. Продуктовых `501` не осталось. TC-21 закрыт unit `TestLandlordBoardListsManagedApartmentsWithMonthFlags` и e2e `test_landlord_board_lists_two_managed_apartments_and_hides_tenant_only`. Новых RPC и ADR нет. verifier PASS. PR: https://github.com/wqrxssq/project_seminar/pull/41 в стеке #39. Roadmap не отмечен: отметка после merge. Mobile не входил.
