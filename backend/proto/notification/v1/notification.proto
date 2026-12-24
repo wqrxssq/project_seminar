@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package notification.v1;
+
+// NotificationService owns per-type push switches.
+service NotificationService {
+  rpc GetPreferences(GetPreferencesRequest) returns (GetPreferencesResponse);
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse);
+}
+
+message GetPreferencesRequest {
+  string user_id = 1;
+}
+
+message GetPreferencesResponse {
+  Preferences preferences = 1;
+}
+
+message UpdatePreferencesRequest {
+  string user_id = 1;
+  optional bool readings = 2;
+  optional bool payments = 3;
+  optional bool maintenance = 4;
+  optional bool document_deadlines = 5;
+}
+
+message UpdatePreferencesResponse {
+  Preferences preferences = 1;
+}
+
+message Preferences {
+  bool readings = 1;
+  bool payments = 2;
+  bool maintenance = 3;
+  bool document_deadlines = 4;
+}

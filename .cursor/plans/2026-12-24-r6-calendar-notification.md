@@ -32,8 +32,8 @@
 Каждый шаг — один коммит, у каждого есть проверка.
 
 - [ ] 1. ExecPlan и ADR дня срока / пуш-адаптеров — проверка: файлы на месте.
-- [ ] 2. Контракт: proto `calendar.v1`, `notification.v1`, identity `ListUserDevices` и timezone; OpenAPI calendar/notification/`putDevice.timezone`; sqlc; миграции calendar/notification (домен + River 002–008 по файлу + outbox/inbox) и identity timezone. `make generate`. Проверка: generate проходит.
-- [ ] 3. Identity: timezone на устройстве, `ListUserDevices`. Unit. Проверка: `go test ./internal/identity/...`.
+- [x] 2. Контракт: proto `calendar.v1`, `notification.v1`, identity `ListUserDevices` и timezone; OpenAPI calendar/notification/`putDevice.timezone`; sqlc; миграции calendar/notification (домен + River 002–008 по файлу + outbox/inbox) и identity timezone. `make generate`. Проверка: generate проходит.
+- [x] 3. Identity: timezone на устройстве, `ListUserDevices`. Unit. Проверка: `go test ./internal/identity/...`.
 - [ ] 4. Domain и use case calendar: задачи, получатели, `document.dated`, день срока. Unit. Проверка: `go test ./internal/calendar/...`.
 - [ ] 5. Domain и use case notification: предпочтения, уникальная доставка, выключенный тип. Unit. Проверка: `go test ./internal/notification/...`.
 - [ ] 6. Postgres, gRPC, NATS, fake/live push-адаптеры, composition root calendar и notification. Integration. Проверка: `make -C backend check` и `test-integration`.
@@ -57,7 +57,8 @@
 ## Progress
 
 - [x] 2026-12-24 23:27 — ресёрч: stubs calendar/notification, OpenAPI, c4, metering events, identity devices, R5 как образец. FCM: `firebase.google.com/go/v4` v4.23.0 (2026-11-11). APNs: `sideshow/apns2` v0.25.0 (2024-10-25) без коммитов 12 месяцев; боевой адаптер — HTTP/2 + JWT из ADR 0005.
-- [ ] 2026-12-24 — шаг 1: ExecPlan и ADR.
+- [x] 2026-12-24 — шаг 1: ExecPlan и ADR.
+- [x] 2026-12-24 — шаги 2–3: контракт, generate, identity timezone и ListUserDevices. HTTP calendar/notification ещё 501.
 
 ## Surprises & Discoveries
 

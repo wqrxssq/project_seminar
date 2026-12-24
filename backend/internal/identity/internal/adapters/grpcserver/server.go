@@ -24,6 +24,7 @@ type Server struct {
 	refresh *app.RefreshSession
 	revoke  *app.RevokeSession
 	device  *app.PutDevice
+	listDev *app.ListUserDevices
 	logger  *slog.Logger
 }
 
@@ -34,6 +35,7 @@ func NewServer(
 	refresh *app.RefreshSession,
 	revoke *app.RevokeSession,
 	device *app.PutDevice,
+	listDev *app.ListUserDevices,
 	logger *slog.Logger,
 ) *Server {
 	return &Server{
@@ -43,6 +45,7 @@ func NewServer(
 		refresh: refresh,
 		revoke:  revoke,
 		device:  device,
+		listDev: listDev,
 		logger:  logger,
 	}
 }
@@ -108,10 +111,26 @@ func (s *Server) RevokeSession(ctx context.Context, req *identityv1.RevokeSessio
 }
 
 func (s *Server) PutDevice(ctx context.Context, req *identityv1.PutDeviceRequest) (*identityv1.PutDeviceResponse, error) {
-	if err := s.device.Handle(ctx, req.GetUserId(), req.GetPlatform(), req.GetPushToken()); err != nil {
+	if err := s.device.Handle(ctx, req.GetUserId(), req.GetPlatform(), req.GetPushToken(), req.GetTimezone()); err != nil {
 		return nil, s.mapErr(ctx, "PutDevice", err)
 	}
 	return &identityv1.PutDeviceResponse{}, nil
+}
+
+func (s *Server) ListUserDevices(ctx context.Context, req *identityv1.ListUserDevicesRequest) (*identityv1.ListUserDevicesResponse, error) {
+	rows, err := s.listDev.Handle(ctx, req.GetUserId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "ListUserDevices", err)
+	}
+	out := make([]*identityv1.Device, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, &identityv1.Device{
+			Platform:  string(row.Platform),
+			PushToken: row.PushToken,
+			Timezone:  row.Timezone,
+		})
+	}
+	return &identityv1.ListUserDevicesResponse{Devices: out}, nil
 }
 
 func (s *Server) mapErr(ctx context.Context, method string, err error) error {
@@ -119,6 +138,7 @@ func (s *Server) mapErr(ctx context.Context, method string, err error) error {
 	case errors.Is(err, domain.ErrInvalidPhone),
 		errors.Is(err, domain.ErrInvalidPlatform),
 		errors.Is(err, domain.ErrInvalidPushToken),
+		errors.Is(err, domain.ErrInvalidTimezone),
 		errors.Is(err, domain.ErrInvalidUserID),
 		errors.Is(err, domain.ErrInvalidSessionID):
 		return status.Error(codes.InvalidArgument, "invalid argument") //nolint:wrapcheck // gRPC status must stay a status error

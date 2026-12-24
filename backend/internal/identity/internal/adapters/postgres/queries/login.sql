@@ -90,13 +90,20 @@ SET revoked_at = $2
 WHERE id = $1 AND user_id = $3 AND revoked_at IS NULL;
 
 -- name: UpsertDevice :exec
-INSERT INTO devices (user_id, platform, push_token, updated_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO devices (user_id, platform, push_token, timezone, updated_at)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id, platform) DO UPDATE SET
     push_token = EXCLUDED.push_token,
+    timezone = EXCLUDED.timezone,
     updated_at = EXCLUDED.updated_at;
 
 -- name: GetDevice :one
-SELECT user_id, platform, push_token, updated_at
+SELECT user_id, platform, push_token, timezone, updated_at
 FROM devices
 WHERE user_id = $1 AND platform = $2;
+
+-- name: ListUserDevices :many
+SELECT user_id, platform, push_token, timezone, updated_at
+FROM devices
+WHERE user_id = $1
+ORDER BY updated_at DESC, platform;

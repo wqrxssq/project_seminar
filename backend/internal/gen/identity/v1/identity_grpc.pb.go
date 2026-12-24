@@ -25,6 +25,7 @@ const (
 	IdentityService_RefreshSession_FullMethodName    = "/identity.v1.IdentityService/RefreshSession"
 	IdentityService_RevokeSession_FullMethodName     = "/identity.v1.IdentityService/RevokeSession"
 	IdentityService_PutDevice_FullMethodName         = "/identity.v1.IdentityService/PutDevice"
+	IdentityService_ListUserDevices_FullMethodName   = "/identity.v1.IdentityService/ListUserDevices"
 )
 
 // IdentityServiceClient is the client API for IdentityService service.
@@ -41,6 +42,9 @@ type IdentityServiceClient interface {
 	RefreshSession(ctx context.Context, in *RefreshSessionRequest, opts ...grpc.CallOption) (*RefreshSessionResponse, error)
 	RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*RevokeSessionResponse, error)
 	PutDevice(ctx context.Context, in *PutDeviceRequest, opts ...grpc.CallOption) (*PutDeviceResponse, error)
+	// ListUserDevices returns the stored devices of one user. Notification
+	// reads tokens at send time. The response is internal gRPC, not public HTTP.
+	ListUserDevices(ctx context.Context, in *ListUserDevicesRequest, opts ...grpc.CallOption) (*ListUserDevicesResponse, error)
 }
 
 type identityServiceClient struct {
@@ -111,6 +115,16 @@ func (c *identityServiceClient) PutDevice(ctx context.Context, in *PutDeviceRequ
 	return out, nil
 }
 
+func (c *identityServiceClient) ListUserDevices(ctx context.Context, in *ListUserDevicesRequest, opts ...grpc.CallOption) (*ListUserDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListUserDevicesResponse)
+	err := c.cc.Invoke(ctx, IdentityService_ListUserDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // IdentityServiceServer is the server API for IdentityService service.
 // All implementations must embed UnimplementedIdentityServiceServer
 // for forward compatibility.
@@ -125,6 +139,9 @@ type IdentityServiceServer interface {
 	RefreshSession(context.Context, *RefreshSessionRequest) (*RefreshSessionResponse, error)
 	RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error)
 	PutDevice(context.Context, *PutDeviceRequest) (*PutDeviceResponse, error)
+	// ListUserDevices returns the stored devices of one user. Notification
+	// reads tokens at send time. The response is internal gRPC, not public HTTP.
+	ListUserDevices(context.Context, *ListUserDevicesRequest) (*ListUserDevicesResponse, error)
 	mustEmbedUnimplementedIdentityServiceServer()
 }
 
@@ -152,6 +169,9 @@ func (UnimplementedIdentityServiceServer) RevokeSession(context.Context, *Revoke
 }
 func (UnimplementedIdentityServiceServer) PutDevice(context.Context, *PutDeviceRequest) (*PutDeviceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PutDevice not implemented")
+}
+func (UnimplementedIdentityServiceServer) ListUserDevices(context.Context, *ListUserDevicesRequest) (*ListUserDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUserDevices not implemented")
 }
 func (UnimplementedIdentityServiceServer) mustEmbedUnimplementedIdentityServiceServer() {}
 func (UnimplementedIdentityServiceServer) testEmbeddedByValue()                         {}
@@ -282,6 +302,24 @@ func _IdentityService_PutDevice_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IdentityService_ListUserDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserDevicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServiceServer).ListUserDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityService_ListUserDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServiceServer).ListUserDevices(ctx, req.(*ListUserDevicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // IdentityService_ServiceDesc is the grpc.ServiceDesc for IdentityService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -312,6 +350,10 @@ var IdentityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PutDevice",
 			Handler:    _IdentityService_PutDevice_Handler,
+		},
+		{
+			MethodName: "ListUserDevices",
+			Handler:    _IdentityService_ListUserDevices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -82,6 +82,38 @@ sql:
           - db_type: date
             go_type: time.Time
   - engine: postgresql
+    schema: migrations/calendar
+    queries: internal/calendar/internal/adapters/postgres/queries
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/calendar/internal/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: date
+            go_type: time.Time
+  - engine: postgresql
+    schema: migrations/notification
+    queries: internal/notification/internal/adapters/postgres/queries
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/notification/internal/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: date
+            go_type: time.Time
+  - engine: postgresql
     schema: migrations/media
     queries: internal/media/internal/adapters/postgres/queries
     gen:

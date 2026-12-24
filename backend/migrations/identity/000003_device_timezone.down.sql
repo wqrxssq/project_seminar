@@ -1,0 +1,2 @@
+ALTER TABLE devices DROP CONSTRAINT IF EXISTS devices_timezone;
+ALTER TABLE devices DROP COLUMN IF EXISTS timezone;

@@ -502,10 +502,12 @@ func (*RevokeSessionResponse) Descriptor() ([]byte, []int) {
 }
 
 type PutDeviceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Platform      string                 `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
-	PushToken     string                 `protobuf:"bytes,3,opt,name=push_token,json=pushToken,proto3" json:"push_token,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	UserId    string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Platform  string                 `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
+	PushToken string                 `protobuf:"bytes,3,opt,name=push_token,json=pushToken,proto3" json:"push_token,omitempty"`
+	// timezone is an optional IANA name. Empty keeps the stored value or UTC.
+	Timezone      string `protobuf:"bytes,4,opt,name=timezone,proto3" json:"timezone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -561,6 +563,13 @@ func (x *PutDeviceRequest) GetPushToken() string {
 	return ""
 }
 
+func (x *PutDeviceRequest) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
 type PutDeviceResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -597,6 +606,154 @@ func (*PutDeviceResponse) Descriptor() ([]byte, []int) {
 	return file_identity_v1_identity_proto_rawDescGZIP(), []int{11}
 }
 
+type ListUserDevicesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserDevicesRequest) Reset() {
+	*x = ListUserDevicesRequest{}
+	mi := &file_identity_v1_identity_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserDevicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserDevicesRequest) ProtoMessage() {}
+
+func (x *ListUserDevicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_v1_identity_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserDevicesRequest.ProtoReflect.Descriptor instead.
+func (*ListUserDevicesRequest) Descriptor() ([]byte, []int) {
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListUserDevicesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type ListUserDevicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Devices       []*Device              `protobuf:"bytes,1,rep,name=devices,proto3" json:"devices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserDevicesResponse) Reset() {
+	*x = ListUserDevicesResponse{}
+	mi := &file_identity_v1_identity_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserDevicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserDevicesResponse) ProtoMessage() {}
+
+func (x *ListUserDevicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_v1_identity_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserDevicesResponse.ProtoReflect.Descriptor instead.
+func (*ListUserDevicesResponse) Descriptor() ([]byte, []int) {
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListUserDevicesResponse) GetDevices() []*Device {
+	if x != nil {
+		return x.Devices
+	}
+	return nil
+}
+
+type Device struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Platform      string                 `protobuf:"bytes,1,opt,name=platform,proto3" json:"platform,omitempty"`
+	PushToken     string                 `protobuf:"bytes,2,opt,name=push_token,json=pushToken,proto3" json:"push_token,omitempty"`
+	Timezone      string                 `protobuf:"bytes,3,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Device) Reset() {
+	*x = Device{}
+	mi := &file_identity_v1_identity_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Device) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Device) ProtoMessage() {}
+
+func (x *Device) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_v1_identity_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Device.ProtoReflect.Descriptor instead.
+func (*Device) Descriptor() ([]byte, []int) {
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *Device) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *Device) GetPushToken() string {
+	if x != nil {
+		return x.PushToken
+	}
+	return ""
+}
+
+func (x *Device) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
 var File_identity_v1_identity_proto protoreflect.FileDescriptor
 
 const file_identity_v1_identity_proto_rawDesc = "" +
@@ -630,20 +787,31 @@ const file_identity_v1_identity_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x02 \x01(\tR\tsessionId\"\x17\n" +
-	"\x15RevokeSessionResponse\"f\n" +
+	"\x15RevokeSessionResponse\"\x82\x01\n" +
 	"\x10PutDeviceRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12\x1d\n" +
 	"\n" +
-	"push_token\x18\x03 \x01(\tR\tpushToken\"\x13\n" +
-	"\x11PutDeviceResponse2\xad\x04\n" +
+	"push_token\x18\x03 \x01(\tR\tpushToken\x12\x1a\n" +
+	"\btimezone\x18\x04 \x01(\tR\btimezone\"\x13\n" +
+	"\x11PutDeviceResponse\"1\n" +
+	"\x16ListUserDevicesRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"H\n" +
+	"\x17ListUserDevicesResponse\x12-\n" +
+	"\adevices\x18\x01 \x03(\v2\x13.identity.v1.DeviceR\adevices\"_\n" +
+	"\x06Device\x12\x1a\n" +
+	"\bplatform\x18\x01 \x01(\tR\bplatform\x12\x1d\n" +
+	"\n" +
+	"push_token\x18\x02 \x01(\tR\tpushToken\x12\x1a\n" +
+	"\btimezone\x18\x03 \x01(\tR\btimezone2\x8b\x05\n" +
 	"\x0fIdentityService\x12_\n" +
 	"\x10IssueAccessToken\x12$.identity.v1.IssueAccessTokenRequest\x1a%.identity.v1.IssueAccessTokenResponse\x12b\n" +
 	"\x11RequestSignInCode\x12%.identity.v1.RequestSignInCodeRequest\x1a&.identity.v1.RequestSignInCodeResponse\x12V\n" +
 	"\rCreateSession\x12!.identity.v1.CreateSessionRequest\x1a\".identity.v1.CreateSessionResponse\x12Y\n" +
 	"\x0eRefreshSession\x12\".identity.v1.RefreshSessionRequest\x1a#.identity.v1.RefreshSessionResponse\x12V\n" +
 	"\rRevokeSession\x12!.identity.v1.RevokeSessionRequest\x1a\".identity.v1.RevokeSessionResponse\x12J\n" +
-	"\tPutDevice\x12\x1d.identity.v1.PutDeviceRequest\x1a\x1e.identity.v1.PutDeviceResponseB\xbd\x01\n" +
+	"\tPutDevice\x12\x1d.identity.v1.PutDeviceRequest\x1a\x1e.identity.v1.PutDeviceResponse\x12\\\n" +
+	"\x0fListUserDevices\x12#.identity.v1.ListUserDevicesRequest\x1a$.identity.v1.ListUserDevicesResponseB\xbd\x01\n" +
 	"\x0fcom.identity.v1B\rIdentityProtoP\x01ZNgithub.com/wqrxssq/project_seminar/backend/internal/gen/identity/v1;identityv1\xa2\x02\x03IXX\xaa\x02\vIdentity.V1\xca\x02\vIdentity\\V1\xe2\x02\x17Identity\\V1\\GPBMetadata\xea\x02\fIdentity::V1b\x06proto3"
 
 var (
@@ -658,7 +826,7 @@ func file_identity_v1_identity_proto_rawDescGZIP() []byte {
 	return file_identity_v1_identity_proto_rawDescData
 }
 
-var file_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_identity_v1_identity_proto_goTypes = []any{
 	(*IssueAccessTokenRequest)(nil),   // 0: identity.v1.IssueAccessTokenRequest
 	(*IssueAccessTokenResponse)(nil),  // 1: identity.v1.IssueAccessTokenResponse
@@ -672,25 +840,31 @@ var file_identity_v1_identity_proto_goTypes = []any{
 	(*RevokeSessionResponse)(nil),     // 9: identity.v1.RevokeSessionResponse
 	(*PutDeviceRequest)(nil),          // 10: identity.v1.PutDeviceRequest
 	(*PutDeviceResponse)(nil),         // 11: identity.v1.PutDeviceResponse
+	(*ListUserDevicesRequest)(nil),    // 12: identity.v1.ListUserDevicesRequest
+	(*ListUserDevicesResponse)(nil),   // 13: identity.v1.ListUserDevicesResponse
+	(*Device)(nil),                    // 14: identity.v1.Device
 }
 var file_identity_v1_identity_proto_depIdxs = []int32{
-	0,  // 0: identity.v1.IdentityService.IssueAccessToken:input_type -> identity.v1.IssueAccessTokenRequest
-	2,  // 1: identity.v1.IdentityService.RequestSignInCode:input_type -> identity.v1.RequestSignInCodeRequest
-	4,  // 2: identity.v1.IdentityService.CreateSession:input_type -> identity.v1.CreateSessionRequest
-	5,  // 3: identity.v1.IdentityService.RefreshSession:input_type -> identity.v1.RefreshSessionRequest
-	8,  // 4: identity.v1.IdentityService.RevokeSession:input_type -> identity.v1.RevokeSessionRequest
-	10, // 5: identity.v1.IdentityService.PutDevice:input_type -> identity.v1.PutDeviceRequest
-	1,  // 6: identity.v1.IdentityService.IssueAccessToken:output_type -> identity.v1.IssueAccessTokenResponse
-	3,  // 7: identity.v1.IdentityService.RequestSignInCode:output_type -> identity.v1.RequestSignInCodeResponse
-	6,  // 8: identity.v1.IdentityService.CreateSession:output_type -> identity.v1.CreateSessionResponse
-	7,  // 9: identity.v1.IdentityService.RefreshSession:output_type -> identity.v1.RefreshSessionResponse
-	9,  // 10: identity.v1.IdentityService.RevokeSession:output_type -> identity.v1.RevokeSessionResponse
-	11, // 11: identity.v1.IdentityService.PutDevice:output_type -> identity.v1.PutDeviceResponse
-	6,  // [6:12] is the sub-list for method output_type
-	0,  // [0:6] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	14, // 0: identity.v1.ListUserDevicesResponse.devices:type_name -> identity.v1.Device
+	0,  // 1: identity.v1.IdentityService.IssueAccessToken:input_type -> identity.v1.IssueAccessTokenRequest
+	2,  // 2: identity.v1.IdentityService.RequestSignInCode:input_type -> identity.v1.RequestSignInCodeRequest
+	4,  // 3: identity.v1.IdentityService.CreateSession:input_type -> identity.v1.CreateSessionRequest
+	5,  // 4: identity.v1.IdentityService.RefreshSession:input_type -> identity.v1.RefreshSessionRequest
+	8,  // 5: identity.v1.IdentityService.RevokeSession:input_type -> identity.v1.RevokeSessionRequest
+	10, // 6: identity.v1.IdentityService.PutDevice:input_type -> identity.v1.PutDeviceRequest
+	12, // 7: identity.v1.IdentityService.ListUserDevices:input_type -> identity.v1.ListUserDevicesRequest
+	1,  // 8: identity.v1.IdentityService.IssueAccessToken:output_type -> identity.v1.IssueAccessTokenResponse
+	3,  // 9: identity.v1.IdentityService.RequestSignInCode:output_type -> identity.v1.RequestSignInCodeResponse
+	6,  // 10: identity.v1.IdentityService.CreateSession:output_type -> identity.v1.CreateSessionResponse
+	7,  // 11: identity.v1.IdentityService.RefreshSession:output_type -> identity.v1.RefreshSessionResponse
+	9,  // 12: identity.v1.IdentityService.RevokeSession:output_type -> identity.v1.RevokeSessionResponse
+	11, // 13: identity.v1.IdentityService.PutDevice:output_type -> identity.v1.PutDeviceResponse
+	13, // 14: identity.v1.IdentityService.ListUserDevices:output_type -> identity.v1.ListUserDevicesResponse
+	8,  // [8:15] is the sub-list for method output_type
+	1,  // [1:8] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_identity_v1_identity_proto_init() }
@@ -704,7 +878,7 @@ func file_identity_v1_identity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_identity_v1_identity_proto_rawDesc), len(file_identity_v1_identity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

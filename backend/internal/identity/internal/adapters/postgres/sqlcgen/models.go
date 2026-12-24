@@ -23,6 +23,7 @@ type Device struct {
 	Platform  string
 	PushToken string
 	UpdatedAt time.Time
+	Timezone  string
 }
 
 type Session struct {
