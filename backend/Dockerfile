@@ -1,6 +1,6 @@
 # One image recipe for every service. Build context is the backend module root:
 #   docker build --build-arg SERVICE=content -t kvartirnik/content .
-FROM golang:1.27.1-alpine AS build
+FROM golang:1.27.5-alpine AS build
 ARG SERVICE
 WORKDIR /src
 COPY go.mod go.sum ./
