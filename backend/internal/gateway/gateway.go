@@ -13,7 +13,9 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
@@ -31,6 +33,8 @@ type Config struct {
 	PassportGRPCAddr   string `env:"PASSPORT_GRPC_ADDR,required"`
 	MembershipGRPCAddr string `env:"MEMBERSHIP_GRPC_ADDR,required"`
 	BillingGRPCAddr    string `env:"BILLING_GRPC_ADDR,required"`
+	MeteringGRPCAddr   string `env:"METERING_GRPC_ADDR,required"`
+	MediaGRPCAddr      string `env:"MEDIA_GRPC_ADDR,required"`
 	JWTPublicKey       string `env:"JWT_PUBLIC_KEY,required"`
 	NATSURL            string `env:"NATS_URL,required"`
 	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
@@ -72,6 +76,18 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer func() { _ = billingConn.Close() }()
 
+	meteringConn, err := grpcx.Dial(cfg.MeteringGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = meteringConn.Close() }()
+
+	mediaConn, err := grpcx.Dial(cfg.MediaGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = mediaConn.Close() }()
+
 	pub, err := accesstoken.ParsePublicKey([]byte(cfg.JWTPublicKey))
 	if err != nil {
 		return err
@@ -94,6 +110,8 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		passportgrpc.New(passportConn),
 		membershipgrpc.New(membershipConn),
 		billinggrpc.New(billingConn),
+		meteringgrpc.New(meteringConn),
+		mediagrpc.New(mediaConn),
 	)
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,

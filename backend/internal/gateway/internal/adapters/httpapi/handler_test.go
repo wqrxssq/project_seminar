@@ -20,7 +20,9 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
@@ -69,7 +71,7 @@ func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}, stubMetering{}, stubMedia{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -374,16 +376,17 @@ func TestMissingIdempotencyKeyIsBadRequest(t *testing.T) {
 func TestIdempotencyReplayAndConflict(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	meterPath := "/v1/apartments/" + testApartmentID + "/meters"
-	first, firstBody := doKey(t, api, http.MethodPost, meterPath, []byte(`{"kind":"electricity"}`), true, "apt-1")
+	taskPath := "/v1/apartments/" + testApartmentID + "/tasks"
+	taskBody := []byte(`{"title":"boiler","due_on":"2026-12-01"}`)
+	first, firstBody := doKey(t, api, http.MethodPost, taskPath, taskBody, true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, first.Code)
 	assert.Equal(t, "not_implemented", firstBody["error"].(map[string]any)["code"])
 
-	replay, replayBody := doKey(t, api, http.MethodPost, meterPath, []byte(`{"kind":"electricity"}`), true, "apt-1")
+	replay, replayBody := doKey(t, api, http.MethodPost, taskPath, taskBody, true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, replay.Code)
 	assert.Equal(t, firstBody, replayBody)
 
-	conflict, conflictBody := doKey(t, api, http.MethodPost, meterPath, []byte(`{"kind":"gas"}`), true, "apt-1")
+	conflict, conflictBody := doKey(t, api, http.MethodPost, taskPath, []byte(`{"title":"pump","due_on":"2026-12-01"}`), true, "apt-1")
 	require.Equal(t, http.StatusUnprocessableEntity, conflict.Code)
 	assert.Equal(t, "idempotency_key_reused", conflictBody["error"].(map[string]any)["code"])
 }
@@ -567,6 +570,169 @@ func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {
 	rec, body := doKey(t, api, http.MethodPost, "/v1/apartments", []byte(`{"role":"AAA"}`), true, "create-bad-role")
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	assert.Equal(t, "bad_request", body["error"].(map[string]any)["code"])
+}
+
+const (
+	testMeterID  = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+	testObjectID = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+)
+
+type stubMetering struct{}
+
+func (stubMetering) ListMeters(_ context.Context, _, apartmentID string) ([]meteringgrpc.Meter, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return nil, meteringgrpc.ErrNotMember
+	}
+	return []meteringgrpc.Meter{
+		{ID: testMeterID, Kind: "electricity"},
+		{ID: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", Kind: "custom", Name: "отопление"},
+	}, nil
+}
+
+func (stubMetering) CreateMeter(_ context.Context, _, apartmentID, kind, name string) (meteringgrpc.Meter, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return meteringgrpc.Meter{}, meteringgrpc.ErrNotMember
+	}
+	if kind == "custom" && name == "" {
+		return meteringgrpc.Meter{}, meteringgrpc.ErrInvalidArgument
+	}
+	return meteringgrpc.Meter{ID: testMeterID, Kind: kind, Name: name}, nil
+}
+
+func (stubMetering) ListReadings(_ context.Context, _, apartmentID, meterID string) ([]meteringgrpc.Reading, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return nil, meteringgrpc.ErrNotMember
+	}
+	if meterID != testMeterID {
+		return nil, meteringgrpc.ErrNotFound
+	}
+	return []meteringgrpc.Reading{{
+		MeterID: testMeterID, Month: "2026-12", Value: 10, ReadOn: "2026-12-01", Status: "committed",
+	}}, nil
+}
+
+func (stubMetering) GetReading(_ context.Context, _, apartmentID, meterID, month string) (meteringgrpc.Reading, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return meteringgrpc.Reading{}, meteringgrpc.ErrNotMember
+	}
+	if meterID != testMeterID || month != "2026-12" {
+		return meteringgrpc.Reading{}, meteringgrpc.ErrNotFound
+	}
+	return meteringgrpc.Reading{
+		MeterID: testMeterID, Month: month, Value: 10, ReadOn: "2026-12-01", Status: "committed",
+	}, nil
+}
+
+func (stubMetering) PutReading(
+	_ context.Context,
+	_, apartmentID, meterID, month string,
+	value float64,
+	readOn string,
+	photo *meteringgrpc.PhotoIntent,
+) (meteringgrpc.WriteResult, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return meteringgrpc.WriteResult{}, meteringgrpc.ErrNotMember
+	}
+	if meterID != testMeterID {
+		return meteringgrpc.WriteResult{}, meteringgrpc.ErrNotFound
+	}
+	if photo != nil && photo.ContentType == "application/pdf" {
+		return meteringgrpc.WriteResult{}, meteringgrpc.ErrInvalidArgument
+	}
+	reading := meteringgrpc.Reading{
+		MeterID: meterID, Month: month, Value: value, ReadOn: readOn, Status: "committed",
+	}
+	if photo == nil {
+		return meteringgrpc.WriteResult{Reading: reading}, nil
+	}
+	reading.Status = "awaiting_upload"
+	reading.PhotoObjectID = testObjectID
+	return meteringgrpc.WriteResult{
+		Reading: reading,
+		Upload: &meteringgrpc.PresignedUpload{
+			Method: "PUT", URL: "http://127.0.0.1:9000/media/objects/" + testObjectID,
+			Headers: map[string]string{"Content-Type": photo.ContentType}, ExpiresAt: "2026-12-24T12:00:00Z",
+		},
+	}, nil
+}
+
+type stubMedia struct{}
+
+func (stubMedia) CompleteObject(_ context.Context, _, objectID string) (mediagrpc.Completion, error) {
+	if objectID == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" {
+		return mediagrpc.Completion{}, mediagrpc.ErrNotMember
+	}
+	if objectID != testObjectID {
+		return mediagrpc.Completion{}, mediagrpc.ErrNotFound
+	}
+	return mediagrpc.Completion{ObjectID: objectID, Status: "committed"}, nil
+}
+
+func (stubMedia) DownloadObject(_ context.Context, _, objectID string) (mediagrpc.Download, error) {
+	if objectID == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" {
+		return mediagrpc.Download{}, mediagrpc.ErrNotMember
+	}
+	if objectID != testObjectID {
+		return mediagrpc.Download{}, mediagrpc.ErrNotFound
+	}
+	return mediagrpc.Download{ContentType: "image/jpeg", Body: []byte{0xff, 0xd8, 0xff, 0x01}}, nil
+}
+
+func TestMetersAndReadings(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	listed, listedBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/meters", nil, true)
+	require.Equal(t, http.StatusOK, listed.Code)
+	meters, ok := listedBody["meters"].([]any)
+	require.True(t, ok)
+	require.Len(t, meters, 2)
+
+	created, createdBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/meters", []byte(`{"kind":"custom","name":"отопление"}`), true, "meter-1")
+	require.Equal(t, http.StatusCreated, created.Code)
+	assert.Equal(t, testMeterID, createdBody["id"])
+	assert.Equal(t, "отопление", createdBody["name"])
+
+	denied, deniedBody := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/meters", nil, true)
+	require.Equal(t, http.StatusForbidden, denied.Code)
+	assert.Equal(t, "not_a_member", deniedBody["error"].(map[string]any)["code"])
+
+	put, putBody := doKey(t, api, http.MethodPut, "/v1/apartments/"+testApartmentID+"/meters/"+testMeterID+"/readings/2026-12", []byte(`{"value":12.5,"read_on":"2026-12-02"}`), true, "read-1")
+	require.Equal(t, http.StatusOK, put.Code)
+	reading := putBody["reading"].(map[string]any)
+	assert.Equal(t, "committed", reading["status"])
+	assert.InDelta(t, 12.5, reading["value"], 0)
+
+	photo, photoBody := doKey(t, api, http.MethodPut, "/v1/apartments/"+testApartmentID+"/meters/"+testMeterID+"/readings/2026-12", []byte(`{"value":13,"read_on":"2026-12-03","photo":{"content_type":"image/jpeg","byte_size":4}}`), true, "read-2")
+	require.Equal(t, http.StatusOK, photo.Code)
+	awaiting := photoBody["reading"].(map[string]any)
+	assert.Equal(t, "awaiting_upload", awaiting["status"])
+	require.NotNil(t, photoBody["upload"])
+
+	got, gotBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/meters/"+testMeterID+"/readings/2026-12", nil, true)
+	require.Equal(t, http.StatusOK, got.Code)
+	assert.Equal(t, "committed", gotBody["status"])
+}
+
+func TestObjectDownloadAndCompletion(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/objects/"+testObjectID, http.NoBody)
+	req.Header.Set("Authorization", "Bearer "+api.token)
+	rec := httptest.NewRecorder()
+	api.handler.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "image/jpeg", rec.Header().Get("Content-Type"))
+	assert.Equal(t, []byte{0xff, 0xd8, 0xff, 0x01}, rec.Body.Bytes())
+
+	missing, missingBody := do(t, api, http.MethodGet, "/v1/objects/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", nil, true)
+	require.Equal(t, http.StatusNotFound, missing.Code)
+	assert.Equal(t, "not_found", missingBody["error"].(map[string]any)["code"])
+
+	done, doneBody := doKey(t, api, http.MethodPost, "/v1/objects/"+testObjectID+"/completion", nil, true, "obj-1")
+	require.Equal(t, http.StatusOK, done.Code)
+	assert.Equal(t, "committed", doneBody["status"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {

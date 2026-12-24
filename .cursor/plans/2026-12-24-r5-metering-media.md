@@ -36,7 +36,7 @@
 - [x] 3. Domain и use case metering: типы счётчиков, upsert месяца, кто сдаёт, фото pending. Unit. Проверка: `go test ./internal/metering/...`.
 - [x] 4. Domain и use case media: резерв, проверка JPEG/PNG и 20 МБ, SHA-256, отказ PDF. Unit. Проверка: `go test ./internal/media/...`.
 - [x] 5. Postgres, S3 (aws-sdk-go-v2), gRPC, composition root metering и media. Integration: UNIQUE месяца, CHECK типа, резерв/commit объекта. Проверка: `make -C backend check` и `test-integration`.
-- [ ] 6. Gateway: клиенты metering/media, HTTP операций metering и media, стрим скачивания, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
+- [x] 6. Gateway: клиенты metering/media, HTTP операций metering и media, стрим скачивания, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 7. Compose: gRPC metering/media, membership/media у соседей, публичный S3 endpoint для телефона, бакет `media`. Проверка: стек healthy.
 - [ ] 8. E2e TC-13, TC-14, TC-29 (обрыв до completion), TC-30 (чужой и ушедший), 401, schemathesis. 501-пример идемпотентности переезжает на calendar/payments/documents. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
@@ -61,6 +61,7 @@
 - [x] 2026-12-24 — шаг 3: domain и use case metering, unit.
 - [x] 2026-12-24 — шаг 4: domain и use case media, unit.
 - [x] 2026-12-24 — шаг 5: postgres, S3, gRPC, composition root. Integration зелёный. HTTP metering/media ещё 501.
+- [x] 2026-12-24 — шаг 6: gateway клиенты metering/media, HTTP, `x-implemented`. Unit зелёный. Compose ещё PingOnly.
 
 ## Surprises & Discoveries
 

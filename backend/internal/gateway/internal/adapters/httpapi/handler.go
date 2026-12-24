@@ -10,7 +10,9 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
@@ -57,22 +59,51 @@ type Billing interface {
 	SubmitPurchase(ctx context.Context, userID, store, receipt string) (billinggrpc.Entitlement, error)
 }
 
+// Metering is the meter and reading backend the HTTP adapter needs.
+type Metering interface {
+	ListMeters(ctx context.Context, userID, apartmentID string) ([]meteringgrpc.Meter, error)
+	CreateMeter(ctx context.Context, userID, apartmentID, kind, name string) (meteringgrpc.Meter, error)
+	ListReadings(ctx context.Context, userID, apartmentID, meterID string) ([]meteringgrpc.Reading, error)
+	GetReading(ctx context.Context, userID, apartmentID, meterID, month string) (meteringgrpc.Reading, error)
+	PutReading(ctx context.Context, userID, apartmentID, meterID, month string, value float64, readOn string, photo *meteringgrpc.PhotoIntent) (meteringgrpc.WriteResult, error)
+}
+
+// Media is the object completion and download backend the HTTP adapter needs.
+type Media interface {
+	CompleteObject(ctx context.Context, userID, objectID string) (mediagrpc.Completion, error)
+	DownloadObject(ctx context.Context, userID, objectID string) (mediagrpc.Download, error)
+}
+
 var _ StrictServerInterface = (*Server)(nil)
 
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
 // rooms, appliances, invites, owner transfer, co-member removal,
-// tenant-side closure, and billing entitlement are live; every other
-// operation returns errNotImplemented until its domain is wired.
+// tenant-side closure, billing entitlement, meters, readings, and object
+// download are live; every other operation returns errNotImplemented until
+// its domain is wired.
 type Server struct {
 	stories    Stories
 	identity   Identity
 	passport   Passport
 	membership Membership
 	billing    Billing
+	metering   Metering
+	media      Media
 }
 
-func NewServer(stories Stories, identity Identity, passport Passport, membership Membership, billing Billing) *Server {
-	return &Server{stories: stories, identity: identity, passport: passport, membership: membership, billing: billing}
+func NewServer(
+	stories Stories,
+	identity Identity,
+	passport Passport,
+	membership Membership,
+	billing Billing,
+	metering Metering,
+	media Media,
+) *Server {
+	return &Server{
+		stories: stories, identity: identity, passport: passport, membership: membership,
+		billing: billing, metering: metering, media: media,
+	}
 }
 
 // NewHandler wraps the strict server. Internal errors are logged here and

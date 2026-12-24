@@ -14,38 +14,6 @@ func notImplemented[T any]() (T, error) {
 	return zero, errNotImplemented
 }
 
-// metering
-
-func (s *Server) ListMeters(context.Context, ListMetersRequestObject) (ListMetersResponseObject, error) {
-	return notImplemented[ListMetersResponseObject]()
-}
-
-func (s *Server) CreateMeter(context.Context, CreateMeterRequestObject) (CreateMeterResponseObject, error) {
-	return notImplemented[CreateMeterResponseObject]()
-}
-
-func (s *Server) ListReadings(context.Context, ListReadingsRequestObject) (ListReadingsResponseObject, error) {
-	return notImplemented[ListReadingsResponseObject]()
-}
-
-func (s *Server) GetReading(context.Context, GetReadingRequestObject) (GetReadingResponseObject, error) {
-	return notImplemented[GetReadingResponseObject]()
-}
-
-func (s *Server) PutReading(context.Context, PutReadingRequestObject) (PutReadingResponseObject, error) {
-	return notImplemented[PutReadingResponseObject]()
-}
-
-// media
-
-func (s *Server) GetObject(context.Context, GetObjectRequestObject) (GetObjectResponseObject, error) {
-	return notImplemented[GetObjectResponseObject]()
-}
-
-func (s *Server) CompleteObject(context.Context, CompleteObjectRequestObject) (CompleteObjectResponseObject, error) {
-	return notImplemented[CompleteObjectResponseObject]()
-}
-
 // calendar
 
 func (s *Server) ListTasks(context.Context, ListTasksRequestObject) (ListTasksResponseObject, error) {

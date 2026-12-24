@@ -11,8 +11,8 @@ info:
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites, owner transfer,
-    co-member removal, tenant-side closure, entitlement, and Premium
-    purchase through api-gateway).
+    co-member removal, tenant-side closure, entitlement, Premium
+    purchase, meters, readings, and object download through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -495,12 +495,13 @@ paths:
       tags: [metering]
       operationId: listMeters
       summary: List meters
-      description: Not implemented.
+      x-implemented: true
+      description: FR-9. Both sides see the same meters.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
       responses:
         "200":
-          description: Not implemented.
+          description: Meters of this apartment.
           content:
             application/json:
               schema:
@@ -519,8 +520,9 @@ paths:
       tags: [metering]
       operationId: createMeter
       summary: Add a meter
+      x-implemented: true
       description: |
-        Not implemented. Kinds are electricity, cold water, hot water, gas,
+        Kinds are electricity, cold water, hot water, gas,
         or custom with a caller-supplied name. Registering a meter is the
         fact meter.registered, which opens the current month's reading task.
       parameters:
@@ -534,7 +536,7 @@ paths:
               $ref: "#/components/schemas/CreateMeterRequest"
       responses:
         "201":
-          description: Not implemented.
+          description: The registered meter.
           content:
             application/json:
               schema:
@@ -557,13 +559,14 @@ paths:
       tags: [metering]
       operationId: listReadings
       summary: List readings of one meter
-      description: Not implemented. One current reading per calendar month.
+      x-implemented: true
+      description: One current committed reading per calendar month.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/MeterId"
       responses:
         "200":
-          description: Not implemented.
+          description: Committed readings of this meter.
           content:
             application/json:
               schema:
@@ -586,14 +589,15 @@ paths:
       tags: [metering]
       operationId: getReading
       summary: Read the current value for a month
-      description: Not implemented.
+      x-implemented: true
+      description: The committed reading. A pending photo upload is not returned.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/MeterId"
         - $ref: "#/components/parameters/Month"
       responses:
         "200":
-          description: Not implemented.
+          description: The committed reading for this month.
           content:
             application/json:
               schema:
@@ -608,8 +612,9 @@ paths:
       tags: [metering]
       operationId: putReading
       summary: Submit the reading for a month
+      x-implemented: true
       description: |
-        Not implemented. FR-10. Value, date, and an optional JPEG or PNG up
+        FR-10. Value, date, and an optional JPEG or PNG up
         to 20 MB. PDF is rejected. A new submit for the same month replaces
         the current row. The previous row stays if the file is rejected.
 
@@ -634,7 +639,7 @@ paths:
               $ref: "#/components/schemas/PutReadingRequest"
       responses:
         "200":
-          description: Not implemented. Committed, or waiting for the photo bytes.
+          description: Committed, or waiting for the photo bytes.
           content:
             application/json:
               schema:
@@ -659,14 +664,15 @@ paths:
       tags: [media]
       operationId: getObject
       summary: Download a committed object
+      x-implemented: true
       description: |
-        Not implemented. Streams the bytes after media re-checks apartment
+        Streams the bytes after media re-checks apartment
         membership. A long-lived public URL is not issued.
       parameters:
         - $ref: "#/components/parameters/ObjectId"
       responses:
         "200":
-          description: Not implemented. The stored JPEG or PNG bytes.
+          description: The stored JPEG or PNG bytes.
           content:
             image/jpeg:
               schema:
@@ -688,8 +694,9 @@ paths:
       tags: [media]
       operationId: completeObject
       summary: Confirm uploaded object bytes
+      x-implemented: true
       description: |
-        Not implemented. The phone calls this after the presigned PUT.
+        The phone calls this after the presigned PUT.
         Media checks size, type, and SHA-256, then emits object.committed
         or object.rejected. A dropped upload never becomes a saved reading.
       parameters:
@@ -697,7 +704,7 @@ paths:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "200":
-          description: Not implemented. Committed, or rejected with a visible reason.
+          description: Committed, or rejected with a visible reason.
           content:
             application/json:
               schema:
