@@ -54,10 +54,20 @@ type IDGenerator interface {
 	NewApplianceID() domain.ApplianceID
 }
 
+// Events writes appliance.replaced on the current transaction.
+type Events interface {
+	ApplianceReplaced(ctx context.Context, appliance domain.Appliance) error
+}
+
 // TxManager runs fn in one database transaction.
 type TxManager interface {
 	WithinTx(ctx context.Context, fn func(context.Context) error) error
 }
+
+const (
+	// EventApplianceReplaced is consumed by history (R7).
+	EventApplianceReplaced = "appliance.replaced"
+)
 
 // ErrNotFound is returned by Store when the apartment row is missing.
 var ErrNotFound = errors.New("not found")

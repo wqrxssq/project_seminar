@@ -6,8 +6,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/adapters/grpcserver"
@@ -17,7 +19,10 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/natsx"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/outbox"
 	pg "github.com/wqrxssq/project_seminar/backend/internal/platform/postgres"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/riverx"
 )
 
 const Name = "passport"
@@ -28,6 +33,8 @@ type Config struct {
 	DatabaseURL        string `env:"DATABASE_URL,required"`
 	MembershipGRPCAddr string `env:"MEMBERSHIP_GRPC_ADDR,required"`
 	BillingGRPCAddr    string `env:"BILLING_GRPC_ADDR,required"`
+	NATSURL            string `env:"NATS_URL,required"`
+	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
 }
 
 var _ app.TxManager = (*pg.TxManager)(nil)
@@ -60,6 +67,8 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	tx := pg.NewTxManager(pool)
 	members := membershipgrpc.New(membershipConn)
 	idgen := ids.New()
+	outboxStore := outbox.NewStore(pool)
+	events := postgres.NewEvents(outboxStore)
 	grpcAPI := grpcserver.NewServer(
 		app.NewCreateApartment(store, members, billinggrpc.New(billingConn), idgen, tx),
 		app.NewListApartments(store, members),
@@ -69,11 +78,14 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		app.NewUpdateRoom(store, members),
 		app.NewCreateAppliance(store, members, idgen),
 		app.NewUpdateAppliance(store, members),
+		app.NewReplaceAppliance(store, members, tx, events),
 		logger,
 	)
 
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+
+	go runEvents(runCtx, logger, cfg, pool, outboxStore)
 
 	errCh := make(chan error, 2)
 	go func() {
@@ -114,4 +126,51 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		}
 		return err2
 	}
+}
+
+func runEvents(ctx context.Context, logger *slog.Logger, cfg Config, pool *pgxpool.Pool, store *outbox.Store) {
+	for {
+		err := startEvents(ctx, logger, cfg, pool, store)
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			logger.ErrorContext(ctx, "event pipeline retry", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func startEvents(ctx context.Context, logger *slog.Logger, cfg Config, pool *pgxpool.Pool, store *outbox.Store) error {
+	bus, err := natsx.Connect(ctx, cfg.NATSURL, Name)
+	if err != nil {
+		return err
+	}
+	defer bus.Close()
+
+	if err := bus.EnsureStreams(ctx, cfg.NATSStreamReplicas); err != nil {
+		return err
+	}
+
+	client, err := riverx.NewOutbox(pool, store, bus)
+	if err != nil {
+		return err
+	}
+	store.SetClient(client)
+	if err := client.Start(ctx); err != nil {
+		return fmt.Errorf("start river: %w", err)
+	}
+	defer func() {
+		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		_ = client.Stop(stopCtx)
+	}()
+
+	logger.InfoContext(ctx, "event pipeline started")
+	<-ctx.Done()
+	return nil
 }

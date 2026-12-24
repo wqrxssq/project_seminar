@@ -18,15 +18,16 @@ import (
 // Server implements passportv1.PassportServiceServer.
 type Server struct {
 	passportv1.UnimplementedPassportServiceServer
-	create          *app.CreateApartment
-	list            *app.ListApartments
-	get             *app.GetApartment
-	listActive      *app.ListActiveApartmentIDs
-	createRoom      *app.CreateRoom
-	updateRoom      *app.UpdateRoom
-	createAppliance *app.CreateAppliance
-	updateAppliance *app.UpdateAppliance
-	logger          *slog.Logger
+	create           *app.CreateApartment
+	list             *app.ListApartments
+	get              *app.GetApartment
+	listActive       *app.ListActiveApartmentIDs
+	createRoom       *app.CreateRoom
+	updateRoom       *app.UpdateRoom
+	createAppliance  *app.CreateAppliance
+	updateAppliance  *app.UpdateAppliance
+	replaceAppliance *app.ReplaceAppliance
+	logger           *slog.Logger
 }
 
 func NewServer(
@@ -38,18 +39,20 @@ func NewServer(
 	updateRoom *app.UpdateRoom,
 	createAppliance *app.CreateAppliance,
 	updateAppliance *app.UpdateAppliance,
+	replaceAppliance *app.ReplaceAppliance,
 	logger *slog.Logger,
 ) *Server {
 	return &Server{
-		create:          create,
-		list:            list,
-		get:             get,
-		listActive:      listActive,
-		createRoom:      createRoom,
-		updateRoom:      updateRoom,
-		createAppliance: createAppliance,
-		updateAppliance: updateAppliance,
-		logger:          logger,
+		create:           create,
+		list:             list,
+		get:              get,
+		listActive:       listActive,
+		createRoom:       createRoom,
+		updateRoom:       updateRoom,
+		createAppliance:  createAppliance,
+		updateAppliance:  updateAppliance,
+		replaceAppliance: replaceAppliance,
+		logger:           logger,
 	}
 }
 
@@ -131,6 +134,14 @@ func (s *Server) UpdateAppliance(ctx context.Context, req *passportv1.UpdateAppl
 		return nil, s.mapErr(ctx, "UpdateAppliance", err)
 	}
 	return &passportv1.UpdateApplianceResponse{Appliance: applianceToProto(appliance)}, nil
+}
+
+func (s *Server) ReplaceAppliance(ctx context.Context, req *passportv1.ReplaceApplianceRequest) (*passportv1.ReplaceApplianceResponse, error) {
+	appliance, err := s.replaceAppliance.Handle(ctx, req.GetUserId(), req.GetApartmentId(), req.GetApplianceId(), req.GetName(), req.GetRoomId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "ReplaceAppliance", err)
+	}
+	return &passportv1.ReplaceApplianceResponse{Appliance: applianceToProto(appliance)}, nil
 }
 
 func (s *Server) mapErr(ctx context.Context, method string, err error) error {
