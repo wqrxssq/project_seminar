@@ -6762,6 +6762,20 @@ func (response ListLandlordApartments200JSONResponse) VisitListLandlordApartment
 	return err
 }
 
+type ListLandlordApartments400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListLandlordApartments400JSONResponse) VisitListLandlordApartmentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListLandlordApartments401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response ListLandlordApartments401JSONResponse) VisitListLandlordApartmentsResponse(w http.ResponseWriter) error {

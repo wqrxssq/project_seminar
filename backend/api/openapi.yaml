@@ -13,11 +13,9 @@ info:
     create/list/get, rooms, appliances, invites, owner transfer,
     co-member removal, tenant-side closure, entitlement, Premium
     purchase, meters, readings, object download, calendar tasks,
-    notification preferences, payments, documents, and history
-    through api-gateway).
-    Every other path below is a contract sketch: api-gateway registers it
-    and answers 501 with error.code not_implemented until the domain is
-    wired. Protected operations need a bearer access JWT; a missing or
+    notification preferences, payments, documents, history, and
+    the landlord month board through api-gateway).
+    Protected operations need a bearer access JWT; a missing or
     invalid token is 401 with error.code unauthorized. Public routes are
     GET /ping and the three auth posts marked security: []. Field lists
     name what the SRS and the domain note already require. They are not a
@@ -1365,12 +1363,14 @@ paths:
       tags: [landlord]
       operationId: listLandlordApartments
       summary: Landlord month board
+      x-implemented: true
       description: |
-        Not implemented. FR-17. Apartments where the caller is landlord or
+        FR-17. Apartments where the caller is landlord or
         resident. Tenant-only apartments are absent. For each rental apartment
         the current month reports whether every meter has a reading and whether
         the payment is confirmed. The gateway assembles this from membership,
-        metering, and payments.
+        metering, and payments. When month is omitted, the current UTC
+        calendar month is used.
       parameters:
         - name: month
           in: query
@@ -1379,7 +1379,7 @@ paths:
             $ref: "#/components/schemas/Month"
       responses:
         "200":
-          description: Not implemented.
+          description: Apartments the caller manages, with this month's reading and payment flags.
           content:
             application/json:
               schema:
@@ -1390,6 +1390,8 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/LandlordApartment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
