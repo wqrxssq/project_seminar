@@ -106,7 +106,7 @@ func (s *Server) GetReading(ctx context.Context, req GetReadingRequestObject) (G
 		return GetReading404JSONResponse{NotFoundJSONResponse: notFound("not_found", "reading not found")}, nil
 	}
 	if errors.Is(err, meteringgrpc.ErrInvalidArgument) {
-		return GetReading404JSONResponse{NotFoundJSONResponse: notFound("not_found", "reading not found")}, nil
+		return GetReading400JSONResponse{BadRequestJSONResponse: badRequest(err.Error())}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -195,7 +195,7 @@ func toReadingDTO(row meteringgrpc.Reading) (Reading, error) {
 	dto := Reading{
 		MeterId: meterID,
 		Month:   row.Month,
-		Value:   float32(row.Value),
+		Value:   row.Value,
 		ReadOn:  openapi_types.Date{Time: readOn},
 		Status:  ReadingStatus(row.Status),
 	}

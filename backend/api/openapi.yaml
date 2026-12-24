@@ -512,6 +512,8 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Meter"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -577,6 +579,8 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Reading"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -602,6 +606,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reading"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -682,6 +688,8 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1741,6 +1749,7 @@ components:
       properties:
         value:
           type: number
+          format: double
         read_on:
           type: string
           format: date
@@ -1768,6 +1777,7 @@ components:
           $ref: "#/components/schemas/Month"
         value:
           type: number
+          format: double
         read_on:
           type: string
           format: date

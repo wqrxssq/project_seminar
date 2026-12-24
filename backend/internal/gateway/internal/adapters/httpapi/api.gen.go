@@ -911,7 +911,7 @@ type PutReadingRequest struct {
 	// Photo Optional photo. JPEG or PNG, up to 20 MB. PDF is rejected.
 	Photo  *PhotoIntent       `json:"photo,omitempty"`
 	ReadOn openapi_types.Date `json:"read_on"`
-	Value  float32            `json:"value"`
+	Value  float64            `json:"value"`
 }
 
 // Reading defines model for Reading.
@@ -925,7 +925,7 @@ type Reading struct {
 	PhotoObjectId *openapi_types.UUID `json:"photo_object_id"`
 	ReadOn        openapi_types.Date  `json:"read_on"`
 	Status        ReadingStatus       `json:"status"`
-	Value         float32             `json:"value"`
+	Value         float64             `json:"value"`
 }
 
 // ReadingStatus defines model for Reading.Status.
@@ -4313,6 +4313,20 @@ func (response ListMeters200JSONResponse) VisitListMetersResponse(w http.Respons
 	return err
 }
 
+type ListMeters400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListMeters400JSONResponse) VisitListMetersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMeters401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response ListMeters401JSONResponse) VisitListMetersResponse(w http.ResponseWriter) error {
@@ -4474,6 +4488,20 @@ func (response ListReadings200JSONResponse) VisitListReadingsResponse(w http.Res
 	return err
 }
 
+type ListReadings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListReadings400JSONResponse) VisitListReadingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListReadings401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response ListReadings401JSONResponse) VisitListReadingsResponse(w http.ResponseWriter) error {
@@ -4536,6 +4564,20 @@ func (response GetReading200JSONResponse) VisitGetReadingResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReading400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetReading400JSONResponse) VisitGetReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -6326,6 +6368,20 @@ func (response GetObject200ImagepngResponse) VisitGetObjectResponse(w http.Respo
 		defer closer.Close()
 	}
 	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetObject400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetObject400JSONResponse) VisitGetObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
 	return err
 }
 
