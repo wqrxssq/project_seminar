@@ -18,6 +18,10 @@ INSERT INTO deliveries (user_id, task_id, local_due_day, type, collapse_id)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id, task_id, local_due_day, type) DO NOTHING;
 
+-- name: DeleteDelivery :exec
+DELETE FROM deliveries
+WHERE user_id = $1 AND task_id = $2 AND local_due_day = $3 AND type = $4;
+
 -- name: ListDeliveries :many
 SELECT user_id, task_id, local_due_day, type, collapse_id, delivered_at
 FROM deliveries

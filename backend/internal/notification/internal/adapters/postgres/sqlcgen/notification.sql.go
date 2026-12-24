@@ -12,6 +12,28 @@ import (
 	"github.com/google/uuid"
 )
 
+const deleteDelivery = `-- name: DeleteDelivery :exec
+DELETE FROM deliveries
+WHERE user_id = $1 AND task_id = $2 AND local_due_day = $3 AND type = $4
+`
+
+type DeleteDeliveryParams struct {
+	UserID      uuid.UUID
+	TaskID      uuid.UUID
+	LocalDueDay time.Time
+	Type        string
+}
+
+func (q *Queries) DeleteDelivery(ctx context.Context, arg DeleteDeliveryParams) error {
+	_, err := q.db.Exec(ctx, deleteDelivery,
+		arg.UserID,
+		arg.TaskID,
+		arg.LocalDueDay,
+		arg.Type,
+	)
+	return err
+}
+
 const getPreferences = `-- name: GetPreferences :one
 SELECT user_id, readings, payments, maintenance, document_deadlines
 FROM preferences
