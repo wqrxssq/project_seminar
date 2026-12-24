@@ -2,7 +2,7 @@
 
 - Ветка: `feat/metering-readings-media`
 - Шаг roadmap: R5
-- Статус: in progress
+- Статус: done
 - Требования: FR-9, FR-10, NFR-3, NFR-5, NFR-6, NFR-13, NFR-14, NFR-15; US-9, US-10; TC-13, TC-14, TC-29, TC-30; `docs/c4.md` (metering, media, «Сдать показание»)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -41,7 +41,7 @@
 - [x] 8. E2e TC-13, TC-14, TC-29 (обрыв до completion), TC-30 (чужой и ушедший), 401, schemathesis. 501-пример идемпотентности переезжает на calendar/payments/documents. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [x] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
-- [ ] 11. Verifier FAIL: заморозить committed-байты, подписать Content-Length, сверять SHA-256 на скачивании и повторном completion; landlord-only не сдаёт показание. Проверка: unit overwrite, e2e overwrite, `check-all`.
+- [x] 11. Verifier FAIL: заморозить committed-байты, подписать Content-Length, сверять SHA-256 на скачивании и повторном completion; landlord-only не сдаёт показание. Проверка: unit overwrite, e2e overwrite, `check-all`.
 
 ## Приёмка
 
@@ -69,7 +69,7 @@
 - [x] 2026-12-24 — шаг 9: architecture, notes, README, правило контракта. Roadmap не отмечен.
 - [x] 2026-12-24 — шаг 10: `check-all` зелёный, e2e 111 passed. Стек остановлен.
 - [x] 2026-12-24 — verifier FAIL: overwrite committed JPEG через тот же presigned PUT. Unit `TestCommittedPhotoSurvivesOverwriteOfThePresignedKey` падал до фикса (скачанный PDF, hash `5fbedb97…` ≠ `2501302c…`).
-- [ ] 2026-12-24 — шаг 11: freeze на `objects/{id}/committed`, Content-Length, hash на download/complete, landlord-only `cannot_submit`.
+- [x] 2026-12-24 — шаг 11: freeze на `objects/{id}/committed`, Content-Length, hash на download/complete, landlord-only `cannot_submit`. Повторный `check-all` зелёный, e2e 113 passed.
 
 ## Surprises & Discoveries
 
@@ -98,7 +98,7 @@
 
 ## Outcomes & Retrospective
 
-Сделано: hexagonal metering и media; счётчики FR-9 и показания месяца FR-10; presigned PUT через `aws-sdk-go-v2/service/s3` v1.119.3; completion и `object.committed` / `object.rejected`; скачивание через gateway после повторного `Authorize`; `meter.registered` и `reading.committed` из outbox metering. TC-13, TC-14, TC-29, TC-30. Первый `check-all` зелёный, e2e 111 passed. После verifier FAIL committed-байты замораживаются на отдельном ключе.
+Сделано: hexagonal metering и media; счётчики FR-9 и показания месяца FR-10; presigned PUT через `aws-sdk-go-v2/service/s3` v1.119.3; completion и `object.committed` / `object.rejected`; скачивание через gateway после повторного `Authorize`; `meter.registered` и `reading.committed` из outbox metering. TC-13, TC-14, TC-29, TC-30. После verifier FAIL committed-байты копируются на `objects/{id}/committed`, presign подписывает Content-Length, download и повторный completion сверяют SHA-256. Landlord-only не сдаёт показание. Повторный `check-all` зелёный, e2e 113 passed.
 
 Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. Roadmap R5 отмечается после merge.
 
