@@ -32,7 +32,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 3. Media: purpose `payment_receipt`/`document`, PDF только для них, скачивание документа спрашивает documents. Unit. Проверка: `go test ./internal/media/...`.
 - [x] 4. Passport: outbox `appliance.replaced` на replacement, PATCH не публикует. Unit. Проверка: `go test ./internal/passport/...`.
 - [x] 5. Calendar: complete maintenance закрывает задачу и пишет `maintenance.completed`. Unit. Проверка: `go test ./internal/calendar/...`.
-- [ ] 6. Payments, documents, history: domain/app/adapters, composition root. Unit + integration. Проверка: `make -C backend check` и `test-integration`.
+- [x] 6. Payments, documents, history: domain/app/adapters, composition root. Unit + integration. Проверка: `make -C backend check` и `test-integration`.
 - [ ] 7. Gateway: клиенты, HTTP, `x-implemented`, PDF в `getObject`. 501-идемпотентность переезжает на landlord apartments. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 8. Compose: gRPC, membership/media/billing/nats у соседей. Проверка: стек healthy.
 - [ ] 9. E2e TC-16, TC-18, TC-19 живой путь, TC-20, TC-11 документы/история, 401/403. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
@@ -53,10 +53,11 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 2026-12-25 — шаги 1–3: план, контракт, media PDF и AuthorizeDownload.
 - [x] 2026-12-25 — шаг 4: passport replacement пишет `appliance.replaced`; PATCH нет.
 - [x] 2026-12-25 — шаг 5: complete maintenance закрывает задачу и пишет `maintenance.completed`.
+- [x] 2026-12-25 — шаг 6: payments/documents/history живые composition roots; unit и integration зелёные.
 
 ## Surprises & Discoveries
 
-- …
+- 2026-12-25 — `make test-integration` один раз упал на `TestNATSCreateRejectsDuplicate`: Docker не отдал mapped port 4222/tcp. Повтор того же пакета и полный прогон прошли. Это флак testcontainers, не схема R7.
 
 ## Decision Log
 
