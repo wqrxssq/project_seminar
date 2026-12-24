@@ -76,24 +76,34 @@ func (q *Queries) InsertObject(ctx context.Context, arg InsertObjectParams) erro
 	return err
 }
 
-const markCommitted = `-- name: MarkCommitted :exec
+const markCommitted = `-- name: MarkCommitted :execrows
 UPDATE objects
 SET status = 'committed',
-    actual_size = $2,
-    sha256 = $3,
+    object_key = $2,
+    actual_size = $3,
+    sha256 = $4,
     reject_reason = ''
 WHERE id = $1 AND status = 'reserved'
 `
 
 type MarkCommittedParams struct {
 	ID         uuid.UUID
+	ObjectKey  string
 	ActualSize *int64
 	Sha256     *string
 }
 
-func (q *Queries) MarkCommitted(ctx context.Context, arg MarkCommittedParams) error {
-	_, err := q.db.Exec(ctx, markCommitted, arg.ID, arg.ActualSize, arg.Sha256)
-	return err
+func (q *Queries) MarkCommitted(ctx context.Context, arg MarkCommittedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markCommitted,
+		arg.ID,
+		arg.ObjectKey,
+		arg.ActualSize,
+		arg.Sha256,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markRejected = `-- name: MarkRejected :exec

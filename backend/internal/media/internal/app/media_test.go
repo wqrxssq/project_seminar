@@ -1,8 +1,9 @@
 package app_test
 
 import (
-	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"sync"
 	"testing"
@@ -47,13 +48,17 @@ func (s *memStore) Get(_ context.Context, id domain.ObjectID) (domain.Object, er
 	return obj, nil
 }
 
-func (s *memStore) MarkCommitted(_ context.Context, id domain.ObjectID, size int64, sha256 string) error {
+func (s *memStore) MarkCommitted(_ context.Context, id domain.ObjectID, key string, size int64, sum string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	obj := s.objs[id]
+	if obj.Status != domain.StatusReserved() {
+		return app.ErrNotFound
+	}
+	obj.Key = key
 	obj.Status = domain.StatusCommitted()
 	obj.ActualSize = size
-	obj.SHA256 = sha256
+	obj.SHA256 = sum
 	s.objs[id] = obj
 	return nil
 }
@@ -98,18 +103,11 @@ func (b *memBlobs) Get(_ context.Context, key string) ([]byte, error) {
 	return append([]byte(nil), body...), nil
 }
 
-func (b *memBlobs) Open(ctx context.Context, key string) (io.ReadCloser, string, error) {
-	body, err := b.Get(ctx, key)
-	if err != nil {
-		return nil, "", err
-	}
-	return io.NopCloser(bytes.NewReader(body)), "", nil
-}
-
-func (b *memBlobs) Put(key string, body []byte) {
+func (b *memBlobs) Put(_ context.Context, key, _ string, body []byte) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.data[key] = append([]byte(nil), body...)
+	return nil
 }
 
 type stubIDs struct{}
@@ -147,7 +145,7 @@ func TestCompleteCommitsJPEGAndDownloadChecksMembership(t *testing.T) {
 	)
 	require.NoError(t, err)
 	jpeg := []byte{0xff, 0xd8, 0xff, 0x01}
-	blobs.Put(reserved.Object.Key, jpeg)
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/jpeg", jpeg))
 
 	got, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, events).Handle(t.Context(), userMember, objectID)
 	require.NoError(t, err)
@@ -174,7 +172,7 @@ func TestCompleteRejectsPDFBytesAndKeepsObjectUncommitted(t *testing.T) {
 		t.Context(), apartmentA, domain.PurposeReadingPhoto(), "image/jpeg", 4,
 	)
 	require.NoError(t, err)
-	blobs.Put(reserved.Object.Key, []byte("%PDF"))
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/jpeg", []byte("%PDF")))
 
 	got, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, events).Handle(t.Context(), userMember, objectID)
 	require.NoError(t, err)
@@ -184,4 +182,115 @@ func TestCompleteRejectsPDFBytesAndKeepsObjectUncommitted(t *testing.T) {
 
 	_, err = app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
 	require.ErrorIs(t, err, domain.ErrObjectNotFound)
+}
+
+func TestCommittedPhotoSurvivesOverwriteOfThePresignedKey(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	blobs := newMemBlobs()
+	events := &memEvents{}
+	reserved, err := app.NewReserveObject(store, blobs, stubIDs{}).Handle(
+		t.Context(), apartmentA, domain.PurposeReadingPhoto(), "image/jpeg", 4,
+	)
+	require.NoError(t, err)
+	jpeg := []byte{0xff, 0xd8, 0xff, 0x01}
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/jpeg", jpeg))
+
+	complete := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, events)
+	got, err := complete.Handle(t.Context(), userMember, objectID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusCommitted(), got.Status)
+	assert.Equal(t, domain.CommittedKey(objectID), got.Key)
+	committedSum := got.SHA256
+
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/jpeg", []byte("%PDF-1.4 overwrite")))
+
+	again, err := complete.Handle(t.Context(), userMember, objectID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusCommitted(), again.Status)
+	assert.Equal(t, committedSum, again.SHA256)
+
+	dl, err := app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	require.NoError(t, err)
+	body, err := io.ReadAll(dl.Body)
+	require.NoError(t, err)
+	require.NoError(t, dl.Body.Close())
+	assert.Equal(t, jpeg, body)
+	sum := sha256.Sum256(body)
+	assert.Equal(t, committedSum, hex.EncodeToString(sum[:]))
+}
+
+func TestDownloadRefusesCommittedBytesThatNoLongerMatchSHA256(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	blobs := newMemBlobs()
+	reserved, err := app.NewReserveObject(store, blobs, stubIDs{}).Handle(
+		t.Context(), apartmentA, domain.PurposeReadingPhoto(), "image/jpeg", 4,
+	)
+	require.NoError(t, err)
+	jpeg := []byte{0xff, 0xd8, 0xff, 0x01}
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/jpeg", jpeg))
+	got, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
+		t.Context(), userMember, objectID,
+	)
+	require.NoError(t, err)
+
+	require.NoError(t, blobs.Put(t.Context(), got.Key, "image/jpeg", []byte("%PDF")))
+	_, err = app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	require.ErrorIs(t, err, domain.ErrObjectNotFound)
+
+	_, err = app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
+		t.Context(), userMember, objectID,
+	)
+	require.ErrorIs(t, err, domain.ErrObjectNotFound)
+}
+
+func TestCompletePNGAndRejectsMissingOrWrongSize(t *testing.T) {
+	t.Parallel()
+	png := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}
+	store := newMemStore()
+	blobs := newMemBlobs()
+	reserved, err := app.NewReserveObject(store, blobs, stubIDs{}).Handle(
+		t.Context(), apartmentA, domain.PurposeReadingPhoto(), "image/png", int64(len(png)),
+	)
+	require.NoError(t, err)
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/png", png))
+	got, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
+		t.Context(), userMember, objectID,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusCommitted(), got.Status)
+	dl, err := app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	require.NoError(t, err)
+	body, err := io.ReadAll(dl.Body)
+	require.NoError(t, err)
+	require.NoError(t, dl.Body.Close())
+	assert.Equal(t, png, body)
+	assert.Equal(t, "image/png", dl.ContentType)
+
+	store = newMemStore()
+	blobs = newMemBlobs()
+	reserved, err = app.NewReserveObject(store, blobs, stubIDs{}).Handle(
+		t.Context(), apartmentA, domain.PurposeReadingPhoto(), "image/jpeg", 4,
+	)
+	require.NoError(t, err)
+	missing, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
+		t.Context(), userMember, objectID,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusRejected(), missing.Status)
+
+	store = newMemStore()
+	blobs = newMemBlobs()
+	reserved, err = app.NewReserveObject(store, blobs, stubIDs{}).Handle(
+		t.Context(), apartmentA, domain.PurposeReadingPhoto(), "image/jpeg", 4,
+	)
+	require.NoError(t, err)
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "image/jpeg", []byte{0xff, 0xd8, 0xff, 0x01, 0x02}))
+	mismatch, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
+		t.Context(), userMember, objectID,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusRejected(), mismatch.Status)
+	assert.Contains(t, mismatch.RejectReason, "size")
 }

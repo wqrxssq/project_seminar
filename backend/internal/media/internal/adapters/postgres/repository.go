@@ -74,15 +74,19 @@ func (r *Repository) Get(ctx context.Context, id domain.ObjectID) (domain.Object
 	return obj, nil
 }
 
-func (r *Repository) MarkCommitted(ctx context.Context, id domain.ObjectID, size int64, sha256 string) error {
+func (r *Repository) MarkCommitted(ctx context.Context, id domain.ObjectID, key string, size int64, sha256 string) error {
 	uid, err := uuid.Parse(string(id))
 	if err != nil {
 		return domain.ErrInvalidObjectID
 	}
-	if err := r.queries(ctx).MarkCommitted(ctx, sqlcgen.MarkCommittedParams{
-		ID: uid, ActualSize: &size, Sha256: &sha256,
-	}); err != nil {
+	n, err := r.queries(ctx).MarkCommitted(ctx, sqlcgen.MarkCommittedParams{
+		ID: uid, ObjectKey: key, ActualSize: &size, Sha256: &sha256,
+	})
+	if err != nil {
 		return fmt.Errorf("mark committed: %w", err)
+	}
+	if n == 0 {
+		return app.ErrNotFound
 	}
 	return nil
 }

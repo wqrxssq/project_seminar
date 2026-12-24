@@ -8,7 +8,7 @@ type Member struct {
 
 // CanSubmit reports whether role may submit readings for this occupancy (FR-10).
 // A tenant side submits while any tenant remains. With no tenant, the resident
-// submits. With neither tenant nor resident, the landlord side submits.
+// submits. A landlord-only apartment has neither side that FR-10 names.
 func CanSubmit(role Role, members []Member) bool {
 	hasTenant := false
 	hasResident := false
@@ -24,8 +24,5 @@ func CanSubmit(role Role, members []Member) bool {
 	if hasTenant {
 		return role == RoleTenant
 	}
-	if hasResident {
-		return role == RoleResident
-	}
-	return role == RoleLandlord
+	return hasResident && role == RoleResident
 }

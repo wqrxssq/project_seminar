@@ -4,7 +4,6 @@ package app
 import (
 	"context"
 	"errors"
-	"io"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/media/internal/domain"
 )
@@ -13,7 +12,7 @@ import (
 type Store interface {
 	Insert(ctx context.Context, obj domain.Object) error
 	Get(ctx context.Context, id domain.ObjectID) (domain.Object, error)
-	MarkCommitted(ctx context.Context, id domain.ObjectID, size int64, sha256 string) error
+	MarkCommitted(ctx context.Context, id domain.ObjectID, key string, size int64, sha256 string) error
 	MarkRejected(ctx context.Context, id domain.ObjectID, reason string) error
 }
 
@@ -25,8 +24,8 @@ type Membership interface {
 // Blobs stores private object bytes.
 type Blobs interface {
 	PresignPut(ctx context.Context, key, contentType string, size int64) (PresignedUpload, error)
+	Put(ctx context.Context, key, contentType string, body []byte) error
 	Get(ctx context.Context, key string) ([]byte, error)
-	Open(ctx context.Context, key string) (io.ReadCloser, string, error)
 }
 
 // PresignedUpload is the PUT the phone sends to object storage.

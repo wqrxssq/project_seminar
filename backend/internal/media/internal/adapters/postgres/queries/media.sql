@@ -9,11 +9,12 @@ SELECT id, apartment_id, purpose, object_key, content_type, declared_size,
 FROM objects
 WHERE id = $1;
 
--- name: MarkCommitted :exec
+-- name: MarkCommitted :execrows
 UPDATE objects
 SET status = 'committed',
-    actual_size = $2,
-    sha256 = $3,
+    object_key = $2,
+    actual_size = $3,
+    sha256 = $4,
     reject_reason = ''
 WHERE id = $1 AND status = 'reserved';
 

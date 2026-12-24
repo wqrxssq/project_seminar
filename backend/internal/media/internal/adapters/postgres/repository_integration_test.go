@@ -33,11 +33,13 @@ func TestObjectCommitAndReject(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusReserved(), got.Status)
 
-	require.NoError(t, repo.MarkCommitted(t.Context(), obj.ID, 8, "abc"))
+	require.NoError(t, repo.MarkCommitted(t.Context(), obj.ID, domain.CommittedKey(obj.ID), 8, "abc"))
 	got, err = repo.Get(t.Context(), obj.ID)
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusCommitted(), got.Status)
+	assert.Equal(t, domain.CommittedKey(obj.ID), got.Key)
 	assert.Equal(t, "abc", got.SHA256)
+	require.ErrorIs(t, repo.MarkCommitted(t.Context(), obj.ID, domain.CommittedKey(obj.ID), 8, "abc"), app.ErrNotFound)
 
 	_, err = repo.Get(t.Context(), "cccccccc-cccc-4ccc-8ccc-cccccccccccc")
 	require.ErrorIs(t, err, app.ErrNotFound)

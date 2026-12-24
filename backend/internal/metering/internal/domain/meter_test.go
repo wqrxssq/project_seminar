@@ -42,7 +42,7 @@ func TestParsePhotoIntentRejectsPDFAndOversize(t *testing.T) {
 	assert.Equal(t, "image/png", got.ContentType)
 }
 
-func TestCanSubmitFollowsTenantThenResidentThenLandlord(t *testing.T) {
+func TestCanSubmitFollowsTenantThenResident(t *testing.T) {
 	t.Parallel()
 	tenant := domain.Member{Role: domain.RoleTenant}
 	landlord := domain.Member{Role: domain.RoleLandlord}
@@ -52,5 +52,5 @@ func TestCanSubmitFollowsTenantThenResidentThenLandlord(t *testing.T) {
 	assert.False(t, domain.CanSubmit(domain.RoleLandlord, []domain.Member{landlord, tenant}))
 	assert.True(t, domain.CanSubmit(domain.RoleResident, []domain.Member{resident}))
 	assert.False(t, domain.CanSubmit(domain.RoleLandlord, []domain.Member{resident}))
-	assert.True(t, domain.CanSubmit(domain.RoleLandlord, []domain.Member{landlord}))
+	assert.False(t, domain.CanSubmit(domain.RoleLandlord, []domain.Member{landlord}))
 }

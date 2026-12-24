@@ -2,10 +2,12 @@
 package s3
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -104,16 +106,20 @@ func (c *Client) ensureBucketOnce(ctx context.Context) error {
 	return nil
 }
 
-func (c *Client) PresignPut(ctx context.Context, key, contentType string, _ int64) (app.PresignedUpload, error) {
+func (c *Client) PresignPut(ctx context.Context, key, contentType string, size int64) (app.PresignedUpload, error) {
 	req, err := c.presign.PresignPutObject(ctx, &s3.PutObjectInput{
-		Bucket:      aws.String(c.bucket),
-		Key:         aws.String(key),
-		ContentType: aws.String(contentType),
+		Bucket:        aws.String(c.bucket),
+		Key:           aws.String(key),
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(size),
 	}, s3.WithPresignExpires(presignTTL))
 	if err != nil {
 		return app.PresignedUpload{}, fmt.Errorf("presign put: %w", err)
 	}
-	headers := map[string]string{"Content-Type": contentType}
+	headers := map[string]string{
+		"Content-Type":   contentType,
+		"Content-Length": strconv.FormatInt(size, 10),
+	}
 	for name, values := range req.SignedHeader {
 		if len(values) > 0 && name != "Host" {
 			headers[name] = values[0]
@@ -125,6 +131,20 @@ func (c *Client) PresignPut(ctx context.Context, key, contentType string, _ int6
 		Headers:   headers,
 		ExpiresAt: time.Now().UTC().Add(presignTTL).Format(time.RFC3339),
 	}, nil
+}
+
+func (c *Client) Put(ctx context.Context, key, contentType string, body []byte) error {
+	_, err := c.api.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(c.bucket),
+		Key:           aws.String(key),
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(int64(len(body))),
+		Body:          bytes.NewReader(body),
+	})
+	if err != nil {
+		return fmt.Errorf("put object: %w", err)
+	}
+	return nil
 }
 
 func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {

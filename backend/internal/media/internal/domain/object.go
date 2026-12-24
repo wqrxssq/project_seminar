@@ -135,7 +135,7 @@ func NewReserved(id ObjectID, apartmentID ApartmentID, purpose, contentType stri
 		ID:           id,
 		ApartmentID:  apartmentID,
 		Purpose:      purpose,
-		Key:          "objects/" + string(id),
+		Key:          DraftKey(id),
 		ContentType:  contentType,
 		DeclaredSize: size,
 		Status:       statusReserved,
@@ -171,8 +171,23 @@ func CheckBytes(obj Object, body []byte) (actual int64, sum string, err error) {
 	if sniffed != obj.ContentType {
 		return 0, "", fmt.Errorf("%w: photo must be JPEG or PNG", ErrPhotoType)
 	}
-	hash := sha256.Sum256(body)
-	return actual, hex.EncodeToString(hash[:]), nil
+	return actual, Digest(body), nil
+}
+
+// DraftKey is the presigned PUT target. The phone can still write it after commit.
+func DraftKey(id ObjectID) string {
+	return "objects/" + string(id)
+}
+
+// CommittedKey holds the bytes frozen at successful completion.
+func CommittedKey(id ObjectID) string {
+	return DraftKey(id) + "/committed"
+}
+
+// Digest is the hex SHA-256 of the object bytes.
+func Digest(body []byte) string {
+	sum := sha256.Sum256(body)
+	return hex.EncodeToString(sum[:])
 }
 
 // PurposeReadingPhoto is the R5 reservation purpose.

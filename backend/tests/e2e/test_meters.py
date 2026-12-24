@@ -1,5 +1,6 @@
 """FR-9 meters and FR-10 monthly readings, including photo upload."""
 
+import hashlib
 import subprocess
 import time
 import uuid
@@ -11,7 +12,9 @@ from conftest import base_url, login
 
 REQUEST_ID = "X-Request-ID"
 JPEG = bytes([0xFF, 0xD8, 0xFF, 0x01])
+PNG = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
 PDF = b"%PDF"
+OVERWRITE = b"%PDF-1.4 overwrite"
 MONTH = "2026-12"
 COMPOSE_FILE = Path(__file__).resolve().parents[2] / "docker-compose.yml"
 
@@ -72,7 +75,11 @@ def _put_reading(
 
 
 def _put_bytes(upload: dict[str, object], body: bytes) -> None:
-    headers = {str(k): str(v) for k, v in dict(upload.get("headers") or {}).items()}
+    headers = {
+        str(k): str(v)
+        for k, v in dict(upload.get("headers") or {}).items()
+        if str(k).lower() != "content-length"
+    }
     resp = httpx.put(str(upload["url"]), content=body, headers=headers, timeout=10)
     assert resp.status_code == 200, resp.text
 
@@ -403,14 +410,23 @@ def test_departed_tenant_loses_meters_and_photo(gateway: httpx.Client) -> None:
     try:
         created = _create(owner, "landlord")
         apartment_id = str(created["id"])
+        meter = _add_meter(owner, apartment_id, {"kind": "hot_water"})
+        assert meter.status_code == 201, meter.text
+        meter_id = str(meter.json()["id"])
+        landlord_only = _put_reading(
+            owner,
+            apartment_id,
+            meter_id,
+            {"value": 1, "read_on": "2026-12-07"},
+        )
+        assert landlord_only.status_code == 403, landlord_only.text
+        assert landlord_only.json()["error"]["code"] == "cannot_submit"
+
         invited = _invite(owner, apartment_id, "counterparty")
         assert invited.status_code == 201, invited.text
         accepted = _accept(tenant, str(invited.json()["code"]))
         assert accepted.status_code == 200, accepted.text
 
-        meter = _add_meter(owner, apartment_id, {"kind": "hot_water"})
-        assert meter.status_code == 201, meter.text
-        meter_id = str(meter.json()["id"])
         submitted = _put_reading(
             tenant,
             apartment_id,
@@ -457,8 +473,114 @@ def test_departed_tenant_loses_meters_and_photo(gateway: httpx.Client) -> None:
             meter_id,
             {"value": 22, "read_on": "2026-12-08"},
         )
-        assert landlord_submit.status_code == 200, landlord_submit.text
-        assert landlord_submit.json()["reading"]["value"] == 22
+        assert landlord_submit.status_code == 403, landlord_submit.text
+        assert landlord_submit.json()["error"]["code"] == "cannot_submit"
+        stayed = owner.get(f"/v1/apartments/{apartment_id}/meters/{meter_id}/readings/{MONTH}")
+        assert stayed.status_code == 200, stayed.text
+        assert stayed.json()["value"] == 21
     finally:
         owner.close()
         tenant.close()
+
+
+def test_committed_photo_survives_presigned_overwrite(gateway: httpx.Client) -> None:
+    resident = _session_client(gateway)
+    try:
+        created = _create(resident, "resident")
+        apartment_id = str(created["id"])
+        meter = _add_meter(resident, apartment_id, {"kind": "electricity"})
+        assert meter.status_code == 201, meter.text
+        meter_id = str(meter.json()["id"])
+
+        started = _put_reading(
+            resident,
+            apartment_id,
+            meter_id,
+            {
+                "value": 9,
+                "read_on": "2026-12-09",
+                "photo": {"content_type": "image/jpeg", "byte_size": len(JPEG)},
+            },
+        )
+        assert started.status_code == 200, started.text
+        upload = started.json()["upload"]
+        object_id = str(started.json()["reading"]["photo_object_id"])
+        _put_bytes(upload, JPEG)
+        done = _complete(resident, object_id)
+        assert done.status_code == 200, done.text
+        assert done.json()["status"] == "committed"
+        _wait_reading(resident, apartment_id, meter_id, value=9, photo_object_id=object_id)
+
+        headers = {
+            str(k): str(v)
+            for k, v in dict(upload.get("headers") or {}).items()
+            if str(k).lower() != "content-length"
+        }
+        overwrite = httpx.put(str(upload["url"]), content=OVERWRITE, headers=headers, timeout=10)
+        assert overwrite.status_code in {200, 400, 403}
+
+        photo = resident.get(f"/v1/objects/{object_id}")
+        assert photo.status_code == 200, photo.text
+        assert photo.headers["content-type"].startswith("image/jpeg")
+        assert photo.content == JPEG
+        assert hashlib.sha256(photo.content).hexdigest() == hashlib.sha256(JPEG).hexdigest()
+
+        again = _complete(resident, object_id)
+        assert again.status_code == 200, again.text
+        assert again.json()["status"] == "committed"
+        photo = resident.get(f"/v1/objects/{object_id}")
+        assert photo.content == JPEG
+    finally:
+        resident.close()
+
+
+def test_png_photo_and_complete_without_put(gateway: httpx.Client) -> None:
+    resident = _session_client(gateway)
+    try:
+        created = _create(resident, "resident")
+        apartment_id = str(created["id"])
+        meter = _add_meter(resident, apartment_id, {"kind": "gas"})
+        assert meter.status_code == 201, meter.text
+        meter_id = str(meter.json()["id"])
+
+        empty = _put_reading(
+            resident,
+            apartment_id,
+            meter_id,
+            {
+                "value": 1,
+                "read_on": "2026-12-10",
+                "photo": {"content_type": "image/png", "byte_size": len(PNG)},
+            },
+        )
+        assert empty.status_code == 200, empty.text
+        empty_id = str(empty.json()["reading"]["photo_object_id"])
+        rejected = _complete(resident, empty_id)
+        assert rejected.status_code == 200, rejected.text
+        assert rejected.json()["status"] == "rejected"
+        missing = resident.get(f"/v1/apartments/{apartment_id}/meters/{meter_id}/readings/{MONTH}")
+        assert missing.status_code == 404
+
+        started = _put_reading(
+            resident,
+            apartment_id,
+            meter_id,
+            {
+                "value": 3,
+                "read_on": "2026-12-11",
+                "photo": {"content_type": "image/png", "byte_size": len(PNG)},
+            },
+        )
+        assert started.status_code == 200, started.text
+        object_id = str(started.json()["reading"]["photo_object_id"])
+        _put_bytes(started.json()["upload"], PNG)
+        done = _complete(resident, object_id)
+        assert done.status_code == 200, done.text
+        assert done.json()["status"] == "committed"
+        _wait_reading(resident, apartment_id, meter_id, value=3, photo_object_id=object_id)
+        photo = resident.get(f"/v1/objects/{object_id}")
+        assert photo.status_code == 200, photo.text
+        assert photo.headers["content-type"].startswith("image/png")
+        assert photo.content == PNG
+    finally:
+        resident.close()

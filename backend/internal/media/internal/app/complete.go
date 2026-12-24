@@ -47,8 +47,11 @@ func (uc *CompleteObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 	if err := uc.membership.Authorize(ctx, obj.ApartmentID, userID); err != nil {
 		return domain.Object{}, err
 	}
-	if obj.Status == domain.StatusCommitted() || obj.Status == domain.StatusRejected() {
+	if obj.Status == domain.StatusRejected() {
 		return obj, nil
+	}
+	if obj.Status == domain.StatusCommitted() {
+		return uc.reverifyCommitted(ctx, obj)
 	}
 	if obj.Status != domain.StatusReserved() {
 		return domain.Object{}, domain.ErrNotReserved
@@ -67,6 +70,12 @@ func (uc *CompleteObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 	} else {
 		size, sum, checkErr = domain.CheckBytes(obj, body)
 	}
+	committedKey := domain.CommittedKey(obj.ID)
+	if checkErr == nil {
+		if err := uc.blobs.Put(ctx, committedKey, obj.ContentType, body); err != nil {
+			return domain.Object{}, fmt.Errorf("freeze object: %w", err)
+		}
+	}
 	err = uc.tx.WithinTx(ctx, func(ctx context.Context) error {
 		if checkErr != nil {
 			obj.Status = domain.StatusRejected()
@@ -79,10 +88,11 @@ func (uc *CompleteObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 			}
 			return nil
 		}
+		obj.Key = committedKey
 		obj.Status = domain.StatusCommitted()
 		obj.ActualSize = size
 		obj.SHA256 = sum
-		if err := uc.store.MarkCommitted(ctx, obj.ID, size, sum); err != nil {
+		if err := uc.store.MarkCommitted(ctx, obj.ID, committedKey, size, sum); err != nil {
 			return fmt.Errorf("mark committed: %w", err)
 		}
 		if err := uc.events.ObjectCommitted(ctx, obj); err != nil {
@@ -91,7 +101,33 @@ func (uc *CompleteObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 		return nil
 	})
 	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			current, loadErr := uc.store.Get(ctx, objectID)
+			if loadErr != nil {
+				return domain.Object{}, fmt.Errorf("reload object: %w", loadErr)
+			}
+			if current.Status == domain.StatusCommitted() {
+				return uc.reverifyCommitted(ctx, current)
+			}
+			if current.Status == domain.StatusRejected() {
+				return current, nil
+			}
+		}
 		return domain.Object{}, err
+	}
+	return obj, nil
+}
+
+func (uc *CompleteObject) reverifyCommitted(ctx context.Context, obj domain.Object) (domain.Object, error) {
+	body, err := uc.blobs.Get(ctx, obj.Key)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return domain.Object{}, domain.ErrObjectNotFound
+		}
+		return domain.Object{}, fmt.Errorf("read committed object: %w", err)
+	}
+	if domain.Digest(body) != obj.SHA256 || int64(len(body)) != obj.ActualSize {
+		return domain.Object{}, domain.ErrObjectNotFound
 	}
 	return obj, nil
 }

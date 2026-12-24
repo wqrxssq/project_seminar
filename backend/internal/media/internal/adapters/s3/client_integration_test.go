@@ -51,4 +51,24 @@ func TestPresignPutThenGet(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, rc.Close())
 	assert.Equal(t, body, streamed)
+
+	wrong, err := http.NewRequestWithContext(t.Context(), http.MethodPut, upload.URL, bytes.NewReader([]byte("%PDF-1.4 overwrite")))
+	require.NoError(t, err)
+	wrong.Header.Set("Content-Type", "image/jpeg")
+	wrongResp, err := http.DefaultClient.Do(wrong)
+	require.NoError(t, err)
+	defer func() { _ = wrongResp.Body.Close() }()
+	assert.NotEqual(t, http.StatusOK, wrongResp.StatusCode)
+
+	require.NoError(t, client.Put(t.Context(), "objects/photo/committed", "image/jpeg", body))
+	overwrite, err := http.NewRequestWithContext(t.Context(), http.MethodPut, upload.URL, bytes.NewReader(body))
+	require.NoError(t, err)
+	overwrite.Header.Set("Content-Type", "image/jpeg")
+	overwriteResp, err := http.DefaultClient.Do(overwrite)
+	require.NoError(t, err)
+	defer func() { _ = overwriteResp.Body.Close() }()
+
+	frozen, err := client.Get(t.Context(), "objects/photo/committed")
+	require.NoError(t, err)
+	assert.Equal(t, body, frozen)
 }

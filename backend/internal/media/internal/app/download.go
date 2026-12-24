@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -48,15 +49,15 @@ func (uc *DownloadObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 	if obj.Status != domain.StatusCommitted() {
 		return Download{}, domain.ErrObjectNotFound
 	}
-	body, contentType, err := uc.blobs.Open(ctx, obj.Key)
+	body, err := uc.blobs.Get(ctx, obj.Key)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return Download{}, domain.ErrObjectNotFound
 		}
-		return Download{}, fmt.Errorf("open object: %w", err)
+		return Download{}, fmt.Errorf("read object: %w", err)
 	}
-	if contentType == "" {
-		contentType = obj.ContentType
+	if domain.Digest(body) != obj.SHA256 || int64(len(body)) != obj.ActualSize {
+		return Download{}, domain.ErrObjectNotFound
 	}
-	return Download{ContentType: contentType, Body: body}, nil
+	return Download{ContentType: obj.ContentType, Body: io.NopCloser(bytes.NewReader(body))}, nil
 }
