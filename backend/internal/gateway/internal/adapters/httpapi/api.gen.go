@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -401,6 +402,24 @@ func (e MeterKind) Valid() bool {
 	case MeterKindGas:
 		return true
 	case MeterKindHotWater:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ObjectCompletionStatus.
+const (
+	ObjectCompletionStatusCommitted ObjectCompletionStatus = "committed"
+	ObjectCompletionStatusRejected  ObjectCompletionStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ObjectCompletionStatus enum.
+func (e ObjectCompletionStatus) Valid() bool {
+	switch e {
+	case ObjectCompletionStatusCommitted:
+		return true
+	case ObjectCompletionStatusRejected:
 		return true
 	default:
 		return false
@@ -832,6 +851,18 @@ type NotificationPreferences struct {
 	Readings          *bool `json:"readings,omitempty"`
 }
 
+// ObjectCompletion defines model for ObjectCompletion.
+type ObjectCompletion struct {
+	ObjectId UUID `json:"object_id"`
+
+	// RejectReason Visible prohibition when status is rejected.
+	RejectReason *string                `json:"reject_reason,omitempty"`
+	Status       ObjectCompletionStatus `json:"status"`
+}
+
+// ObjectCompletionStatus defines model for ObjectCompletion.Status.
+type ObjectCompletionStatus string
+
 // Payment defines model for Payment.
 type Payment struct {
 	// Month Calendar month.
@@ -988,6 +1019,9 @@ type InviteCode = string
 
 // MeterId defines model for MeterId.
 type MeterId = UUID
+
+// ObjectId defines model for ObjectId.
+type ObjectId = UUID
 
 // RoomId defines model for RoomId.
 type RoomId = UUID
@@ -1292,6 +1326,16 @@ type PutDeviceParams struct {
 // PutDeviceJSONBodyPlatform defines model for PutDeviceJSONBody.Platform.
 type PutDeviceJSONBodyPlatform string
 
+// CompleteObjectParams defines parameters for CompleteObject.
+type CompleteObjectParams struct {
+	// IdempotencyKey Retries of the same command with the same key and body are safe.
+	// The gateway stores the first completed response for 24 hours and
+	// replays it. The same key with a different method, path, query, or
+	// body is 422 idempotency_key_reused. A retry while the first request
+	// is still running is 409 idempotency_in_progress.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateApartmentJSONRequestBody defines body for CreateApartment for application/json ContentType.
 type CreateApartmentJSONRequestBody = CreateApartmentRequest
 
@@ -1459,6 +1503,12 @@ type ServerInterface interface {
 	// UpdateNotificationPreferences Change push type switches
 	// (PATCH /v1/me/notification-preferences)
 	UpdateNotificationPreferences(w http.ResponseWriter, r *http.Request)
+	// GetObject Download a committed object
+	// (GET /v1/objects/{objectId})
+	GetObject(w http.ResponseWriter, r *http.Request, objectId ObjectId)
+	// CompleteObject Confirm uploaded object bytes
+	// (POST /v1/objects/{objectId}/completion)
+	CompleteObject(w http.ResponseWriter, r *http.Request, objectId ObjectId, params CompleteObjectParams)
 	// ListStories List the four stories
 	// (GET /v1/stories)
 	ListStories(w http.ResponseWriter, r *http.Request)
@@ -2990,6 +3040,86 @@ func (siw *ServerInterfaceWrapper) UpdateNotificationPreferences(w http.Response
 	handler.ServeHTTP(w, r)
 }
 
+// GetObject operation middleware
+func (siw *ServerInterfaceWrapper) GetObject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "objectId" -------------
+	var objectId ObjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "objectId", r.PathValue("objectId"), &objectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "objectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetObject(w, r, objectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteObject operation middleware
+func (siw *ServerInterfaceWrapper) CompleteObject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "objectId" -------------
+	var objectId ObjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "objectId", r.PathValue("objectId"), &objectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "objectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteObjectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteObject(w, r, objectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListStories operation middleware
 func (siw *ServerInterfaceWrapper) ListStories(w http.ResponseWriter, r *http.Request) {
 
@@ -3167,6 +3297,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters/{meterId}/readings", wrapper.ListReadings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters/{meterId}/readings/{month}", wrapper.GetReading)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/apartments/{apartmentId}/meters/{meterId}/readings/{month}", wrapper.PutReading)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/objects/{objectId}", wrapper.GetObject)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/objects/{objectId}/completion", wrapper.CompleteObject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/tasks", wrapper.ListTasks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/tasks", wrapper.CreateMaintenanceTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/payments/{month}", wrapper.GetPayment)
@@ -4370,6 +4502,20 @@ func (response ListReadings403JSONResponse) VisitListReadingsResponse(w http.Res
 	return err
 }
 
+type ListReadings404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListReadings404JSONResponse) VisitListReadingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetReadingRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	MeterId     MeterId     `json:"meterId"`
@@ -4500,6 +4646,20 @@ func (response PutReading403JSONResponse) VisitPutReadingResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReading404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutReading404JSONResponse) VisitPutReadingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -6121,6 +6281,217 @@ func (response UpdateNotificationPreferences401JSONResponse) VisitUpdateNotifica
 	return err
 }
 
+type GetObjectRequestObject struct {
+	ObjectId ObjectId `json:"objectId"`
+}
+
+type GetObjectResponseObject interface {
+	VisitGetObjectResponse(w http.ResponseWriter) error
+}
+
+type GetObject200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetObject200ImagejpegResponse) VisitGetObjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetObject200ImagepngResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetObject200ImagepngResponse) VisitGetObjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetObject401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetObject401JSONResponse) VisitGetObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetObject403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetObject403JSONResponse) VisitGetObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetObject404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetObject404JSONResponse) VisitGetObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObjectRequestObject struct {
+	ObjectId ObjectId `json:"objectId"`
+	Params   CompleteObjectParams
+}
+
+type CompleteObjectResponseObject interface {
+	VisitCompleteObjectResponse(w http.ResponseWriter) error
+}
+
+type CompleteObject200JSONResponse ObjectCompletion
+
+func (response CompleteObject200JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CompleteObject400JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CompleteObject401JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CompleteObject403JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CompleteObject404JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CompleteObject409JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CompleteObject422JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteObject503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CompleteObject503JSONResponse) VisitCompleteObjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListStoriesRequestObject struct {
 }
 
@@ -6321,6 +6692,12 @@ type StrictServerInterface interface {
 	// UpdateNotificationPreferences Change push type switches
 	// (PATCH /v1/me/notification-preferences)
 	UpdateNotificationPreferences(ctx context.Context, request UpdateNotificationPreferencesRequestObject) (UpdateNotificationPreferencesResponseObject, error)
+	// GetObject Download a committed object
+	// (GET /v1/objects/{objectId})
+	GetObject(ctx context.Context, request GetObjectRequestObject) (GetObjectResponseObject, error)
+	// CompleteObject Confirm uploaded object bytes
+	// (POST /v1/objects/{objectId}/completion)
+	CompleteObject(ctx context.Context, request CompleteObjectRequestObject) (CompleteObjectResponseObject, error)
 	// ListStories List the four stories
 	// (GET /v1/stories)
 	ListStories(ctx context.Context, request ListStoriesRequestObject) (ListStoriesResponseObject, error)
@@ -7467,6 +7844,59 @@ func (sh *strictHandler) UpdateNotificationPreferences(w http.ResponseWriter, r 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateNotificationPreferencesResponseObject); ok {
 		if err := validResponse.VisitUpdateNotificationPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetObject operation middleware
+func (sh *strictHandler) GetObject(w http.ResponseWriter, r *http.Request, objectId ObjectId) {
+	var request GetObjectRequestObject
+
+	request.ObjectId = objectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetObject(ctx, request.(GetObjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetObject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetObjectResponseObject); ok {
+		if err := validResponse.VisitGetObjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteObject operation middleware
+func (sh *strictHandler) CompleteObject(w http.ResponseWriter, r *http.Request, objectId ObjectId, params CompleteObjectParams) {
+	var request CompleteObjectRequestObject
+
+	request.ObjectId = objectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteObject(ctx, request.(CompleteObjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteObject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteObjectResponseObject); ok {
+		if err := validResponse.VisitCompleteObjectResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

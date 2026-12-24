@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package metering.v1;
+
+// MeteringService owns meters and the current reading of a calendar month.
+service MeteringService {
+  rpc ListMeters(ListMetersRequest) returns (ListMetersResponse);
+  // CreateMeter registers a meter and records meter.registered.
+  rpc CreateMeter(CreateMeterRequest) returns (CreateMeterResponse);
+  rpc ListReadings(ListReadingsRequest) returns (ListReadingsResponse);
+  rpc GetReading(GetReadingRequest) returns (GetReadingResponse);
+  // PutReading upserts the month. A photo stays awaiting_upload until object.committed.
+  rpc PutReading(PutReadingRequest) returns (PutReadingResponse);
+}
+
+message ListMetersRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+}
+
+message ListMetersResponse {
+  repeated Meter meters = 1;
+}
+
+message CreateMeterRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string kind = 3;
+  string name = 4;
+}
+
+message CreateMeterResponse {
+  Meter meter = 1;
+}
+
+message Meter {
+  string id = 1;
+  string kind = 2;
+  string name = 3;
+}
+
+message ListReadingsRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string meter_id = 3;
+}
+
+message ListReadingsResponse {
+  repeated Reading readings = 1;
+}
+
+message GetReadingRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string meter_id = 3;
+  string month = 4;
+}
+
+message GetReadingResponse {
+  Reading reading = 1;
+}
+
+message PutReadingRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string meter_id = 3;
+  string month = 4;
+  double value = 5;
+  string read_on = 6;
+  PhotoIntent photo = 7;
+}
+
+message PutReadingResponse {
+  Reading reading = 1;
+  PresignedUpload upload = 2;
+}
+
+message PhotoIntent {
+  string content_type = 1;
+  int64 byte_size = 2;
+}
+
+message Reading {
+  string meter_id = 1;
+  string month = 2;
+  double value = 3;
+  string read_on = 4;
+  string status = 5;
+  string photo_object_id = 6;
+}
+
+message PresignedUpload {
+  string method = 1;
+  string url = 2;
+  map<string, string> headers = 3;
+  string expires_at = 4;
+}

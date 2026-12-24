@@ -45,6 +45,8 @@ tags:
     description: passport. Apartment, rooms, appliances.
   - name: metering
     description: metering. Meters and the current reading of a month.
+  - name: media
+    description: media. Private objects, upload completion, and membership-checked download.
   - name: calendar
     description: calendar. Reading, payment, and maintenance tasks.
   - name: payments
@@ -576,6 +578,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/apartments/{apartmentId}/meters/{meterId}/readings/{month}:
     get:
@@ -641,6 +645,71 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /v1/objects/{objectId}:
+    get:
+      tags: [media]
+      operationId: getObject
+      summary: Download a committed object
+      description: |
+        Not implemented. Streams the bytes after media re-checks apartment
+        membership. A long-lived public URL is not issued.
+      parameters:
+        - $ref: "#/components/parameters/ObjectId"
+      responses:
+        "200":
+          description: Not implemented. The stored JPEG or PNG bytes.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/objects/{objectId}/completion:
+    post:
+      tags: [media]
+      operationId: completeObject
+      summary: Confirm uploaded object bytes
+      description: |
+        Not implemented. The phone calls this after the presigned PUT.
+        Media checks size, type, and SHA-256, then emits object.committed
+        or object.rejected. A dropped upload never becomes a saved reading.
+      parameters:
+        - $ref: "#/components/parameters/ObjectId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Not implemented. Committed, or rejected with a visible reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectCompletion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -1416,6 +1485,12 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/UUID"
+    ObjectId:
+      name: objectId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/UUID"
     DocumentId:
       name: documentId
       in: path
@@ -1724,6 +1799,18 @@ components:
         expires_at:
           type: string
           format: date-time
+    ObjectCompletion:
+      type: object
+      required: [object_id, status]
+      properties:
+        object_id:
+          $ref: "#/components/schemas/UUID"
+        status:
+          type: string
+          enum: [committed, rejected]
+        reject_reason:
+          type: string
+          description: Visible prohibition when status is rejected.
     Task:
       type: object
       required: [id, kind, status]

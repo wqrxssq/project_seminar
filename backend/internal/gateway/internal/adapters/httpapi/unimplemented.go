@@ -36,6 +36,16 @@ func (s *Server) PutReading(context.Context, PutReadingRequestObject) (PutReadin
 	return notImplemented[PutReadingResponseObject]()
 }
 
+// media
+
+func (s *Server) GetObject(context.Context, GetObjectRequestObject) (GetObjectResponseObject, error) {
+	return notImplemented[GetObjectResponseObject]()
+}
+
+func (s *Server) CompleteObject(context.Context, CompleteObjectRequestObject) (CompleteObjectResponseObject, error) {
+	return notImplemented[CompleteObjectResponseObject]()
+}
+
 // calendar
 
 func (s *Server) ListTasks(context.Context, ListTasksRequestObject) (ListTasksResponseObject, error) {
