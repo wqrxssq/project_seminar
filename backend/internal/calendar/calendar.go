@@ -83,6 +83,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	grpcAPI := grpcserver.NewServer(
 		app.NewListTasks(store, members, apartments, idgen, clk, tx),
 		app.NewCreateMaintenanceTask(store, members, apartments, idgen, tx),
+		app.NewCompleteMaintenanceTask(store, members, apartments, events, tx),
 		logger,
 	)
 

@@ -22,6 +22,7 @@ type Store interface {
 	UpsertDocumentFact(ctx context.Context, fact domain.DocumentFact) error
 	GetDocumentFact(ctx context.Context, documentID domain.DocumentID) (domain.DocumentFact, error)
 	InsertTask(ctx context.Context, task domain.Task) error
+	GetTask(ctx context.Context, id domain.TaskID) (domain.Task, error)
 	GetReadingTask(ctx context.Context, apartmentID domain.ApartmentID, meterID domain.MeterID, month domain.Month) (domain.Task, error)
 	GetPaymentTask(ctx context.Context, apartmentID domain.ApartmentID, month domain.Month) (domain.Task, error)
 	GetDocumentTask(ctx context.Context, documentID domain.DocumentID) (domain.Task, error)
@@ -49,9 +50,17 @@ type ApartmentCatalog interface {
 	ListActive(ctx context.Context) ([]domain.ApartmentID, error)
 }
 
-// Events writes task.due on the current transaction.
+// Events writes calendar facts on the current transaction.
 type Events interface {
 	TaskDue(ctx context.Context, due TaskDue) error
+	MaintenanceCompleted(ctx context.Context, done MaintenanceCompleted) error
+}
+
+// MaintenanceCompleted is the outbox payload history appends.
+type MaintenanceCompleted struct {
+	TaskID      domain.TaskID
+	ApartmentID domain.ApartmentID
+	Title       string
 }
 
 // TaskDue is the outbox payload. Recipients are already resolved.
@@ -84,9 +93,10 @@ type TxManager interface {
 var ErrNotFound = errors.New("not found")
 
 const (
-	EventMeterRegistered  = "meter.registered"
-	EventReadingCommitted = "reading.committed"
-	EventPaymentSettled   = "payment.settled"
-	EventDocumentDated    = "document.dated"
-	EventTaskDue          = "task.due"
+	EventMeterRegistered      = "meter.registered"
+	EventReadingCommitted     = "reading.committed"
+	EventPaymentSettled       = "payment.settled"
+	EventDocumentDated        = "document.dated"
+	EventTaskDue              = "task.due"
+	EventMaintenanceCompleted = "maintenance.completed"
 )
