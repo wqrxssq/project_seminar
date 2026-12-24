@@ -70,6 +70,7 @@
 - [x] 2026-12-24 — шаг 10: `check-all` зелёный, e2e 111 passed. Стек остановлен.
 - [x] 2026-12-24 — verifier FAIL: overwrite committed JPEG через тот же presigned PUT. Unit `TestCommittedPhotoSurvivesOverwriteOfThePresignedKey` падал до фикса (скачанный PDF, hash `5fbedb97…` ≠ `2501302c…`).
 - [x] 2026-12-24 — шаг 11: freeze на `objects/{id}/committed`, Content-Length, hash на download/complete, landlord-only `cannot_submit`. Повторный `check-all` зелёный, e2e 113 passed.
+- [x] 2026-12-24 — повторный verifier PASS, в том числе live overwrite probe. PR #28 открыт в master: https://github.com/wqrxssq/project_seminar/pull/28. Merge нет, roadmap не отмечен.
 
 ## Surprises & Discoveries
 
@@ -102,4 +103,4 @@
 
 Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. Roadmap R5 отмечается после merge.
 
-Улучшить позже: gateway сейчас буферизует скачивание до 20 МБ вместо проксирования stream; calendar потребит события в R6.
+Улучшить позже: gateway сейчас буферизует скачивание до 20 МБ вместо проксирования stream; calendar потребит события в R6. PR: https://github.com/wqrxssq/project_seminar/pull/28.

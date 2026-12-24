@@ -35,11 +35,11 @@
 
 ## R4. Тариф — billing (FR-18, FR-19)
 
-- [ ] Entitlement, лимиты 1 и 5 квартир, проверка чека (адаптеры App Store и Google Play за портом, в dev — fake) — открыт #25
+- [x] Entitlement, лимиты 1 и 5 квартир, проверка чека (адаптеры App Store и Google Play за портом, в dev — fake) (#25)
 
 ## R5. Учёт и файлы — metering + media (FR-9, FR-10)
 
-- [ ] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed`
+- [ ] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed` — открыт #28
 
 ## R6. Календарь и пуши — calendar + notification (FR-11, FR-13, FR-15)
 
