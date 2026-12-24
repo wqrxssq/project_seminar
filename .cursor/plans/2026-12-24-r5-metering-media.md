@@ -34,7 +34,7 @@
 - [x] 1. ExecPlan. Проверка: файл на месте.
 - [x] 2. Контракт: proto `metering.v1` и `media.v1`, OpenAPI media (`completeObject`, `getObject`), sqlc-блоки, миграции metering/media (домен + River 002–008 по файлу + outbox/inbox). `make generate`. Проверка: generate не ломает текущую сборку после появления компилируемого кода.
 - [x] 3. Domain и use case metering: типы счётчиков, upsert месяца, кто сдаёт, фото pending. Unit. Проверка: `go test ./internal/metering/...`.
-- [ ] 4. Domain и use case media: резерв, проверка JPEG/PNG и 20 МБ, SHA-256, отказ PDF. Unit. Проверка: `go test ./internal/media/...`.
+- [x] 4. Domain и use case media: резерв, проверка JPEG/PNG и 20 МБ, SHA-256, отказ PDF. Unit. Проверка: `go test ./internal/media/...`.
 - [ ] 5. Postgres, S3 (aws-sdk-go-v2), gRPC, composition root metering и media. Integration: UNIQUE месяца, CHECK типа, резерв/commit объекта. Проверка: `make -C backend check` и `test-integration`.
 - [ ] 6. Gateway: клиенты metering/media, HTTP операций metering и media, стрим скачивания, `x-implemented`. Unit. Проверка: `go test ./internal/gateway/...`.
 - [ ] 7. Compose: gRPC metering/media, membership/media у соседей, публичный S3 endpoint для телефона, бакет `media`. Проверка: стек healthy.
@@ -59,6 +59,7 @@
 - [x] 2026-12-24 — шаг 1: ExecPlan.
 - [x] 2026-12-24 — шаг 2: proto, OpenAPI media, миграции, sqlc, generate. HTTP metering/media ещё 501.
 - [x] 2026-12-24 — шаг 3: domain и use case metering, unit.
+- [x] 2026-12-24 — шаг 4: domain и use case media, unit.
 
 ## Surprises & Discoveries
 
