@@ -59,7 +59,7 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток счётчиков: телефон → gateway `GET/POST /v1/apartments/{id}/meters` → metering. Любой участник заводит электричество, холодную воду, горячую воду, газ и свой тип («отопление»). Вторая сторона видит те же пять. Чужак и неизвестный UUID квартиры — `403` `not_a_member`. Создание пишет outbox `meter.registered`.
 
-Поток показания: телефон → gateway `PUT .../readings/{month}` → metering. Пока есть наниматель, сдаёт сторона нанимателя; иначе жилец; иначе арендодатель. Другая роль — `403` `cannot_submit`. Без фото ответ сразу `committed`. С фото ответ `awaiting_upload` и presigned PUT на `http://127.0.0.1:9000`. Телефон кладёт байты в RustFS и зовёт `POST /v1/objects/{objectId}/completion`. Media проверяет файл: PDF, не JPEG/PNG и размер не из резерва — `rejected` с причиной, прежняя строка месяца на месте. Успех — outbox `object.committed`, metering inbox делает строку текущей и пишет `reading.committed`. Обрыв до completion не сохраняет показание. Вторая сторона читает то же число, дату и `GET /v1/objects/{objectId}`: gateway → media, media снова спрашивает membership и стримит JPEG/PNG.
+Поток показания: телефон → gateway `PUT .../readings/{month}` → metering. Пока есть наниматель, сдаёт сторона нанимателя; иначе жилец. Квартира только с арендодателем показание не сдаёт — `403` `cannot_submit`. Другая роль тоже `403` `cannot_submit`. Без фото ответ сразу `committed`. С фото ответ `awaiting_upload` и presigned PUT на `http://127.0.0.1:9000` с подписанными `Content-Type` и `Content-Length`. Телефон кладёт байты в RustFS и зовёт `POST /v1/objects/{objectId}/completion`. Media проверяет файл: PDF, не JPEG/PNG и размер не из резерва — `rejected` с причиной, прежняя строка месяца на месте. Успех копирует проверенные байты на ключ `objects/{id}/committed`, пишет SHA-256 и outbox `object.committed`; metering inbox делает строку текущей и пишет `reading.committed`. Повторный PUT по старому presigned URL меняет только черновик `objects/{id}`. Повторный completion и `GET /v1/objects/{objectId}` читают замороженный ключ и сверяют SHA-256; расхождение — `404`. Обрыв до completion не сохраняет показание. Вторая сторона читает то же число, дату и фото: gateway → media, media снова спрашивает membership.
 
 Gateway:
 
@@ -162,7 +162,7 @@ internal/media/media.go                         Config: DATABASE_URL, MEMBERSHIP
 internal/media/internal/domain/                 Object, sniff JPEG/PNG, 20 MB, SHA-256
 internal/media/internal/app/                    ReserveObject, CompleteObject, DownloadObject
 internal/media/internal/adapters/postgres/      objects
-internal/media/internal/adapters/s3/            presign PUT, Get/Open, EnsureBucket
+internal/media/internal/adapters/s3/            presign PUT (Content-Length), Put/Get/Open, EnsureBucket
 internal/media/internal/adapters/membershipgrpc/
 internal/media/internal/adapters/grpcserver/    unary + stream DownloadObject
 proto/media/v1/media.proto

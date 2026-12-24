@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-24 — **Presigned PUT живёт 15 минут и после completion**. Если committed-байты остаются на том же ключе, повторный PUT подменяет фото, а `media.objects.sha256` остаётся старым. На completion копируй проверенные байты на `objects/{id}/committed` и на скачивании сверяй SHA-256. AWS SDK Go v2 подписывает `Content-Type` только вместе с `ContentLength`.
 - 2026-12-24 — **Идемпотентность 501 после R5 проверяется на `POST .../tasks`**. Meters больше не 501.
 - 2026-12-24 — **oapi-codegen без `format: double` делает `value` показания `float32`**. Schemathesis шлёт schema-valid `3.4e38` и ловит отказ декодера. В OpenAPI у `PutReadingRequest.value` и `Reading.value` стоит `format: double`. Битый UUID в path metering/media — документированный 400.
 - 2026-12-24 — **Compose: metering ждёт media, media metering не ждёт**. Иначе цикл. Membership не зависит от metering/media. Presigned PUT подписывается на `S3_PUBLIC_ENDPOINT=http://127.0.0.1:9000`, внутренние Head/Get — на `http://s3:9000`.
