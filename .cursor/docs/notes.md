@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Сырой ключ доставки длиннее лимита APNs**. `user:task:day:type` занимает 93–103 байта, `apns-collapse-id` — не больше 64. Провайдеру уходит SHA-256 hex. FCM на notification-сообщениях игнорирует `collapse_key` и хранит не больше четырёх ключей: уникальный ключ на задачу не ставим.
+- 2026-12-25 — **Sweep календаря не видел квартиру без счётчика**. `calendar.apartments` заполнялся на listTasks и inbox. Worker теперь берёт active id у passport `ListActiveApartmentIDs`.
 - 2026-12-24 — **Scratch-образ без `time/tzdata` отвергает IANA-пояс**. `time.LoadLocation("Europe/Moscow")` на `FROM scratch` падает, `UTC` проходит. Identity и notification импортируют `_ "time/tzdata"`. Schemathesis шлёт pattern-valid `GMT` и `Not/AZone`: контрактный тест подменяет незагружаемый пояс на `UTC`.
 - 2026-12-24 — **Wrap-up R4 оставил R4 без `[x]`**, потому что PR #25 ещё не был влит. После merge отметку ставит wrap-up следующего среза. На `origin/master` после #26 пункт R4 всё ещё `[ ]` с «открыт #25».
 - 2026-12-24 — **Presigned PUT живёт 15 минут и после completion**. Если committed-байты остаются на том же ключе, повторный PUT подменяет фото, а `media.objects.sha256` остаётся старым. На completion копируй проверенные байты на `objects/{id}/committed` и на скачивании сверяй SHA-256. AWS SDK Go v2 подписывает `Content-Type` только вместе с `ContentLength`.

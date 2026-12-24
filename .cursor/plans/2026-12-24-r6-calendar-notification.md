@@ -2,7 +2,7 @@
 
 - Ветка: `feat/calendar-tasks-notifications`
 - Шаг roadmap: R6
-- Статус: done
+- Статус: in progress
 - Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -42,6 +42,9 @@
 - [x] 9. E2e TC-15, TC-17 (fake), TC-19 (inbox/debug), 401/403/404, schemathesis. 501-пример идемпотентности переезжает на payments. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [x] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
+- [x] 12. Collapse id: SHA-256 hex ≤ 64 байт, FCM без `collapse_key`. Проверка: unit `TestCollapseIDFitsAPNsAndStaysStable`.
+- [x] 13. Sweep берёт active-квартиры у passport, платёж открывается без listTasks и без счётчика. Проверка: unit + e2e `test_payment_due_without_listing_tasks_or_meters`.
+- [ ] 14. Повторный `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -67,12 +70,15 @@
 - [x] 2026-12-24 — шаг 9: e2e 127 passed, включая TC-15/17/19 и schemathesis.
 - [x] 2026-12-24 — шаг 10: architecture, notes, README, 24-api-contract.
 - [x] 2026-12-24 — шаг 11: `make -C backend check-all` зелёный, e2e 127 passed.
+- [x] 2026-12-25 — шаг 12: collapse id = SHA-256 hex, FCM без collapse_key, ADR 0014.
+- [x] 2026-12-25 — шаг 13: passport `ListActiveApartmentIDs`, sweep открывает платёж без listTasks.
 
 ## Surprises & Discoveries
 
 - 2026-12-24 — scratch без zoneinfo: identity и notification импортируют `_ "time/tzdata"`.
 - 2026-12-24 — encoding/json принимает тело `null` в struct; gateway отвергает его до bind.
 - 2026-12-24 — debug `/debug/document-dated` принимает тот же snake_case, что inbox `document.dated`.
+- 2026-12-25 — verifier: сырой collapse id 93–103 байта, APNs лимит 64; sweep не видел квартиру без счётчика и без GET /tasks.
 
 ## Decision Log
 
@@ -84,7 +90,9 @@
 - 2026-12-24 — e2e не ждёт конец месяца: `CALENDAR_STUB_DEBUG` / `NOTIFICATION_STUB_DEBUG` и `POST /debug/today`. Fake push пишет лог `dev push dispatched` и `GET /debug/deliveries` без токена.
 - 2026-12-24 — complete maintenance не добавляем: операции нет в OpenAPI, R6 этого не требует.
 - 2026-12-24 — calendar не ставит `due_requested` на задаче: окно поясов `[utc_today-1, utc_today+1]` требует повторного `task.due`, пока локальный день пользователя ещё не совпал с `due_on`. Один пуш держит уникальный ключ notification (ADR 0012).
+- 2026-12-25 — провайдеру уходит SHA-256 hex ключа доставки (64 байта). FCM `collapse_key` не ставим: notification-сообщения его игнорируют, лимит четыре ключа. Повтор держит UNIQUE Postgres и Android `tag` (ADR 0014).
+- 2026-12-25 — calendar узнаёт квартиры через passport `ListActiveApartmentIDs` на каждом sweep. События `apartment.created` нет, passport без NATS; чужую БД calendar не читает.
 
 ## Outcomes & Retrospective
 
-Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents. Identity отдаёт `ListUserDevices`. `make -C backend check-all` зелёный.
+Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport.
