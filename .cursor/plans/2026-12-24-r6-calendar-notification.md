@@ -2,7 +2,7 @@
 
 - Ветка: `feat/calendar-tasks-notifications`
 - Шаг roadmap: R6
-- Статус: done
+- Статус: done (PR #37 открыт, не влит)
 - Требования: FR-11, FR-13, FR-15, NFR-9; US-11, US-13, US-15; TC-15, TC-17, TC-19; `docs/c4.md` (calendar, notification, «День срока», close tenant side шаг 4)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -80,6 +80,7 @@
 - [x] 2026-12-25 — шаг 15: `TestDocumentDatedMovesDueAndReopensReminder` падал до правки (`due_on` оставался 2026-11-16, закрытая задача не открывалась). `syncDocumentTask` обновляет ту же строку.
 - [x] 2026-12-25 — шаг 16: architecture и notes описывают follow/reopen напоминания.
 - [x] 2026-12-25 — шаг 17: `make -C backend check-all` зелёный на чистых томах, e2e 129 passed. Стек остановлен.
+- [x] 2026-12-25 — verifier PASS. PR #37 открыт в master: https://github.com/wqrxssq/project_seminar/pull/37. Merge нет.
 
 ## Surprises & Discoveries
 
@@ -107,4 +108,4 @@
 
 ## Outcomes & Retrospective
 
-Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated` без сервиса documents: повтор события двигает `due_on` той же задачи, снятая дата закрывает напоминание, восстановленная дата открывает его снова. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport. `check-all` после правки напоминания зелёный, e2e 129 passed. Roadmap не отмечен.
+Calendar и notification живые. Месячные задачи показаний и платежа имеют `due_on` в последний день месяца. Fake-адаптер пишет `dev push dispatched` без токена. FR-15 закрыт inbox `document.dated`: повтор события двигает `due_on` той же задачи, снятая дата закрывает напоминание, восстановленная дата открывает его снова. Identity отдаёт `ListUserDevices`. Collapse id провайдера — SHA-256 hex. Sweep открывает платёж по каталогу passport. `check-all` после правки напоминания зелёный, e2e 129 passed. verifier PASS. PR: https://github.com/wqrxssq/project_seminar/pull/37. Roadmap не отмечен до merge.
