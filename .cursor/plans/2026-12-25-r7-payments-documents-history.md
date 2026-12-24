@@ -36,7 +36,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 7. Gateway: клиенты, HTTP, `x-implemented`, PDF в `getObject`. 501-идемпотентность переезжает на landlord apartments. Unit. Проверка: `go test ./internal/gateway/...`.
 - [x] 8. Compose: gRPC, membership/media/billing/nats у соседей. Проверка: стек healthy.
 - [x] 9. E2e TC-16, TC-18, TC-19 живой путь, TC-20, TC-11 документы/история, 401/403. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e` на чистых томах.
-- [ ] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
+- [x] 10. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
 - [ ] 11. `make -C backend check-all`. Стек остановить. verifier — у оркестратора.
 
 ## Приёмка
@@ -57,6 +57,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 2026-12-25 — шаг 7: gateway ходит в payments/documents/history, replacement и completion. Landlord остаётся 501.
 - [x] 2026-12-25 — шаг 8: compose поднимает живые payments/documents/history; media знает documents; passport знает NATS. Ping всех сервисов зелёный.
 - [x] 2026-12-25 — шаг 9: e2e TC-16/18/19/20/11 на чистых томах; 149 passed. Идемпотентность replay/reuse на живом receipt POST.
+- [x] 2026-12-25 — шаг 10: architecture, notes, README, 24-api-contract. Roadmap не отмечен.
 
 ## Surprises & Discoveries
 

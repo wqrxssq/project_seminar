@@ -9,7 +9,7 @@
 - `platform/telemetry` ставит TracerProvider и W3C-пропагаторы. Спаны создаются всегда. Пока нет `OTEL_EXPORTER_OTLP_ENDPOINT` и не задан `OTEL_TRACES_EXPORTER=console|otlp`, экспорт — no-op: коллектора в compose нет, дефолтный OTLP иначе стучится в `localhost:4318`. JSON-логи получают `trace_id`, `span_id` и `request_id` из context.
 - `platform/httpserver` даёт `GET /ping`, таймауты и graceful shutdown. Маршруты HTTP подключаются через `Config.Routes`. У домена HTTP снаружи нет: `/ping` нужен healthcheck. Каждый ответ несёт `X-Request-ID` (`platform/reqid`). `httpserver.Run` оборачивает handler в `otelhttp`; `GET`/`HEAD /ping` не трассируются.
 - `platform/grpcx` поднимает gRPC, `grpc.health.v1`, recover и graceful stop, в том числе stream RPC (`DownloadObject`). Сервер и `grpcx.Dial` инструментированы `otelgrpc`. Health RPC не трассируются. Клиент прокидывает request id в metadata `x-request-id`, сервер кладёт его в context (`reqid.Choose`).
-- Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`.
+- Пока домен не реализован, сервис запускается как `process.PingOnly("<svc>")`. Сейчас все 13 процессов живые.
 - `platform/accesstoken` выпускает и проверяет access JWT (`EdDSA`, TTL 15 минут, claims `iss`/`sub`/`iat`/`exp`). Продуктовый токен несёт ещё `sid` (id сессии). Identity подписывает private key, gateway проверяет public key и на запрос в identity не ходит. Stub `Issue` без `sid` остаётся для изолированных JWT-тестов.
 - `platform/postgres.Connect` вешает `otelpgx` на пул. Параметры запроса в спан не попадают. `TxManager` открывает транзакцию и кладёт её в `context`. Вложенный вызов присоединяется к внешней транзакции. Адаптер берёт tx через `postgres.DB(ctx, pool)`.
 - `platform/outbox` пишет событие в той же транзакции, что и факт, и ставит job River. Publisher после коммита шлёт envelope в JetStream (`Nats-Msg-Id` = id события) и помечает `published_at`. Периодический sweep досылает неопубликованные строки.
@@ -21,13 +21,16 @@
 - `platform/testkit/s3test` поднимает `rustfs/rustfs:1.0.7` и ждёт `/health/ready`.
 - `identity` обслуживает телефонный вход: HTTP `/ping` + gRPC `identity.v1` (запрос кода, сессия, refresh, logout, устройство, `ListUserDevices`, stub `IssueAccessToken`). Postgres хранит users, hashed OTP, sessions, devices. Устройство хранит необязательный IANA `timezone` (пустое поле → UTC). SMS — порт; без провайдера `SMS_ADAPTER=log`.
 - `membership` обслуживает стороны и роли: gRPC `membership.v1` (`ClaimOwner`, `Authorize`, список квартир пользователя, список участников, `CreateInvite`, `AcceptInvite`, `TransferOwnership`, `RemoveMember`, `CloseTenantSide`). Postgres хранит `user_slots`, `sides` (включая `generation`), `memberships` и `invites`. Один owner на сторону; человек не стоит на обеих сторонах. `resident` занимает сторону `landlord`, пока принятие tenant-приглашения не сделает его `landlord`. `ClaimOwner` берёт слот лимита и пишет owner в одной транзакции (`user_slots` `FOR UPDATE`). Ссылка живёт 7×24 часа; просрочка проверяется на accept. Premium до второго человека на стороне спрашивается у billing по gRPC: Premium пригласившего или Premium плательщика-арендодателя/жильца этой квартиры (FR-19). Premium на нанимателя не копируется. `Authorize` отдаёт роль, owner и `tenant_generation`. `CloseTenantSide` доступен только owner стороны арендодателя: в одной транзакции снимает участия нанимателей, увеличивает поколение tenant-стороны и удаляет ссылки на эту сторону. Пустая сторона — no-op без bump.
-- `passport` выдаёт UUID квартиры и хранит статус `provisioning` → `active`, комнаты и технику. Техника привязана к комнате той же квартиры или лежит на квартире (`room_id` null). Owner в таблицах passport не хранится: список участников собирается из membership. Перед созданием passport спрашивает billing `ApartmentLimit` (1 на базе, 5 на Premium) и вызывает `membership.ClaimOwner`. Перед отдачей паспорта и перед записью комнат passport вызывает `membership.Authorize`; нет ответа — ошибка, данные не отдаются. `getApartment` и список возвращают сохранённые комнаты и технику. Внутренний `ListActiveApartmentIDs` отдаёт каталог active-квартир для calendar sweep; gateway его не вызывает.
+- `passport` выдаёт UUID квартиры и хранит статус `provisioning` → `active`, комнаты и технику. Техника привязана к комнате той же квартиры или лежит на квартире (`room_id` null). Owner в таблицах passport не хранится: список участников собирается из membership. Перед созданием passport спрашивает billing `ApartmentLimit` (1 на базе, 5 на Premium) и вызывает `membership.ClaimOwner`. Перед отдачей паспорта и перед записью комнат passport вызывает `membership.Authorize`; нет ответа — ошибка, данные не отдаются. `getApartment` и список возвращают сохранённые комнаты и технику. `POST .../appliances/{id}/replacement` оставляет тот же id, пишет новые имя и комнату и в той же транзакции кладёт outbox `appliance.replaced` (`apartment_id`, `appliance_id`, `name`). `PATCH` остаётся правкой и событие не пишет. Внутренний `ListActiveApartmentIDs` отдаёт каталог active-квартир для calendar sweep; gateway его не вызывает.
 - `billing` хранит entitlement пользователя и уникальный чек магазина. Новый пользователь — `base`, лимит 1. Успешный чек включает `premium`, лимит 5. Цена месяца — 299 ₽. Проверка чека — порт: в compose `STORE_ADAPTER=fake` (чек `ok:…` принимается), боевые адаптеры App Store Server API и Google Play `subscriptionsv2` без секретов в сеть не ходят. Перед магазином billing спрашивает membership: наниматель при живом арендодателе получает отказ. Повтор того же чека — конфликт.
 - `metering` хранит счётчики и показания месяца. Перед данными квартиры зовёт `membership.Authorize`; нет ответа — ошибка. Список участников решает, кто сдаёт: есть наниматель — только `tenant`; иначе есть `resident` — жилец. Квартира только с арендодателем показание не сдаёт — `403` `cannot_submit`. Без фото строка месяца и outbox `reading.committed` пишутся в одной транзакции. С фото metering резервирует объект в media, пишет незакоммиченную загрузку и отдаёт presigned PUT; текущей записью показание становится после inbox `object.committed`. `object.rejected` снимает загрузку и оставляет прежнюю строку месяца. Создание счётчика пишет `meter.registered`. Calendar потребляет `meter.registered` и `reading.committed`.
-- `media` резервирует приватный объект, подписывает PUT на `S3_PUBLIC_ENDPOINT` (`aws-sdk-go-v2/service/s3` v1.119.3), после `POST .../completion` читает байты с внутреннего `S3_ENDPOINT`, проверяет размер, JPEG/PNG и SHA-256 и пишет `object.committed` или `object.rejected`. Скачивание снова зовёт `membership.Authorize` и стримит байты; долгоживущей публичной ссылки нет. При старте media создаёт бакет `media`.
-- `calendar` хранит задачи месяца: показание на каждый счётчик, платёж месяца, обслуживание и напоминание документа. Перед данными квартиры зовёт `membership.Authorize`; неизвестный UUID после отказа — `404` через passport `GetApartment`. Inbox: `meter.registered` открывает задачу показания текущего месяца, `reading.committed` закрывает только этот счётчик, `payment.settled` закрывает платёж, `document.dated` ставит напоминание за 14 дней; повтор с другой датой двигает `due_on` той же задачи, пустая дата или `deleted` закрывает её, восстановленная дата открывает снова. Worker раз в минуту берёт active-квартиры у passport `ListActiveApartmentIDs`, открывает текущий месяц, спрашивает membership, кому слать пуш сейчас, и пишет outbox `task.due`. Так задача платежа появляется и без счётчика, и без предварительного `GET /tasks`. Месячные задачи показаний и платежа имеют `due_on` = последний день месяца (ADR 0012). Локальный compose включает `CALENDAR_STUB_DEBUG`: e2e двигает «сегодня» и кормит inbox без documents/payments HTTP.
+- `media` резервирует приватный объект по purpose `reading_photo` / `payment_receipt` / `document`, подписывает PUT на `S3_PUBLIC_ENDPOINT` (`aws-sdk-go-v2/service/s3` v1.119.3), после `POST .../completion` читает байты с внутреннего `S3_ENDPOINT`, проверяет размер, тип и SHA-256 и пишет `object.committed` или `object.rejected`. Фото показания — только JPEG/PNG; чек и документ ещё принимают PDF до 20 МБ. Скачивание снова зовёт `membership.Authorize`. Для purpose `document` media дополнительно спрашивает documents `AuthorizeDownload(user_id, object_id)`: чужой `own_side` не отдаётся даже по прямой ссылке (NFR-7). Таблицы documents media не читает. Долгоживущей публичной ссылки нет. При старте media создаёт бакет `media`.
+- `calendar` хранит задачи месяца: показание на каждый счётчик, платёж месяца, обслуживание и напоминание документа. Перед данными квартиры зовёт `membership.Authorize`; неизвестный UUID после отказа — `404` через passport `GetApartment`. Inbox: `meter.registered` открывает задачу показания текущего месяца, `reading.committed` закрывает только этот счётчик, `payment.settled` закрывает платёж, `document.dated` ставит напоминание за 14 дней; повтор с другой датой двигает `due_on` той же задачи, пустая дата или `deleted` закрывает её, восстановленная дата открывает снова. `POST .../tasks/{taskId}/completion` закрывает открытую задачу `maintenance` и пишет outbox `maintenance.completed` (`task_id`, `apartment_id`, `title`). Другой kind — отказ; уже закрытая — `409`. Worker раз в минуту берёт active-квартиры у passport `ListActiveApartmentIDs`, открывает текущий месяц, спрашивает membership, кому слать пуш сейчас, и пишет outbox `task.due`. Так задача платежа появляется и без счётчика, и без предварительного `GET /tasks`. Месячные задачи показаний и платежа имеют `due_on` = последний день месяца (ADR 0012). Локальный compose включает `CALENDAR_STUB_DEBUG`: e2e по-прежнему может двигать «сегодня» и кормить inbox debug-ручками; живые payments и documents пишут те же события.
 - `notification` хранит четыре выключателя типов (новый пользователь — все включены) и уникальную доставку `(user, task, local due day, type)`. Inbox `task.due` в момент отправки зовёт identity `ListUserDevices`, сверяет локальный день самого свежего устройства с `due_on` и шлёт через порт PushSender. Провайдеру уходит SHA-256 hex этого ключа: APNs принимает не больше 64 байт, FCM не получает `collapse_key` (ADR 0014). Compose: `PUSH_ADAPTER=fake` пишет `dev push dispatched` без токена. Боевые APNs (HTTP/2 + JWT) и FCM (`firebase.google.com/go/v4`) без секретов в сеть не ходят (ADR 0013). `NOTIFICATION_STUB_DEBUG` отдаёт `GET /debug/deliveries`.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth`, операции `createApartment` / `listApartments` / `getApartment` / `createRoom` / `updateRoom` / `createAppliance` / `updateAppliance` ходят в passport, `createInvite` / `acceptInvite` / `transferOwnership` / `removeMember` / `closeTenantSide` — в membership, `getEntitlement` / `submitPurchase` — в billing, `listMeters` / `createMeter` / `listReadings` / `getReading` / `putReading` — в metering, `getObject` / `completeObject` — в media, `listTasks` / `createMaintenanceTask` — в calendar, `getNotificationPreferences` / `updateNotificationPreferences` — в notification. Остальные операции отвечают `501` `not_implemented`. Gateway для паспорта вызывает passport; для приглашений, owner и закрытия стороны — membership; для тарифа — billing; для счётчиков и показаний — metering; для completion и скачивания фото — media; для задач месяца — calendar; для выключателей пушей — notification. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
+- `payments` хранит отметку месяца, не перевод денег. Перед данными зовёт `membership.Authorize`. Нет строки месяца — синтетический `open`. Любой текущий участник прикрепляет чек JPEG/PNG/PDF: payments резервирует объект в media, пишет незакоммиченную загрузку; чек становится текущим после inbox `object.committed`. Две стороны: чек месяц не закрывает; `submitPayment` — `409`; закрывает только сторона арендодателя через `confirmPayment`, с чеком или без. Наниматель на confirm — `403` `cannot_confirm`. Одна сторона закрывает месяц через `submitPayment`. Закрытие пишет outbox `payment.settled` (`apartment_id`, `month`).
+- `documents` хранит метаданные архива; байты живут в media. Create резервирует объект purpose `document` и прячет строку до inbox `object.committed`, затем пишет outbox `document.dated` с полями calendar: `document_id`, `apartment_id`, `expires_on`, `visibility`, `author_user_id`, `author_role`, `tenant_generation`, `deleted`. Список и скачивание считают `Visible`: `both_sides` арендодатель видит всегда; наниматель видит документ арендодателя или своё поколение; `own_side` — только своя сторона и, для нанимателя, то же поколение. После close старый `both_sides` нанимателя остаётся у арендодателя и скрыт от следующего нанимателя; старый `own_side` ушедшего поколения не виден никому. Удаляет автор или сторона арендодателя. `AuthorizeDownload` решает видимость для media.
+- `history` пишет ленту всегда: inbox `appliance.replaced`, `maintenance.completed`, `payment.settled`. `source_key` — id события, повтор — no-op. Текст хранится на момент факта: «Замена техники: {name}», «Обслуживание: {title}», «Платёж {month} подтверждён». `GET` истории открывается, если Premium есть у вызывающего или у арендодателя/жильца этой квартиры; иначе `403` `premium_required`. Close tenant side строки не удаляет.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth`, операции `createApartment` / `listApartments` / `getApartment` / `createRoom` / `updateRoom` / `createAppliance` / `updateAppliance` / `replaceAppliance` ходят в passport, `createInvite` / `acceptInvite` / `transferOwnership` / `removeMember` / `closeTenantSide` — в membership, `getEntitlement` / `submitPurchase` — в billing, `listMeters` / `createMeter` / `listReadings` / `getReading` / `putReading` — в metering, `getObject` / `completeObject` — в media, `listTasks` / `createMaintenanceTask` / `completeMaintenanceTask` — в calendar, `getPayment` / `attachPaymentReceipt` / `submitPayment` / `confirmPayment` — в payments, `listDocuments` / `createDocument` / `deleteDocument` — в documents, `listHistory` — в history, `getNotificationPreferences` / `updateNotificationPreferences` — в notification. `GET /v1/landlord/apartments` отвечает `501` `not_implemented`. Gateway для паспорта вызывает passport; для приглашений, owner и закрытия стороны — membership; для тарифа — billing; для счётчиков и показаний — metering; для completion и скачивания — media; для задач месяца — calendar; для платежей — payments; для документов — documents; для ленты — history; для выключателей пушей — notification. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind и до `501`. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -55,7 +58,7 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток создания квартиры: телефон → gateway `POST /v1/apartments` → passport выдаёт UUID и пишет `provisioning` → billing отдаёт лимит 1 или 5 → membership `ClaimOwner` (слот + owner) → passport ставит `active`. Если `ClaimOwner` отказал и owner не появился, passport удаляет `provisioning` на неотменяемом контексте. Если owner уже есть, а `Activate` не успел, Get/List/повторный Create дожимают активацию и не плодят вторую квартиру. Вторая квартира на базе и шестая на Premium — `403` `apartment_limit`. Список и открытие: gateway → passport; passport спрашивает membership, какие квартиры принадлежат вызывающему, и `Authorize` перед отдачей паспорта. Нет роли при существующей квартире — `403` `not_a_member`; неизвестный UUID — `404`.
 
-Поток приглашения: телефон → gateway `POST /v1/apartments/{id}/invites` → membership. Counterparty на пустую сторону не требует Premium. `same_side` проходит, если Premium есть у пригласившего или у арендодателя/жильца этой квартиры; иначе `403` `premium_required`. Premium арендодателя не делает тариф нанимателя Premium. Accept: gateway → membership; неизвестный код — `404`, старше 7×24 часов — `410` `invite_expired`, повтор того же человека — то же участие. На accept второго человека Premium проверяется снова. Принятие tenant-ссылки в «живу сам» переводит пригласившего в `landlord`. Передача owner и закрытие соучастника — только текущий owner своей стороны. Закрытие стороны нанимателя: gateway `POST /v1/apartments/{id}/tenant-side/closure` → membership; только owner арендодателя; ушедшие на следующем `GET` получают `403`; паспорт квартиры остаётся. Повтор close пустой стороны — `204` без нового bump. Комнаты и техника: gateway `POST/PATCH .../rooms` и `.../appliances` → passport; участник любой стороны пишет; вторая сторона видит то же имя и ту же привязку. После close ушедший получает `403`, арендодатель видит прежние комнаты и технику. Счётчики и показания остаются у квартиры; ушедший на следующем запросе metering и фото получает `403`. Событие `appliance.replaced` для history не публикуется до R7. Локальный compose включает `MEMBERSHIP_STUB_DEBUG`: e2e состаривает ссылку и читает поколение через HTTP membership, не через gateway.
+Поток приглашения: телефон → gateway `POST /v1/apartments/{id}/invites` → membership. Counterparty на пустую сторону не требует Premium. `same_side` проходит, если Premium есть у пригласившего или у арендодателя/жильца этой квартиры; иначе `403` `premium_required`. Premium арендодателя не делает тариф нанимателя Premium. Accept: gateway → membership; неизвестный код — `404`, старше 7×24 часов — `410` `invite_expired`, повтор того же человека — то же участие. На accept второго человека Premium проверяется снова. Принятие tenant-ссылки в «живу сам» переводит пригласившего в `landlord`. Передача owner и закрытие соучастника — только текущий owner своей стороны. Закрытие стороны нанимателя: gateway `POST /v1/apartments/{id}/tenant-side/closure` → membership; только owner арендодателя; ушедшие на следующем `GET` получают `403`; паспорт квартиры остаётся. Повтор close пустой стороны — `204` без нового bump. Комнаты и техника: gateway `POST/PATCH .../rooms` и `.../appliances` → passport; участник любой стороны пишет; вторая сторона видит то же имя и ту же привязку. После close ушедший получает `403`, арендодатель видит прежние комнаты и технику. Счётчики и показания остаются у квартиры; ушедший на следующем запросе metering и фото получает `403`. Замена техники: gateway `POST .../appliances/{id}/replacement` → passport пишет тот же id и outbox `appliance.replaced`. PATCH имя не считает заменой. Локальный compose включает `MEMBERSHIP_STUB_DEBUG`: e2e состаривает ссылку и читает поколение через HTTP membership, не через gateway.
 
 Поток тарифа: телефон → gateway `GET /v1/me/entitlement` → billing. Покупка: `POST /v1/billing/purchases` с `store` и непрозрачным чеком. Billing спрашивает membership, можно ли платить; наниматель при живом арендодателе — `403` `tenant_cannot_purchase` до проверки магазина. Fake-чек `ok:…` включает Premium; отказ магазина оставляет базу; повтор чека — `409`. После Premium арендодателя `same_side` проходит у обеих сторон этой квартиры, лимит квартир плательщика становится 5. Наниматель без арендодателя после своей покупки тоже приглашает второго нанимателя.
 
@@ -63,18 +66,24 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток показания: телефон → gateway `PUT .../readings/{month}` → metering. Пока есть наниматель, сдаёт сторона нанимателя; иначе жилец. Квартира только с арендодателем показание не сдаёт — `403` `cannot_submit`. Другая роль тоже `403` `cannot_submit`. Без фото ответ сразу `committed`. С фото ответ `awaiting_upload` и presigned PUT на `http://127.0.0.1:9000` с подписанными `Content-Type` и `Content-Length`. Телефон кладёт байты в RustFS и зовёт `POST /v1/objects/{objectId}/completion`. Media проверяет файл: PDF, не JPEG/PNG и размер не из резерва — `rejected` с причиной, прежняя строка месяца на месте. Успех копирует проверенные байты на ключ `objects/{id}/committed`, пишет SHA-256 и outbox `object.committed`; metering inbox делает строку текущей и пишет `reading.committed`. Повторный PUT по старому presigned URL меняет только черновик `objects/{id}`. Повторный completion и `GET /v1/objects/{objectId}` читают замороженный ключ и сверяют SHA-256; расхождение — `404`. Обрыв до completion не сохраняет показание. Вторая сторона читает то же число, дату и фото: gateway → media, media снова спрашивает membership.
 
-Поток задач месяца: телефон → gateway `GET/POST /v1/apartments/{id}/tasks` → calendar. Перед данными calendar зовёт `membership.Authorize`; нет роли на существующей квартире — `403` `not_a_member`; неизвестный UUID — `404`. Inbox `meter.registered` открывает задачу показания текущего месяца; `reading.committed` закрывает только этот счётчик. Задача платежа открывается из проекции месяца и закрывается inbox `payment.settled` (HTTP payments — R7). Участник добавляет обслуживание с названием и `due_on`; вторая сторона видит ту же задачу. После close tenant side ушедший на следующем запросе получает `403`, landlord видит задачи. Документные напоминания в публичный список не входят: OpenAPI `Task.kind` — `reading` / `payment` / `maintenance`.
+Поток задач месяца: телефон → gateway `GET/POST /v1/apartments/{id}/tasks` → calendar. Перед данными calendar зовёт `membership.Authorize`; нет роли на существующей квартире — `403` `not_a_member`; неизвестный UUID — `404`. Inbox `meter.registered` открывает задачу показания текущего месяца; `reading.committed` закрывает только этот счётчик. Задача платежа открывается из проекции месяца и закрывается inbox `payment.settled` после confirm или одностороннего submit. Участник добавляет обслуживание с названием и `due_on`; вторая сторона видит ту же задачу. `POST .../tasks/{id}/completion` закрывает открытое обслуживание и пишет `maintenance.completed`. После close tenant side ушедший на следующем запросе получает `403`, landlord видит задачи. Документные напоминания в публичный список не входят: OpenAPI `Task.kind` — `reading` / `payment` / `maintenance`.
 
 Поток дня срока: worker calendar раз в минуту спрашивает passport `ListActiveApartmentIDs`, открывает текущий месяц и выбирает открытые задачи, чей `due_on` попал в окно `[utc_today-1, utc_today+1]`. Для каждой спрашивает membership `ListMembers` сейчас и пишет outbox `task.due` с уже известными получателями. Показания — сторона, которая сдаёт; платежи — стороны, которые ещё должны закрыть месяц; обслуживание — все участники; документ — видимость и поколение tenant-стороны. Notification inbox читает предпочтения, в момент отправки зовёт identity `ListUserDevices`, сверяет локальный день самого свежего устройства с `due_on` и шлёт через порт. Ключ доставки в Postgres: пользователь, задача, локальный день, тип. Провайдеру уходит SHA-256 hex этого ключа. Выключенный тип не доставляется; задача в календаре остаётся. Следующий день нового пуша не создаёт. `document.dated` ставит напоминание за 14 дней; без даты напоминания нет. Повтор с другой датой окончания двигает `due_on` той же задачи; снятая дата закрывает напоминание; восстановленная дата открывает его снова. Локальный compose: `CALENDAR_STUB_DEBUG` / `NOTIFICATION_STUB_DEBUG`, `POST /debug/today`, `POST /debug/due`, `GET /debug/deliveries`, fake-лог `dev push dispatched` без токена.
 
 Поток предпочтений: телефон → gateway `GET/PATCH /v1/me/notification-preferences` → notification. Новый пользователь — все четыре типа включены. PATCH без поля или с `null` оставляет поле как было. Тело `null` — `400`.
+
+Поток платежа: телефон → gateway `GET/POST .../payments/{month}` → payments. Нет строки — `open`. Чек: presigned PUT, completion, inbox `object.committed` делает чек видимым обеим сторонам; двусторонний месяц остаётся открытым. Две стороны закрывает арендодатель `POST .../confirmation`. Одна сторона закрывает `POST .../submission`. Оба пути пишут `payment.settled`; calendar закрывает задачу, history дописывает «Платёж {month} подтверждён».
+
+Поток документа: телефон → gateway `POST .../documents` → documents резервирует media и прячет строку до `object.committed`, затем `document.dated`. Список отдаёт только `Visible`. Скачивание: gateway → media, media после membership зовёт documents `AuthorizeDownload`. Удаление пишет `document.dated` с `deleted`.
+
+Поток истории: факты приходят inbox. `GET .../history` → history зовёт membership и billing. База без Premium квартиры — `premium_required`. Close tenant side ленту не чистит.
 
 Gateway:
 
 ```
 internal/gateway/gateway.go
 internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [operational]
-  handler.go / content.go / auth_ops.go / passport.go / membership.go / billing.go / metering.go / media.go / calendar.go / notification.go / unimplemented.go  живые операции; остальное → 501
+  handler.go / content.go / auth_ops.go / passport.go / membership.go / billing.go / metering.go / media.go / calendar.go / payments.go / documents.go / history.go / notification.go / unimplemented.go  живые операции; landlord GET → 501
   auth.go                                         bearer JWT; публичные auth POST без токена
   errors.go                                       JSON 404/405 вместо text/plain ServeMux
 platform/idempotency                              replay Idempotency-Key после JWT
@@ -86,6 +95,9 @@ internal/gateway/internal/adapters/billinggrpc/   клиент BillingService, d
 internal/gateway/internal/adapters/meteringgrpc/  клиент MeteringService, deadline 2s
 internal/gateway/internal/adapters/mediagrpc/     клиент MediaService; download deadline 15s
 internal/gateway/internal/adapters/calendargrpc/  клиент CalendarService, deadline 2s
+internal/gateway/internal/adapters/paymentsgrpc/  клиент PaymentsService, deadline 2s
+internal/gateway/internal/adapters/documentsgrpc/ клиент DocumentsService, deadline 2s
+internal/gateway/internal/adapters/historygrpc/   клиент HistoryService, deadline 2s
 internal/gateway/internal/adapters/notificationgrpc/ клиент NotificationService, deadline 2s
 ```
 
@@ -121,9 +133,9 @@ migrations/membership/000003_invites.up.sql     invites, TTL 7×24h
 Passport:
 
 ```
-internal/passport/passport.go                   Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, BILLING_GRPC_ADDR
+internal/passport/passport.go                   Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, BILLING_GRPC_ADDR, NATS_URL
 internal/passport/internal/domain/              Apartment, Room, Appliance, Role, View, ErrXxx
-internal/passport/internal/app/                 CreateApartment, ListApartments, GetApartment, ListActiveApartmentIDs, rooms, appliances
+internal/passport/internal/app/                 CreateApartment, ListApartments, GetApartment, ListActiveApartmentIDs, rooms, appliances, ReplaceAppliance
 internal/passport/internal/adapters/postgres/   queries/*.sql -> sqlcgen/
 internal/passport/internal/adapters/membershipgrpc/
 internal/passport/internal/adapters/billinggrpc/  ApartmentLimit
@@ -132,6 +144,7 @@ internal/passport/internal/adapters/grpcserver/
 proto/passport/v1/passport.proto
 migrations/passport/000002_apartments.up.sql    apartments (id, status)
 migrations/passport/000003_rooms_appliances.up.sql  rooms, appliances (room_id nullable, FK на комнату той же квартиры)
+migrations/passport/000004…000011               River 002–008 и таблицы outbox/inbox
 ```
 
 Billing:
@@ -169,16 +182,18 @@ migrations/metering/000003…000010               River 002–008 и табли�
 Media:
 
 ```
-internal/media/media.go                         Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, S3_*, NATS_URL
-internal/media/internal/domain/                 Object, sniff JPEG/PNG, 20 MB, SHA-256
+internal/media/media.go                         Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, DOCUMENTS_GRPC_ADDR, S3_*, NATS_URL
+internal/media/internal/domain/                 Object, purpose, sniff JPEG/PNG/PDF, 20 MB, SHA-256
 internal/media/internal/app/                    ReserveObject, CompleteObject, DownloadObject
 internal/media/internal/adapters/postgres/      objects
 internal/media/internal/adapters/s3/            presign PUT (Content-Length), Put/Get/Open, EnsureBucket
 internal/media/internal/adapters/membershipgrpc/
+internal/media/internal/adapters/documentsgrpc/ AuthorizeDownload на скачивании документа
 internal/media/internal/adapters/grpcserver/    unary + stream DownloadObject
 proto/media/v1/media.proto
 migrations/media/000002_objects.up.sql
 migrations/media/000003…000010                  River 002–008 и таблицы outbox/inbox
+migrations/media/000011_receipt_document.up.sql purpose payment_receipt/document, PDF не для reading_photo
 ```
 
 Calendar:
@@ -186,7 +201,7 @@ Calendar:
 ```
 internal/calendar/calendar.go                   Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, PASSPORT_GRPC_ADDR, NATS_URL, CALENDAR_STUB_DEBUG
 internal/calendar/internal/domain/              Task, recipients, last day of month, reminder = expiry−14
-internal/calendar/internal/app/                 ListTasks, CreateMaintenanceTask, Inbox, Sweep, RequestDue
+internal/calendar/internal/app/                 ListTasks, CreateMaintenanceTask, CompleteMaintenanceTask, Inbox, Sweep, RequestDue
 internal/calendar/internal/adapters/postgres/   apartments, meters, tasks, document_facts
 internal/calendar/internal/adapters/membershipgrpc/
 internal/calendar/internal/adapters/passportgrpc/  Lookup after Authorize deny; ListActive for sweep
@@ -196,6 +211,54 @@ internal/calendar/internal/adapters/grpcserver/
 proto/calendar/v1/calendar.proto
 migrations/calendar/000002_tasks.up.sql
 migrations/calendar/000003…000010               River 002–008 и таблицы outbox/inbox
+```
+
+Payments:
+
+```
+internal/payments/payments.go                   Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, MEDIA_GRPC_ADDR, NATS_URL
+internal/payments/internal/domain/              Month, Payment, TwoSides, ErrXxx
+internal/payments/internal/app/                 GetPayment, AttachReceipt, SubmitPayment, ConfirmPayment, CommitReceipt
+internal/payments/internal/adapters/postgres/   payments, payment_uploads
+internal/payments/internal/adapters/membershipgrpc/
+internal/payments/internal/adapters/mediagrpc/  Reserve receipt
+internal/payments/internal/adapters/natsx/      inbox object.committed / object.rejected
+internal/payments/internal/adapters/grpcserver/
+proto/payments/v1/payments.proto
+migrations/payments/000002_month_payments.up.sql
+migrations/payments/000003…000010               River 002–008 и таблицы outbox/inbox
+```
+
+Documents:
+
+```
+internal/documents/documents.go                 Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, MEDIA_GRPC_ADDR, NATS_URL
+internal/documents/internal/domain/             Document, Visible, CanDelete, ErrXxx
+internal/documents/internal/app/                ListDocuments, CreateDocument, DeleteDocument, AuthorizeDownload, CommitFile
+internal/documents/internal/adapters/postgres/  documents
+internal/documents/internal/adapters/membershipgrpc/
+internal/documents/internal/adapters/mediagrpc/ Reserve document
+internal/documents/internal/adapters/natsx/     inbox object.committed / object.rejected
+internal/documents/internal/adapters/grpcserver/
+proto/documents/v1/documents.proto
+migrations/documents/000002_documents.up.sql
+migrations/documents/000003…000010              River 002–008 и таблицы outbox/inbox
+```
+
+History:
+
+```
+internal/history/history.go                     Config: DATABASE_URL, MEMBERSHIP_GRPC_ADDR, BILLING_GRPC_ADDR, NATS_URL
+internal/history/internal/domain/               Entry, kind, stored text
+internal/history/internal/app/                  ListHistory, Inbox
+internal/history/internal/adapters/postgres/    history_entries UNIQUE(apartment_id, source_key)
+internal/history/internal/adapters/membershipgrpc/
+internal/history/internal/adapters/billinggrpc/ HasPremium
+internal/history/internal/adapters/natsx/       appliance.replaced, maintenance.completed, payment.settled
+internal/history/internal/adapters/grpcserver/
+proto/history/v1/history.proto
+migrations/history/000002_entries.up.sql
+migrations/history/000003…000010                River 002–008 и таблицы outbox/inbox
 ```
 
 Notification:
