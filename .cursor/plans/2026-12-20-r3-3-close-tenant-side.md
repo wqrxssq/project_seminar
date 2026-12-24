@@ -59,6 +59,7 @@ c4 «Закрыть сторону нанимателя»: только owner а
 - [x] 2026-12-20 — шаг 9: architecture, notes, README, правило контракта.
 - [x] 2026-12-20 — шаг 10: `make -C backend check-all` зелёный, e2e 77 passed.
 - [x] 2026-12-20 — verifier PASS. PR #22 открыт в стеке с #20: https://github.com/wqrxssq/project_seminar/pull/22. Merge нет, roadmap не отмечен.
+- [x] 2026-12-23 — PR #22 влит в master.
 
 ## Surprises & Discoveries
 
@@ -80,4 +81,4 @@ c4 «Закрыть сторону нанимателя»: только owner а
 
 Не сделано (вне среза): комнаты (R3.4), billing (R4), фильтр документов по поколению (R7), календарь (R6).
 
-Улучшить позже: documents в R7 читает `Authorize.tenant_generation`; calendar в R6 видит пустой список нанимателей после close. Roadmap R3.3 отмечается после merge. PR: https://github.com/wqrxssq/project_seminar/pull/22.
+Улучшить позже: documents в R7 читает `Authorize.tenant_generation`; calendar в R6 видит пустой список нанимателей после close. PR #22 влит: https://github.com/wqrxssq/project_seminar/pull/22.

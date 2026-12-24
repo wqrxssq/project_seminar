@@ -51,6 +51,7 @@ c4: passport владеет квартирой, комнатами и техни
 - [x] 2026-12-20 — шаг 9: architecture, notes, README, правило контракта.
 - [x] 2026-12-20 — шаг 10: `make -C backend check-all` зелёный, e2e 85 passed.
 - [x] 2026-12-20 — verifier PASS. PR #23 открыт в стеке с #22: https://github.com/wqrxssq/project_seminar/pull/23. Merge нет, roadmap не отмечен.
+- [x] 2026-12-23 — PR #23 влит в master.
 
 ## Surprises & Discoveries
 
@@ -70,4 +71,4 @@ c4: passport владеет квартирой, комнатами и техни
 
 Не сделано (вне среза): `appliance.replaced` и history (R7), счётчики (R5), billing (R4).
 
-Улучшить позже: history в R7 слушает замену техники; passport тогда получит outbox/River. Roadmap R3.4 отмечается после merge. PR: https://github.com/wqrxssq/project_seminar/pull/23.
+Улучшить позже: history в R7 слушает замену техники; passport тогда получит outbox/River. PR #23 влит: https://github.com/wqrxssq/project_seminar/pull/23.

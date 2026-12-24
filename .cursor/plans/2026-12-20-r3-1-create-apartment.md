@@ -61,6 +61,7 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 - [x] 2026-12-20 — шаг 12: `make -C backend check-all` зелёный.
 - [x] 2026-12-20 — verifier FAIL закрыт: компенсация на WithoutCancel, recovery provisioning, маппинг membership, e2e 401/400. `check-all` снова зелёный.
 - [x] 2026-12-20 — verifier PASS. PR #19 открыт: https://github.com/wqrxssq/project_seminar/pull/19. Merge нет, roadmap не отмечен.
+- [x] 2026-12-23 — PR #19 влит в master.
 
 ## Surprises & Discoveries
 
@@ -86,4 +87,4 @@ R1 и R2 в `master` (`4d97dcc`). `membership`, `passport` и `billing` — `pro
 
 Сделано: вошедший пользователь создаёт квартиру ролью landlord/tenant/resident, становится единственным owner стороны, видит пустой паспорт в списке и get. Чужой пользователь получает 403, неизвестный id — 404. Комнаты, приглашения и billing HTTP остаются 501. Лимит квартир — always-allow stub до R4.
 
-Не входит в этот срез: R3.2–R3.4, настоящий billing, события apartment.created. Roadmap R3.1 отмечается после merge. PR: https://github.com/wqrxssq/project_seminar/pull/19.
+Не входит в этот срез: R3.2–R3.4, настоящий billing, события apartment.created. PR #19 влит: https://github.com/wqrxssq/project_seminar/pull/19.
