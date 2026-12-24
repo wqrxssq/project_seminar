@@ -2,7 +2,7 @@
 
 - Ветка: `feat/metering-readings-media`
 - Шаг roadmap: R5
-- Статус: in progress
+- Статус: done
 - Требования: FR-9, FR-10, NFR-3, NFR-5, NFR-6, NFR-13, NFR-14, NFR-15; US-9, US-10; TC-13, TC-14, TC-29, TC-30; `docs/c4.md` (metering, media, «Сдать показание»)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -40,7 +40,7 @@
 - [x] 7. Compose: gRPC metering/media, membership/media у соседей, публичный S3 endpoint для телефона, бакет `media`. Проверка: стек healthy.
 - [x] 8. E2e TC-13, TC-14, TC-29 (обрыв до completion), TC-30 (чужой и ушедший), 401, schemathesis. 501-пример идемпотентности переезжает на calendar/payments/documents. `IMPLEMENTED` дополняется. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 9. Документация: `architecture.md`, `notes.md`, `backend/README.md`, `24-api-contract.mdc`. Roadmap не отмечать.
-- [ ] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
+- [x] 10. `make -C backend check-all`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора.
 
 ## Приёмка
 
@@ -65,6 +65,7 @@
 - [x] 2026-12-24 — шаг 7: compose gRPC metering/media, `S3_PUBLIC_ENDPOINT`, healthcheck `/health/ready`. Стек healthy.
 - [x] 2026-12-24 — шаг 8: e2e TC-13/14/29/30, 401, schemathesis. OpenAPI GET metering/media документирует 400 на битый UUID; `value` — `format: double`.
 - [x] 2026-12-24 — шаг 9: architecture, notes, README, правило контракта. Roadmap не отмечен.
+- [x] 2026-12-24 — шаг 10: `check-all` зелёный, e2e 111 passed. Стек остановлен.
 
 ## Surprises & Discoveries
 
@@ -86,4 +87,8 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: hexagonal metering и media; счётчики FR-9 и показания месяца FR-10; presigned PUT через `aws-sdk-go-v2/service/s3` v1.119.3; completion и `object.committed` / `object.rejected`; скачивание через gateway после повторного `Authorize`; `meter.registered` и `reading.committed` из outbox metering. TC-13, TC-14, TC-29, TC-30. `check-all` зелёный, e2e 111 passed.
+
+Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. Roadmap R5 отмечается после merge.
+
+Улучшить позже: gateway сейчас буферизует скачивание до 20 МБ вместо проксирования stream; calendar потребит события в R6.
