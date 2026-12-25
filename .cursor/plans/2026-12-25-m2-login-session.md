@@ -75,4 +75,4 @@
 
 ## Outcomes & Retrospective
 
-Сделано: вход по телефону и OTP, сессия переживает reload, выход, `PUT /v1/me/devices` с timezone. Публичный 401 на неверном коде больше не запускает refresh. Живая проверка на Expo web: код читали из `docker compose -p kvartirnik logs identity` (`msg=dev sms dispatched`). На web устройство записалось как `platform=ios`, `timezone=Europe/Moscow`, stub `web-ui-stub`. Сторис и квартиры не трогали: это M3 и M4. Настоящий push-токен — M16. Roadmap M2 остаётся `[ ]` до merge.
+Сделано: вход по телефону и OTP, сессия переживает reload, выход, `PUT /v1/me/devices` с timezone. Публичный 401 на неверном коде больше не запускает refresh. Живая проверка на Expo web: код читали из `docker compose -p kvartirnik logs identity` (`msg=dev sms dispatched`). На web устройство записалось как `platform=ios`, `timezone=Europe/Moscow`, stub `web-ui-stub`. Сторис и квартиры не трогали: это M3 и M4. Настоящий push-токен — M16. Roadmap M2 остаётся `[ ]` до merge. Открытый PR: https://github.com/wqrxssq/project_seminar/pull/45. Verifier PASS.
