@@ -2,7 +2,7 @@
 
 - Ветка: `feat/platform-prod-profile`
 - Шаг roadmap: R9.4
-- Статус: in progress
+- Статус: done
 - Требования: R9.4 roadmap; локальный compose и e2e остаются на draft-секретах и `*_STUB_DEBUG`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -57,6 +57,7 @@
 - [x] 2026-12-25 — шаг 3: проверка в `process.Main` и `Run`, compose `APP_ENV=local`.
 - [x] 2026-12-25 — шаг 4: ADR 0018 и документация.
 - [x] 2026-12-25 — шаг 5: `make -C backend check-all` зелёный, e2e 161 passed, стек остановлен.
+- [x] 2026-12-25 — verifier FAIL: `DATABASE_URL` через `pgx.ParseConfig`; повторный `check-all` зелёный.
 
 ## Surprises & Discoveries
 
@@ -73,4 +74,4 @@
 
 ## Outcomes & Retrospective
 
-Сделано: профиль `APP_ENV=production`, общая проверка `platform/profile`, отказ старта при draft JWT/Postgres/OTP/S3 и `*_STUB_DEBUG`, compose остаётся `APP_ENV=local` с черновиками. Документированы переменные стенда без настоящих секретов. Живые SMS/store/push не запрещались. Kubernetes не входил. Roadmap не отмечен до merge.
+Сделано: профиль `APP_ENV=production`, общая проверка `platform/profile`, отказ старта при draft JWT/Postgres/OTP/S3 и `*_STUB_DEBUG`, compose остаётся `APP_ENV=local` с черновиками. Пароль `DATABASE_URL` читается `pgx.ParseConfig` (URL, query, keyword). Документированы переменные стенда без настоящих секретов. Живые SMS/store/push не запрещались. Kubernetes не входил. Roadmap не отмечен до merge.
