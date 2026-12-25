@@ -27,7 +27,7 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
+- [x] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
 - [ ] 2. ADR 0015: orval 8.55.0 + fetch, без хуков Query. Проверка: генерация `pnpm gen:api` и `pnpm typecheck`.
 - [ ] 3. `gen:api`, pin orval, generated в `src/api/generated/`. Проверка: `pnpm typecheck`, повторный `gen:api` без diff.
 - [ ] 4. Query, secure-store + web fallback, mutator: bearer, Idempotency-Key, refresh один раз. Проверка: `pnpm check`, unit-тесты refresh на mock fetch.
@@ -46,6 +46,7 @@
 ## Progress
 
 - [x] 2026-12-25 15:20 — ресёрч: orval 8.55.0 сгенерировал клиент из `openapi.yaml`, `pnpm typecheck` зелёный на TypeScript 6.0.3. Ветка `feat/mobile-data-scaffold` от `docs/plans-roadmap-detail` @ 99dbd54.
+- [x] 2026-12-25 15:25 — шаг 1, коммит `docs(plans): add m1 data scaffold execplan`.
 
 ## Surprises & Discoveries
 
