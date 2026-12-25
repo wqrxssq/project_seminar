@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BillingService_GetEntitlement_FullMethodName = "/billing.v1.BillingService/GetEntitlement"
-	BillingService_SubmitPurchase_FullMethodName = "/billing.v1.BillingService/SubmitPurchase"
-	BillingService_ApartmentLimit_FullMethodName = "/billing.v1.BillingService/ApartmentLimit"
-	BillingService_HasPremium_FullMethodName     = "/billing.v1.BillingService/HasPremium"
+	BillingService_GetEntitlement_FullMethodName         = "/billing.v1.BillingService/GetEntitlement"
+	BillingService_SubmitPurchase_FullMethodName         = "/billing.v1.BillingService/SubmitPurchase"
+	BillingService_ApartmentLimit_FullMethodName         = "/billing.v1.BillingService/ApartmentLimit"
+	BillingService_HasPremium_FullMethodName             = "/billing.v1.BillingService/HasPremium"
+	BillingService_ApplyStoreNotification_FullMethodName = "/billing.v1.BillingService/ApplyStoreNotification"
 )
 
 // BillingServiceClient is the client API for BillingService service.
@@ -36,6 +37,8 @@ type BillingServiceClient interface {
 	SubmitPurchase(ctx context.Context, in *SubmitPurchaseRequest, opts ...grpc.CallOption) (*SubmitPurchaseResponse, error)
 	ApartmentLimit(ctx context.Context, in *ApartmentLimitRequest, opts ...grpc.CallOption) (*ApartmentLimitResponse, error)
 	HasPremium(ctx context.Context, in *HasPremiumRequest, opts ...grpc.CallOption) (*HasPremiumResponse, error)
+	// ApplyStoreNotification renews or revokes Premium from App Store or Google Play.
+	ApplyStoreNotification(ctx context.Context, in *ApplyStoreNotificationRequest, opts ...grpc.CallOption) (*ApplyStoreNotificationResponse, error)
 }
 
 type billingServiceClient struct {
@@ -86,6 +89,16 @@ func (c *billingServiceClient) HasPremium(ctx context.Context, in *HasPremiumReq
 	return out, nil
 }
 
+func (c *billingServiceClient) ApplyStoreNotification(ctx context.Context, in *ApplyStoreNotificationRequest, opts ...grpc.CallOption) (*ApplyStoreNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplyStoreNotificationResponse)
+	err := c.cc.Invoke(ctx, BillingService_ApplyStoreNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BillingServiceServer is the server API for BillingService service.
 // All implementations must embed UnimplementedBillingServiceServer
 // for forward compatibility.
@@ -97,6 +110,8 @@ type BillingServiceServer interface {
 	SubmitPurchase(context.Context, *SubmitPurchaseRequest) (*SubmitPurchaseResponse, error)
 	ApartmentLimit(context.Context, *ApartmentLimitRequest) (*ApartmentLimitResponse, error)
 	HasPremium(context.Context, *HasPremiumRequest) (*HasPremiumResponse, error)
+	// ApplyStoreNotification renews or revokes Premium from App Store or Google Play.
+	ApplyStoreNotification(context.Context, *ApplyStoreNotificationRequest) (*ApplyStoreNotificationResponse, error)
 	mustEmbedUnimplementedBillingServiceServer()
 }
 
@@ -118,6 +133,9 @@ func (UnimplementedBillingServiceServer) ApartmentLimit(context.Context, *Apartm
 }
 func (UnimplementedBillingServiceServer) HasPremium(context.Context, *HasPremiumRequest) (*HasPremiumResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method HasPremium not implemented")
+}
+func (UnimplementedBillingServiceServer) ApplyStoreNotification(context.Context, *ApplyStoreNotificationRequest) (*ApplyStoreNotificationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyStoreNotification not implemented")
 }
 func (UnimplementedBillingServiceServer) mustEmbedUnimplementedBillingServiceServer() {}
 func (UnimplementedBillingServiceServer) testEmbeddedByValue()                        {}
@@ -212,6 +230,24 @@ func _BillingService_HasPremium_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BillingService_ApplyStoreNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyStoreNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServiceServer).ApplyStoreNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BillingService_ApplyStoreNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServiceServer).ApplyStoreNotification(ctx, req.(*ApplyStoreNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BillingService_ServiceDesc is the grpc.ServiceDesc for BillingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -234,6 +270,10 @@ var BillingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "HasPremium",
 			Handler:    _BillingService_HasPremium_Handler,
+		},
+		{
+			MethodName: "ApplyStoreNotification",
+			Handler:    _BillingService_ApplyStoreNotification_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

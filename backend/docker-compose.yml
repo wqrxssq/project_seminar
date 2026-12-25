@@ -133,6 +133,8 @@ services:
       DATABASE_URL: "postgres://billing:billing-draft@billing-db:5432/billing?sslmode=disable"
       MEMBERSHIP_GRPC_ADDR: "membership:9090"
       STORE_ADAPTER: "fake"
+      STORE_NOTIFY_SECRET: "billing-notify-draft"
+      BILLING_STUB_DEBUG: "true"
 
     depends_on:
       billing-db:

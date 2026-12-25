@@ -80,3 +80,51 @@ func TestReceiptUniquenessIsEnforcedBySchema(t *testing.T) {
 	require.ErrorAs(t, err, &pgErr)
 	assert.Equal(t, "23505", pgErr.Code)
 }
+
+func TestPremiumRequiresExpiry(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "billing")
+	_, err := pool.Exec(t.Context(),
+		`INSERT INTO entitlements (user_id, plan) VALUES ($1, 'premium')`,
+		userA,
+	)
+	require.Error(t, err)
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, err, &pgErr)
+	assert.Equal(t, "23514", pgErr.Code)
+}
+
+func TestRenewRevokeAndNotificationIdempotency(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "billing")
+	repo := postgres.NewRepository(pool)
+	tx := platformpg.NewTxManager(pool)
+	userID, err := domain.ParseUserID(userA)
+	require.NoError(t, err)
+	expires := time.Now().UTC().AddDate(0, 1, 0)
+
+	err = tx.WithinTx(t.Context(), func(ctx context.Context) error {
+		return repo.GrantPremium(ctx, userID, domain.StoreGooglePlay, "ok:life", expires)
+	})
+	require.NoError(t, err)
+
+	found, err := repo.UserByReceipt(t.Context(), domain.StoreGooglePlay, "ok:life")
+	require.NoError(t, err)
+	assert.Equal(t, userID, found)
+
+	later := expires.AddDate(0, 1, 0)
+	require.NoError(t, repo.SetPremiumUntil(t.Context(), userID, later))
+	rec, err := repo.GetRecord(t.Context(), userID)
+	require.NoError(t, err)
+	assert.True(t, rec.ExpiresAt.After(expires.Add(-time.Second)))
+
+	require.NoError(t, repo.RememberNotification(t.Context(), domain.StoreGooglePlay, "msg-1"))
+	err = repo.RememberNotification(t.Context(), domain.StoreGooglePlay, "msg-1")
+	require.ErrorIs(t, err, app.ErrNotificationSeen)
+
+	require.NoError(t, repo.RevokePremium(t.Context(), userID))
+	rec, err = repo.GetRecord(t.Context(), userID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.PlanBase, rec.Plan)
+	assert.True(t, rec.ExpiresAt.IsZero())
+}

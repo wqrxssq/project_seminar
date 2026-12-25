@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/grpcserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/notifyfake"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/storefake"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/domain"
@@ -48,6 +49,13 @@ func TestGetEntitlementAndPurchase(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.AlreadyExists, status.Code(err))
+
+	_, err = client.ApplyStoreNotification(rpcCtx(t), &billingv1.ApplyStoreNotificationRequest{
+		Store:   "app_store",
+		Payload: []byte(`{"signedPayload":"{}"}`),
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
 func TestSubmitPurchaseTenantRefused(t *testing.T) {
@@ -85,6 +93,7 @@ func start(t *testing.T, members fakeMembership) billingv1.BillingServiceClient 
 		app.NewSubmitPurchase(store, passthroughTx{}, storefake.New(), members, now),
 		app.NewApartmentLimit(store, now),
 		app.NewHasPremium(store, now),
+		app.NewApplyStoreNotification(store, passthroughTx{}, notifyfake.New("draft-secret"), now),
 		logger,
 	)
 
