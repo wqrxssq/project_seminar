@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet } from 'react-native';
+import { Image, Pressable, StyleSheet } from 'react-native';
 
 import { queryKeys } from '@/api/client';
 import type { Reading } from '@/api/generated/models';
@@ -30,7 +30,10 @@ import {
 } from '@/features/meters/api';
 import { meterKindKey, meterTitle } from '@/features/meters/meter-label';
 import { readingValueOf, type ReadingFormValues } from '@/features/meters/schemas';
-import { minTouchTarget } from '@/shared/theme/tokens';
+import { getFilePicker } from '@/services/file-picker';
+import { downloadObject, ObjectTransferError } from '@/services/object-upload';
+import { blobToDataUri, FilePickError, type PickedFile } from '@/services/picked-file';
+import { minTouchTarget, photoPreviewSize, radius } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { Screen } from '@/shared/ui/screen';
@@ -52,6 +55,7 @@ export function MeterReadingScreen() {
   const today = useMemo(() => localIsoDate(), []);
   const currentMonth = monthOf(today);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pickedPhoto, setPickedPhoto] = useState<PickedFile | null>(null);
 
   const apartmentQuery = useQuery({
     queryKey: queryKeys.apartment(apartmentId ?? ''),
@@ -109,17 +113,22 @@ export function MeterReadingScreen() {
         monthOf(readOn),
         readingValueOf(values.value),
         readOn,
+        pickedPhoto ?? undefined,
       );
     },
     onSuccess: async (reading) => {
       if (!apartmentId || !meterId) {
         return;
       }
+      setPickedPhoto(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.readings(apartmentId, meterId) }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.reading(apartmentId, meterId, reading.month),
         }),
+        reading.photo_object_id
+          ? queryClient.invalidateQueries({ queryKey: queryKeys.object(reading.photo_object_id) })
+          : Promise.resolve(),
       ]);
     },
   });
@@ -128,6 +137,18 @@ export function MeterReadingScreen() {
   const title = meter ? meterTitle(meter, t(meterKindKey(meter.kind))) : t('meters.readingTitle');
   const readings = readingsQuery.data ?? [];
   const monthReading = monthQuery.data ?? currentMonthReading(readings, currentMonth) ?? null;
+  const photoObjectId = monthReading?.photo_object_id ?? null;
+  const photoQuery = useQuery({
+    queryKey: queryKeys.object(photoObjectId ?? ''),
+    queryFn: async () => {
+      if (!photoObjectId) {
+        throw new ObjectTransferError('missing_object');
+      }
+      return blobToDataUri(await downloadObject(photoObjectId));
+    },
+    enabled: photoObjectId !== null,
+  });
+  const photoUri = photoQuery.data ?? null;
   const maySubmit =
     apartmentQuery.data !== undefined &&
     canSubmitReadings(apartmentQuery.data.role, apartmentQuery.data.members);
@@ -189,6 +210,13 @@ export function MeterReadingScreen() {
                   date: formatReadOn(monthReading.read_on),
                 })}
               </Text>
+              {photoUri ? (
+                <Image
+                  accessibilityLabel={t('meters.photoAlt')}
+                  source={{ uri: photoUri }}
+                  style={styles.photo}
+                />
+              ) : null}
             </Card>
           ) : (
             <Text>{t('meters.emptyMonth')}</Text>
@@ -207,23 +235,62 @@ export function MeterReadingScreen() {
               </Card>
             ))}
           {maySubmit ? (
-            <ReadingForm
-              defaultReadOn={today}
-              pending={submit.isPending}
-              onSubmit={async (values) => {
-                setActionError(null);
-                try {
-                  await submit.mutateAsync(values);
-                } catch (error) {
-                  if (error instanceof MetersRequestError && error.code === 'cannot_submit') {
-                    setActionError(t('meters.errors.cannotSubmit'));
-                  } else {
-                    setActionError(t('meters.errors.saveReading'));
+            <>
+              <Button
+                label={t('meters.attachPhoto')}
+                variant="secondary"
+                disabled={submit.isPending}
+                onPress={() => {
+                  void (async () => {
+                    setActionError(null);
+                    try {
+                      const picked = await getFilePicker().pickPhoto();
+                      if (picked) {
+                        setPickedPhoto(picked);
+                      }
+                    } catch (error) {
+                      if (error instanceof FilePickError) {
+                        setActionError(t('meters.errors.pickPhoto'));
+                        return;
+                      }
+                      setActionError(t('meters.errors.pickPhoto'));
+                    }
+                  })();
+                }}
+              />
+              {pickedPhoto ? (
+                <>
+                  <Text>{t('meters.photoSelected')}</Text>
+                  <Button
+                    label={t('meters.clearPhoto')}
+                    variant="secondary"
+                    disabled={submit.isPending}
+                    onPress={() => {
+                      setPickedPhoto(null);
+                    }}
+                  />
+                </>
+              ) : null}
+              <ReadingForm
+                defaultReadOn={today}
+                pending={submit.isPending}
+                onSubmit={async (values) => {
+                  setActionError(null);
+                  try {
+                    await submit.mutateAsync(values);
+                  } catch (error) {
+                    if (error instanceof MetersRequestError && error.code === 'cannot_submit') {
+                      setActionError(t('meters.errors.cannotSubmit'));
+                    } else if (pickedPhoto) {
+                      setActionError(t('meters.errors.savePhoto'));
+                    } else {
+                      setActionError(t('meters.errors.saveReading'));
+                    }
+                    throw error;
                   }
-                  throw error;
-                }
-              }}
-            />
+                }}
+              />
+            </>
           ) : (
             <Text>{t('meters.viewOnly')}</Text>
           )}
@@ -239,6 +306,12 @@ const styles = StyleSheet.create({
     minHeight: minTouchTarget,
     minWidth: minTouchTarget,
     justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  photo: {
+    width: photoPreviewSize,
+    height: photoPreviewSize,
+    borderRadius: radius.md,
     alignSelf: 'flex-start',
   },
 });

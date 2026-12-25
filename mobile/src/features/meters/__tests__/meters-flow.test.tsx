@@ -13,6 +13,8 @@ import Verify from '@/app/verify';
 import NotFound from '@/app/+not-found';
 import { clearPendingPhone } from '@/features/auth/pending-phone';
 import { localIsoDate, monthOf } from '@/features/meters/calendar';
+import { setFilePickerForTests } from '@/services/file-picker';
+import { stubJpegFile } from '@/services/file-picker-stub';
 import { useSessionStore } from '@/stores/session-store';
 import '@/shared/i18n';
 
@@ -43,8 +45,15 @@ type Reading = {
   month: string;
   value: number;
   read_on: string;
-  status: 'committed';
-  photo_object_id: null;
+  status: 'committed' | 'awaiting_upload';
+  photo_object_id: string | null;
+};
+
+const photoObjectId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+const photoUpload = {
+  method: 'PUT',
+  url: `http://127.0.0.1:9000/media/objects/${photoObjectId}`,
+  headers: { 'Content-Type': 'image/jpeg', 'Content-Length': '4' },
 };
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -97,11 +106,13 @@ describe('meters and readings without photo', () => {
     queryClient.clear();
     queryClient.setDefaultOptions({ queries: { retry: false } });
     clearPendingPhone();
+    setFilePickerForTests(null);
     useSessionStore.getState().setStatus('unknown');
   });
 
   afterEach(() => {
     queryClient.setDefaultOptions({ queries: { retry: 1 } });
+    setFilePickerForTests(null);
   });
 
   it('renders five meters from GET meters', async () => {
@@ -402,5 +413,182 @@ describe('meters and readings without photo', () => {
       screen.getByText('Сейчас показание сдаёт другая сторона. Здесь видно сохранённую запись.'),
     ).toBeOnTheScreen();
     expect(putCalls).toEqual([]);
+  });
+
+  it('submits a JPEG photo, completes the upload and shows the downloaded bytes', async () => {
+    const jpeg = await stubJpegFile();
+    setFilePickerForTests({
+      pickPhoto: async () => jpeg,
+      pickDocument: async () => jpeg,
+    });
+    let readings: Reading[] = [];
+    let monthGets = 0;
+    const putBodies: unknown[] = [];
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
+        return jsonResponse(
+          200,
+          apartmentBody('tenant', [{ user_id: userId, role: 'tenant', owner: true }]),
+        );
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [{ id: electricityId, kind: 'electricity' }] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(200, { readings });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'GET'
+      ) {
+        monthGets += 1;
+        const current = readings.find((reading) => reading.month === month);
+        if (!current || current.status !== 'committed') {
+          return jsonResponse(404, { error: { code: 'not_found', message: 'reading not found' } });
+        }
+        return jsonResponse(200, current);
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'PUT'
+      ) {
+        const body = JSON.parse(String(init?.body)) as {
+          value: number;
+          read_on: string;
+          photo?: { content_type: string; byte_size: number };
+        };
+        expect(body.photo).toEqual({ content_type: 'image/jpeg', byte_size: jpeg.byteSize });
+        putBodies.push(body);
+        const pending: Reading = {
+          meter_id: electricityId,
+          month,
+          value: body.value,
+          read_on: body.read_on,
+          status: 'awaiting_upload',
+          photo_object_id: photoObjectId,
+        };
+        readings = [pending];
+        return jsonResponse(200, { reading: pending, upload: photoUpload });
+      }
+      if (url === photoUpload.url && method === 'PUT') {
+        return new Response(null, { status: 200 });
+      }
+      if (url.endsWith(`/v1/objects/${photoObjectId}/completion`) && method === 'POST') {
+        readings = [
+          {
+            meter_id: electricityId,
+            month,
+            value: 77,
+            read_on: today,
+            status: 'committed',
+            photo_object_id: photoObjectId,
+          },
+        ];
+        return jsonResponse(200, { object_id: photoObjectId, status: 'committed' });
+      }
+      if (url.endsWith(`/v1/objects/${photoObjectId}`) && method === 'GET') {
+        return new Response(jpeg.blob, {
+          status: 200,
+          headers: { 'Content-Type': 'image/jpeg' },
+        });
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
+
+    await renderMeter(electricityId);
+    await waitFor(() => {
+      expect(screen.getByRole('header', { name: 'Электричество' })).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Приложить фото' }));
+    await waitFor(() => {
+      expect(screen.getByText('Фото выбрано')).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Показание'), '77');
+    await fireEvent.press(screen.getByRole('button', { name: 'Сдать показание' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Текущее показание: 77/)).toBeOnTheScreen();
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Фото показания')).toBeOnTheScreen();
+    });
+    expect(putBodies).toHaveLength(1);
+    expect(monthGets).toBeGreaterThan(0);
+  });
+
+  it('does not treat a dropped photo upload as a saved reading', async () => {
+    const jpeg = await stubJpegFile();
+    setFilePickerForTests({
+      pickPhoto: async () => jpeg,
+      pickDocument: async () => jpeg,
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
+        return jsonResponse(
+          200,
+          apartmentBody('tenant', [{ user_id: userId, role: 'tenant', owner: true }]),
+        );
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [{ id: electricityId, kind: 'electricity' }] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(200, { readings: [] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(404, { error: { code: 'not_found', message: 'reading not found' } });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'PUT'
+      ) {
+        const pending: Reading = {
+          meter_id: electricityId,
+          month,
+          value: 12,
+          read_on: today,
+          status: 'awaiting_upload',
+          photo_object_id: photoObjectId,
+        };
+        return jsonResponse(200, { reading: pending, upload: photoUpload });
+      }
+      if (url === photoUpload.url && method === 'PUT') {
+        return new Response(null, { status: 500 });
+      }
+      if (url.includes('/completion')) {
+        throw new Error('completion must not run after a dropped PUT');
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
+
+    await renderMeter(electricityId);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Приложить фото' })).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Приложить фото' }));
+    await waitFor(() => {
+      expect(screen.getByText('Фото выбрано')).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Показание'), '12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Сдать показание' }));
+    await waitFor(() => {
+      expect(
+        screen.getByText('Не получилось сохранить фото. Показание не записано.'),
+      ).toBeOnTheScreen();
+    });
+    expect(screen.getByText('За этот месяц показания ещё нет.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Текущее показание:/)).not.toBeOnTheScreen();
   });
 });
