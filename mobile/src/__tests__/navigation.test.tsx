@@ -9,6 +9,7 @@ import Members from '@/app/apartments/[apartmentId]/members';
 import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Invite from '@/app/invites/[code]';
 import Index from '@/app/index';
+import Landlord from '@/app/landlord';
 import NotFound from '@/app/+not-found';
 import SignIn from '@/app/sign-in';
 import Stories from '@/app/stories/index';
@@ -29,6 +30,7 @@ const routes = {
   'apartments/[apartmentId]/documents': Documents,
   'apartments/[apartmentId]/members': Members,
   'apartments/[apartmentId]/meters/[meterId]': MeterReading,
+  landlord: Landlord,
   'invites/[code]': Invite,
   'sign-in': SignIn,
   verify: Verify,
@@ -114,6 +116,13 @@ describe('navigation', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Участники и приглашения' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps unsigned users off the landlord board', async () => {
+    await renderApp('/landlord');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Учёт квартир' })).not.toBeOnTheScreen();
   });
 
   it('sends unsigned users from an invite link to sign-in', async () => {

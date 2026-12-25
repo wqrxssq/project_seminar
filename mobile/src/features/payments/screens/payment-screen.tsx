@@ -106,6 +106,7 @@ export function PaymentScreen() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.payment(apartmentId, month) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks(apartmentId, month) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.landlordBoard(month) }),
     ]);
   };
 
