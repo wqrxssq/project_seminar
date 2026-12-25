@@ -37,9 +37,10 @@
 ## Progress
 
 - [x] 2026-12-25 14:45 — `master` на `26f1778`, стек R6–R8 влит, открыт только Dependabot #32.
-- [x] 2026-12-25 14:55 — `roadmap.md` переписан: R6–R8 `[x]`, добавлены R9, R10, M1–M19, P, H1–H6. `architecture.md` и `backend/README.md` больше не обещают «оставшиеся таблицы доменов».
+- [x] 2026-12-25 14:55 — `roadmap.md` переписан: R6–R8 `[x]`, добавлены R9, R10, M1–M19, P, H1–H7. `architecture.md` и `backend/README.md` больше не обещают «оставшиеся таблицы доменов».
 - [x] 2026-12-25 15:00 — `make -C backend check` зелёный.
 - [x] 2026-12-25 15:10 — verifier PASS. По замечаниям без блокера: H7 для трейсов NATS, README R10.4, `30-mobile.mdc` больше не называет `openapi-typescript` текущим генератором.
+- [x] 2026-12-25 15:20 — повторный verifier PASS. Поправлены пример пререквизита в `drive-plan/reference.md` и строка Progress про H1–H7.
 
 ## Surprises & Discoveries
 
