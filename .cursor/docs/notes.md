@@ -2,6 +2,12 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Публичный `POST /v1/auth/sessions` с неверным OTP отвечает 401**. Mutator не должен refresh: иначе при живом refresh сессия ротируется или чистится. Публичные пути: `/v1/auth/codes`, `/v1/auth/sessions`, `/v1/auth/sessions/refresh`.
+- 2026-12-25 — **`Stack.Protected` без `redirectTo` не пускает на `/sign-in`**. При заходе на защищённый `/` Expo Router пишет, что guard блокирует маршрут. Нужен `redirectTo="sign-in"` / `"index"` именами маршрутов, не ссылками.
+- 2026-12-25 — **После новых файлов в `src/app/` typed routes устаревают**. Локальный `tsc` читает `.expo/types/router.d.ts`. Обновить: `pnpm exec expo customize tsconfig.json`.
+- 2026-12-25 — **Повторный запрос кода в cooldown 60 с всё равно 202**, новый SMS не уходит. Для UI-проверки бери уникальный номер и читай последний `dev sms dispatched` из `docker compose -p kvartirnik logs identity`.
+- 2026-12-25 — **Web stub устройства M2**: `platform=ios`, `push_token=web-ui-stub`. Native до M16: `m2-native-stub`. Это не APNs/FCM. Timezone — `Intl.DateTimeFormat().resolvedOptions().timeZone`, иначе `UTC`.
+- 2026-12-25 — **`@hookform/resolvers@7.0.29` моложе суток**. pnpm сам пишет `minimumReleaseAgeExclude`. Бери предыдущий патч, который проходит age gate: на 2026-12-25 это `7.0.26`.
 - 2026-12-25 — **После refresh retry обязан заново читать access из хранилища**. Если `Authorization` ставить только когда заголовка нет, повтор уходит со старым `Bearer expired-access`.
 - 2026-12-25 — **`POST /v1/auth/sessions/refresh` не требует `Idempotency-Key`**. Mutator refresh зовёт сырой `fetch`. `POST /v1/auth/sessions` ключ требует: bind иначе 400.
 - 2026-12-25 — **Jest без `localStorage`**. Web-fallback токенов тогда пишет в память процесса. Фабрика `jest.mock('expo-secure-store')` видит только переменные с префиксом `mock`.

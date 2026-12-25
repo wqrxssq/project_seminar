@@ -30,12 +30,12 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
-- [ ] 2. Падающий тест: 401 на `createSession` не вызывает refresh и не чистит сессию. Затем правка mutator: публичные `/v1/auth/codes`, `/v1/auth/sessions`, `/v1/auth/sessions/refresh` не refresh. Проверка: `pnpm -C mobile check`.
-- [ ] 3. Поставить `react-hook-form`, `zod`, `@hookform/resolvers`. Проверка: `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`.
-- [ ] 4. Экраны входа, кода, заглушка после входа, выход, `PUT /v1/me/devices` с timezone. Строки в `ru.json`. Проверка: `pnpm -C mobile check`.
-- [ ] 5. Тесты RNTL: запрос кода, неверный код, успех пишет сессию, выход чистит сессию, PUT устройства с timezone. Навигация: без сессии виден вход. Проверка: `pnpm -C mobile check`.
-- [ ] 6. Документация: `architecture.md`, `notes.md`. Roadmap M2 не отмечать.
+- [x] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
+- [x] 2. Падающий тест: 401 на `createSession` не вызывает refresh и не чистит сессию. Затем правка mutator: публичные `/v1/auth/codes`, `/v1/auth/sessions`, `/v1/auth/sessions/refresh` не refresh. Проверка: `pnpm -C mobile check`.
+- [x] 3. Поставить `react-hook-form`, `zod`, `@hookform/resolvers`. Проверка: `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`.
+- [x] 4. Экраны входа, кода, заглушка после входа, выход, `PUT /v1/me/devices` с timezone. Строки в `ru.json`. Проверка: `pnpm -C mobile check`.
+- [x] 5. Тесты RNTL: запрос кода, неверный код, успех пишет сессию, выход чистит сессию, PUT устройства с timezone. Навигация: без сессии виден вход. Проверка: `pnpm -C mobile check`.
+- [x] 6. Документация: `architecture.md`, `notes.md`. Roadmap M2 не отмечать.
 - [ ] 7. Стек, Expo web, скриншот сценария вход → код из лога → выход. `pnpm -C mobile doctor:expo`, `export:web`. `make -C backend check`. После проверки `docker compose -p kvartirnik down`.
 
 ## Приёмка
@@ -49,11 +49,19 @@
 ## Progress
 
 - [x] 2026-12-25 15:40 — ресёрч: M1 mutator, OpenAPI auth, Expo SDK 58 `Stack.Protected`, npm `react-hook-form@7.94.0`, `zod@4.6.7`. Ветка `feat/mobile-login-session` от `feat/mobile-data-scaffold` @ a6fab63.
+- [x] 2026-12-25 15:45 — шаг 1, коммит `docs(plans): add m2 login session execplan`.
+- [x] 2026-12-25 15:50 — шаг 2, коммит `fix(mobile): skip refresh when public auth returns 401`.
+- [x] 2026-12-25 15:55 — шаг 3, `react-hook-form@7.94.0`, `zod@4.6.7`, `@hookform/resolvers@7.0.26`.
+- [x] 2026-12-25 16:10 — шаги 4–5, экраны, устройство, тесты: `pnpm -C mobile check` 26 тестов.
+- [x] 2026-12-25 16:15 — шаг 6, `architecture.md` и `notes.md`.
 
 ## Surprises & Discoveries
 
 - Повторный `POST /v1/auth/codes` в cooldown 60 с отвечает 202 и новый код не шлёт. Для UI-проверки нужен уникальный номер.
 - Cooldown на клиенте отдельным HTTP-кодом не виден.
+- `Stack.Protected` без `redirectTo` оставляет пустой экран вместо `/sign-in`.
+- Локальный `.expo/types/router.d.ts` не знал `/sign-in` и `/verify`, пока не вызвали `expo customize tsconfig.json`.
+- `@hookform/resolvers@7.0.29` вышел меньше суток назад; pnpm добавил `minimumReleaseAgeExclude`. Взят `7.0.26`.
 
 ## Decision Log
 
@@ -61,6 +69,8 @@
 - 2026-12-25 — web: `platform=ios`, `push_token=web-ui-stub`. Native до M16: настоящая платформа и stub `m2-native-stub`. Не APNs/FCM.
 - 2026-12-25 — формы: react-hook-form 7.94.0 + zod 4.6.7 + `@hookform/resolvers` 7.0.29. Отдельный ADR не нужен: стек уже в `30-mobile.mdc`.
 - 2026-12-25 — маршруты: `/sign-in`, `/verify`, `/` только для signedIn. Телефон не в query.
+- 2026-12-25 — `@hookform/resolvers` 7.0.26, не 7.0.29: свежий патч не проходит pnpm minimumReleaseAge.
+- 2026-12-25 — `Stack.Protected` с `redirectTo`: без него signed-out `/` не открывает вход.
 
 ## Outcomes & Retrospective
 
