@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **JSON SMS.ru кладёт статусы в map с ключом-номером**. Сырое тело ответа в лог и в текст ошибки не писать: иначе утечёт телефон. Live-адаптер возвращает только `status_code`. `SMS_ADAPTER=live` без `SMSRU_API_ID` падает на старте и на `log` не откатывается. Compose по-прежнему `SMS_ADAPTER=log`.
+
 - 2026-12-25 — **Повтор `store_notifications` внутри `WithinTx` нельзя ловить как unique violation 23505**: Postgres уже aborted транзакцию, commit становится rollback и e2e видит 500. Идемпотентный insert — `ON CONFLICT DO NOTHING`.
 - 2026-12-25 — **oapi-codegen не отвергает тело уведомления без обязательного `signedPayload`**. Gateway сам отвечает 400, если `signedPayload` или `message.data`/`messageId` пустые. Fake-уведомление без `X-Store-Notify-Secret` — 401; compose-секрет `billing-notify-draft`.
 - 2026-12-25 — **`time.AddDate(0, 1, 0)` на 31 января даёт 3 марта**. Срок Premium — `NextExpiry`: календарный месяц с клампом дня к последнему дню следующего месяца.

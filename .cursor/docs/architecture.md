@@ -1,6 +1,6 @@
 # Архитектура — как устроен код
 
-Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015 и 0016.
+Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015, 0016 и 0017.
 
 ## Процессы
 
@@ -19,7 +19,7 @@
 - `platform/riverx` собирает River-клиент на том же pgx pool и ставит `otelriver` (insert/work спаны, пропагация trace в metadata job). Схема River лежит в миграциях сервиса (golang-migrate), без таблицы `river_migration`.
 - `platform/testkit/natstest` поднимает `nats:2.15-alpine` с JetStream.
 - `platform/testkit/s3test` поднимает `rustfs/rustfs:1.0.7` и ждёт `/health/ready`.
-- `identity` обслуживает телефонный вход: HTTP `/ping` + gRPC `identity.v1` (запрос кода, сессия, refresh, logout, устройство, `ListUserDevices`, stub `IssueAccessToken`). Postgres хранит users, hashed OTP, sessions, devices. Устройство хранит необязательный IANA `timezone` (пустое поле → UTC). SMS — порт; без провайдера `SMS_ADAPTER=log`.
+- `identity` обслуживает телефонный вход: HTTP `/ping` + gRPC `identity.v1` (запрос кода, сессия, refresh, logout, устройство, `ListUserDevices`, stub `IssueAccessToken`). Postgres хранит users, hashed OTP, sessions, devices. Устройство хранит необязательный IANA `timezone` (пустое поле → UTC). SMS — порт: compose `SMS_ADAPTER=log`, боевой `live` шлёт OTP в SMS.ru по HTTP и без `SMSRU_API_ID` не стартует (ADR 0017).
 - `membership` обслуживает стороны и роли: gRPC `membership.v1` (`ClaimOwner`, `Authorize`, список квартир пользователя, список участников, `CreateInvite`, `PreviewInvite`, `AcceptInvite`, `TransferOwnership`, `RemoveMember`, `CloseTenantSide`). Postgres хранит `user_slots`, `sides` (включая `generation`), `memberships` и `invites`. Один owner на сторону; человек не стоит на обеих сторонах. `resident` занимает сторону `landlord`, пока принятие tenant-приглашения не сделает его `landlord`. `ClaimOwner` берёт слот лимита и пишет owner в одной транзакции (`user_slots` `FOR UPDATE`). Ссылка живёт 7×24 часа; просрочка проверяется на preview и на accept. `PreviewInvite` отдаёт apartment_id, приглашённую роль, kind и expires_at и membership не пишет. Premium до второго человека на стороне спрашивается у billing по gRPC: Premium пригласившего или Premium плательщика-арендодателя/жильца этой квартиры (FR-19). Premium на нанимателя не копируется. `Authorize` отдаёт роль, owner и `tenant_generation`. `CloseTenantSide` доступен только owner стороны арендодателя: в одной транзакции снимает участия нанимателей, увеличивает поколение tenant-стороны и удаляет ссылки на эту сторону. Пустая сторона — no-op без bump.
 - `passport` выдаёт UUID квартиры и хранит статус `provisioning` → `active`, комнаты и технику. Техника привязана к комнате той же квартиры или лежит на квартире (`room_id` null). Owner в таблицах passport не хранится: список участников собирается из membership. Перед созданием passport спрашивает billing `ApartmentLimit` (1 на базе, 5 на Premium) и вызывает `membership.ClaimOwner`. Перед отдачей паспорта и перед записью комнат passport вызывает `membership.Authorize`; нет ответа — ошибка, данные не отдаются. `getApartment` и список возвращают сохранённые комнаты и технику. `POST .../appliances/{id}/replacement` оставляет тот же id, пишет новые имя и комнату и в той же транзакции кладёт outbox `appliance.replaced` (`apartment_id`, `appliance_id`, `name`). `PATCH` остаётся правкой и событие не пишет. Внутренний `ListActiveApartmentIDs` отдаёт каталог active-квартир для calendar sweep; gateway его не вызывает.
 - `billing` хранит entitlement пользователя и уникальный чек магазина. Новый пользователь — `base`, лимит 1. Успешный чек включает `premium` на один календарный месяц, лимит 5, `expires_at` в будущем. Цена месяца — 299 ₽. Истечение, отзыв магазина или debug expire возвращают базу: лимит 1, `same_side` и история снова требуют Premium; уже созданные квартиры остаются читаемыми. Проверка чека и уведомлений — порты: в compose `STORE_ADAPTER=fake` (чек `ok:…` принимается, уведомление требует `STORE_NOTIFY_SECRET`), боевые адаптеры App Store Server API, Google Play `subscriptionsv2`, ASSN V2 и RTDN без секретов в сеть не ходят и unsigned тело не принимают (ADR 0016). Перед магазином billing спрашивает membership: наниматель при живом арендодателе получает отказ. Повтор того же чека — конфликт. Повтор того же `notification_id` — успех без второго сдвига срока.
@@ -54,7 +54,7 @@ migrations/content/000003…000010                River 002–008 и табли�
 
 Поток примера события: старт content → `AnnounceDeck` проверяет колоду → транзакция `app_meta` + `outbox` + job River → publisher → JetStream `events.content.deck.ready` → consumer → `inbox`. Handler сторис в NATS не ходит. Compose поднимает процесс до `make migrate`, поэтому pipeline ретраится, пока не появятся таблицы; `/ping` при этом уже отвечает.
 
-Поток входа: телефон → gateway `POST /v1/auth/codes` → identity пишет HMAC кода и log-адаптер печатает `dev sms dispatched` → `POST /v1/auth/sessions` создаёт User при первом успехе и выдаёт access JWT (`sid`) + refresh. Обмен кода идёт в транзакции: строка `sign_in_codes` берётся `FOR UPDATE`, повторный consume не создаёт вторую сессию. Refresh ротируется; проигранная гонка ротации — `401`, reuse по-прежнему отзывает сессию. Logout отзывает сессию из `sid`. E2e читает код из `docker compose -p kvartirnik logs identity`. Публичного HTTP, который отдаёт код, нет. Stub JWT тем же draft private key остаётся для изолированных проверок подписи.
+Поток входа: телефон → gateway `POST /v1/auth/codes` → identity пишет HMAC кода и адаптер SMS доставляет OTP. В compose `SMS_ADAPTER=log` печатает `dev sms dispatched`. `SMS_ADAPTER=live` постит код в SMS.ru и код в лог не пишет. Затем `POST /v1/auth/sessions` создаёт User при первом успехе и выдаёт access JWT (`sid`) + refresh. Обмен кода идёт в транзакции: строка `sign_in_codes` берётся `FOR UPDATE`, повторный consume не создаёт вторую сессию. Refresh ротируется; проигранная гонка ротации — `401`, reuse по-прежнему отзывает сессию. Logout отзывает сессию из `sid`. E2e читает код из `docker compose -p kvartirnik logs identity`. Публичного HTTP, который отдаёт код, нет. Stub JWT тем же draft private key остаётся для изолированных проверок подписи.
 
 Поток создания квартиры: телефон → gateway `POST /v1/apartments` → passport выдаёт UUID и пишет `provisioning` → billing отдаёт лимит 1 или 5 → membership `ClaimOwner` (слот + owner) → passport ставит `active`. Если `ClaimOwner` отказал и owner не появился, passport удаляет `provisioning` на неотменяемом контексте. Если owner уже есть, а `Activate` не успел, Get/List/повторный Create дожимают активацию и не плодят вторую квартиру. Вторая квартира на базе и шестая на Premium — `403` `apartment_limit`. Список и открытие: gateway → passport; passport спрашивает membership, какие квартиры принадлежат вызывающему, и `Authorize` перед отдачей паспорта. Нет роли при существующей квартире — `403` `not_a_member`; неизвестный UUID — `404`.
 
@@ -107,10 +107,10 @@ internal/gateway/internal/adapters/notificationgrpc/ клиент NotificationSe
 Identity:
 
 ```
-internal/identity/identity.go                   Config: DATABASE_URL, OTP_PEPPER, SMS_ADAPTER, JWT_PRIVATE_KEY
+internal/identity/identity.go                   Config: DATABASE_URL, OTP_PEPPER, SMS_ADAPTER, SMSRU_API_ID, JWT_PRIVATE_KEY
 internal/identity/internal/domain/              Phone, OTP, Session, Device, ErrXxx
 internal/identity/internal/app/                 RequestSignInCode, CreateSession, RefreshSession, RevokeSession, PutDevice, ListUserDevices
-internal/identity/internal/adapters/sms/        log-адаптер (единственное место, где код пишется в лог)
+internal/identity/internal/adapters/sms/        log (код только в локальном логе) и live SMS.ru HTTP
 internal/identity/internal/adapters/postgres/   queries/*.sql -> sqlcgen/
 internal/identity/internal/adapters/grpcserver/
 proto/identity/v1/identity.proto                login RPC, ListUserDevices, stub IssueAccessToken
@@ -367,7 +367,7 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 
 Порядок постройки — в `.cursor/plans/roadmap.md`:
 
-- R9: жизнь Premium, SMS-адаптер, профиль не-dev (ссылка приглашения и превью по коду уже в контракте);
+- R9: профиль не-dev (ссылка приглашения, жизнь Premium и SMS-адаптер уже в коде веток до merge);
 - R10: N+1 landlord board, sweep календаря, лимит частоты, накопление e2e;
 - M1–M7: клиент от каркаса данных до общего потока файла — открытые PR #44, #45, #47–#51, ещё не в `master`;
 - M8–M19: отказ PDF показания, календарь, платежи, документы, приглашения, пуши, paywall, Maestro и EAS;

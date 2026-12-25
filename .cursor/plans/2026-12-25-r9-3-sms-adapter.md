@@ -35,7 +35,7 @@ Identity умеет слать одноразовый код через боев
 - [x] 1. ExecPlan — проверка: файл на месте.
 - [x] 2. Live-адаптер SMS.ru на `net/http`: POST, разбор JSON, таймаут, без лога кода и телефона. Unit с `httptest`: успех, ошибка провайдера, таймаут, пустой `api_id` без сети. Проверка: `go test ./internal/identity/internal/adapters/sms/...`.
 - [x] 3. `identity.Run`: `SMS_ADAPTER=log|live`. Live без `SMSRU_API_ID` — ошибка старта. Compose остаётся `log`. Проверка: `go test ./internal/identity/...`, в `docker-compose.yml` по-прежнему `SMS_ADAPTER: "log"`.
-- [ ] 4. ADR 0017, `architecture.md`, `notes.md`, `backend/README.md`. Roadmap не отмечать. Проверка: файлы на месте, `SMS_ADAPTER=log` в compose.
+- [x] 4. ADR 0017, `architecture.md`, `notes.md`, `backend/README.md`. Roadmap не отмечать. Проверка: файлы на месте, `SMS_ADAPTER=log` в compose.
 - [ ] 5. `make -C backend check-all`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
@@ -53,6 +53,7 @@ Identity умеет слать одноразовый код через боев
 - [x] 2026-12-25 — шаг 1: ExecPlan.
 - [x] 2026-12-25 — шаг 2: live-адаптер SMS.ru и httptest.
 - [x] 2026-12-25 — шаг 3: `SMS_ADAPTER=live` в `identity.Run`, compose остаётся `log`.
+- [x] 2026-12-25 — шаг 4: ADR 0017 и документация.
 
 ## Surprises & Discoveries
 
