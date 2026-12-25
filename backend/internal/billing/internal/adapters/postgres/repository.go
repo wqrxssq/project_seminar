@@ -5,10 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/postgres/sqlcgen"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/app"
@@ -69,7 +71,9 @@ func (r *Repository) GrantPremium(ctx context.Context, userID domain.UserID, sto
 		}
 		return fmt.Errorf("insert receipt: %w", err)
 	}
-	if err := q.UpsertPremium(ctx, uid); err != nil {
+	// Temporary until the use case owns the monthly clock: schema now requires expires_at.
+	expires := pgtype.Timestamptz{Time: time.Now().UTC().AddDate(0, 1, 0), Valid: true}
+	if err := q.UpsertPremium(ctx, sqlcgen.UpsertPremiumParams{UserID: uid, ExpiresAt: expires}); err != nil {
 		return fmt.Errorf("upsert premium: %w", err)
 	}
 	return nil

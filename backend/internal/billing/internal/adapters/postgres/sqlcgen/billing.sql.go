@@ -9,24 +9,76 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const expireEntitlement = `-- name: ExpireEntitlement :exec
+UPDATE entitlements
+SET expires_at = $2,
+    updated_at = now()
+WHERE user_id = $1 AND plan = 'premium'
+`
+
+type ExpireEntitlementParams struct {
+	UserID    uuid.UUID
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) ExpireEntitlement(ctx context.Context, arg ExpireEntitlementParams) error {
+	_, err := q.db.Exec(ctx, expireEntitlement, arg.UserID, arg.ExpiresAt)
+	return err
+}
+
 const getEntitlement = `-- name: GetEntitlement :one
-SELECT user_id, plan
+SELECT user_id, plan, expires_at
 FROM entitlements
 WHERE user_id = $1
 `
 
 type GetEntitlementRow struct {
-	UserID uuid.UUID
-	Plan   string
+	UserID    uuid.UUID
+	Plan      string
+	ExpiresAt pgtype.Timestamptz
 }
 
 func (q *Queries) GetEntitlement(ctx context.Context, userID uuid.UUID) (GetEntitlementRow, error) {
 	row := q.db.QueryRow(ctx, getEntitlement, userID)
 	var i GetEntitlementRow
-	err := row.Scan(&i.UserID, &i.Plan)
+	err := row.Scan(&i.UserID, &i.Plan, &i.ExpiresAt)
 	return i, err
+}
+
+const getReceiptUser = `-- name: GetReceiptUser :one
+SELECT user_id
+FROM store_receipts
+WHERE store = $1 AND receipt = $2
+`
+
+type GetReceiptUserParams struct {
+	Store   string
+	Receipt string
+}
+
+func (q *Queries) GetReceiptUser(ctx context.Context, arg GetReceiptUserParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getReceiptUser, arg.Store, arg.Receipt)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
+const insertNotification = `-- name: InsertNotification :exec
+INSERT INTO store_notifications (store, notification_id)
+VALUES ($1, $2)
+`
+
+type InsertNotificationParams struct {
+	Store          string
+	NotificationID string
+}
+
+func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) error {
+	_, err := q.db.Exec(ctx, insertNotification, arg.Store, arg.NotificationID)
+	return err
 }
 
 const insertReceipt = `-- name: InsertReceipt :exec
@@ -45,15 +97,34 @@ func (q *Queries) InsertReceipt(ctx context.Context, arg InsertReceiptParams) er
 	return err
 }
 
+const revokePremium = `-- name: RevokePremium :exec
+UPDATE entitlements
+SET plan = 'base',
+    expires_at = NULL,
+    updated_at = now()
+WHERE user_id = $1
+`
+
+func (q *Queries) RevokePremium(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, revokePremium, userID)
+	return err
+}
+
 const upsertPremium = `-- name: UpsertPremium :exec
-INSERT INTO entitlements (user_id, plan, updated_at)
-VALUES ($1, 'premium', now())
+INSERT INTO entitlements (user_id, plan, expires_at, updated_at)
+VALUES ($1, 'premium', $2, now())
 ON CONFLICT (user_id) DO UPDATE
 SET plan = 'premium',
+    expires_at = EXCLUDED.expires_at,
     updated_at = now()
 `
 
-func (q *Queries) UpsertPremium(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, upsertPremium, userID)
+type UpsertPremiumParams struct {
+	UserID    uuid.UUID
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) UpsertPremium(ctx context.Context, arg UpsertPremiumParams) error {
+	_, err := q.db.Exec(ctx, upsertPremium, arg.UserID, arg.ExpiresAt)
 	return err
 }
