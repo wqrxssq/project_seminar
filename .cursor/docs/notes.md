@@ -2,6 +2,9 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Повтор `store_notifications` внутри `WithinTx` нельзя ловить как unique violation 23505**: Postgres уже aborted транзакцию, commit становится rollback и e2e видит 500. Идемпотентный insert — `ON CONFLICT DO NOTHING`.
+- 2026-12-25 — **oapi-codegen не отвергает тело уведомления без обязательного `signedPayload`**. Gateway сам отвечает 400, если `signedPayload` или `message.data`/`messageId` пустые. Fake-уведомление без `X-Store-Notify-Secret` — 401; compose-секрет `billing-notify-draft`.
+- 2026-12-25 — **`time.AddDate(0, 1, 0)` на 31 января даёт 3 марта**. Срок Premium — `NextExpiry`: календарный месяц с клампом дня к последнему дню следующего месяца.
 - 2026-12-25 — **`pnpm -C mobile doctor:expo` может упасть на React Native Directory** с «unexpected server response». Это внешний API, не пакеты. Повтор сразу дал 20/20.
 - 2026-12-25 — **Invite `url` — deep link `kvartirnik://invites/{code}`**. Universal Links требуют домен и AASA, которых нет до M19. База задаётся `INVITE_LINK_BASE` на gateway. Create по-прежнему не отдаёт `apartment_id`: квартиру показывает `GET /v1/invites/{code}` после входа, без members и документов. У квартиры в схеме нет адреса, идентичность — UUID.
 - 2026-12-25 — **Wrap-up M7 оставил M1–M7 без `[x]`**, потому что PR #44, #45, #47–#51 ещё не влиты. После merge отметку ставит wrap-up следующего среза.
@@ -89,7 +92,7 @@
 - 2026-12-20 — **`make up` стартует content до `make migrate`**. Event pipeline ретраится, `/ping` не ждёт outbox. Иначе `compose up --wait` не дойдёт до migrate.
 - 2026-12-20 — **JetStream stream с `Replicas: 3` на одном узле testcontainers не создаётся**. В тестах `EnsureStreams(..., 1)`, в compose `NATS_STREAM_REPLICAS=3`.
 - 2026-12-20 — **sqlc видит все таблицы схемы**, включая River/outbox/inbox, и дописывает их в `sqlcgen/models.go`. После новой миграции нужен `make generate`.
-- 2026-12-20 — **oapi-codegen не проверяет `securitySchemes`**. Gateway сам режет bearer в `httpapi.RequireAccessToken`. Публичные только три POST `/v1/auth/*` без `security: []` на logout/device.
+- 2026-12-20 — **oapi-codegen не проверяет `securitySchemes`**. Gateway сам режет bearer в `httpapi.RequireAccessToken`. Публичные: три POST `/v1/auth/*` и два POST `/v1/billing/notifications/*`. Logout/device без `security: []`.
 - 2026-12-20 — **PEM в compose `environment: |`**. Identity читает `JWT_PRIVATE_KEY`, gateway — `JWT_PUBLIC_KEY`. Ключи draft, как пароли Postgres. Не логировать токен и ключ.
 - 2026-12-20 — **e2e логинится продуктовым кодом**; stub JWT тем же private key (`PyJWT[crypto]`, `EdDSA`) остаётся для изолированной проверки подписи. Schemathesis не снимает `security`: в `call_and_validate` передаётся `Authorization`.
 - 2026-12-20 — **Проверка JWT раньше bind**. `GET /v1/apartments/not-a-uuid` без токена даёт 401, не 400. Тесты 400/405/501 на защищённых путях шлют bearer.

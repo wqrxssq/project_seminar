@@ -40,7 +40,7 @@
 - [x] 5. Порт уведомлений: fake (секрет + JSON), live без секретов — unavailable. Postgres, gRPC, debug expire. Unit + integration. Проверка: `go test ./internal/billing/...`, `make -C backend test-integration`.
 - [x] 6. OpenAPI: `expires_at` у `Entitlement`; публичные `POST /v1/billing/notifications/app-store` и `.../google-play`. Gateway без bearer, billing проверяет секрет. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
 - [x] 7. E2e: срок после покупки, продление, отзыв, истечение (debug), отказ без секрета, квартиры сверх лимита читаются, новая не создаётся, `same_side` и история после истечения — `premium_required`. `IMPLEMENTED` + новые operationId. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 8. Документация: ADR 0016, `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать.
+- [x] 8. Документация: ADR 0016, `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать.
 - [ ] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
@@ -62,6 +62,7 @@
 - [x] 2026-12-25 — шаг 5: fake/live уведомления, gRPC, debug expire.
 - [x] 2026-12-25 — шаг 6: OpenAPI, gateway, generated mobile. `make -C backend check` и `pnpm -C mobile check` зелёные.
 - [x] 2026-12-25 — шаг 7: e2e lifecycle, 161 passed.
+- [x] 2026-12-25 — шаг 8: ADR 0016 и документация.
 
 ## Surprises & Discoveries
 
