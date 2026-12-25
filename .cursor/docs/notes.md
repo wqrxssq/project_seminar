@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Invite `url` — deep link `kvartirnik://invites/{code}`**. Universal Links требуют домен и AASA, которых нет до M19. База задаётся `INVITE_LINK_BASE` на gateway. Create по-прежнему не отдаёт `apartment_id`: квартиру показывает `GET /v1/invites/{code}` после входа, без members и документов. У квартиры в схеме нет адреса, идентичность — UUID.
 - 2026-12-25 — **`DOM.setFileInputFiles` в браузере IDE запрещён**. Живой picker Expo web: клик по кнопке, затем File в скрытый `input[type=file]` через `DataTransfer` и событие `change`.
 - 2026-12-25 — **`pnpm gen:api` чистит `src/api/generated`**. Если Expo web уже запущен, Metro на это время не резолвит `@/api/generated`. Сначала gen:api, потом живой UI; после генерации перезагрузить страницу.
 - 2026-12-25 — **Presigned PUT с Expo web идёт на `127.0.0.1:9000`, не на gateway**. CORS gateway этот origin не покрывает. У RustFS 1.1 пустой `RUSTFS_CORS_ALLOWED_ORIGINS` не ставит `Access-Control-Allow-Origin`. Для UI-проверки агента в compose нужен allow-list `http://localhost:8081,http://127.0.0.1:8081`. PUT не через `apiFetch`: иначе на S3 уйдут Bearer и `Idempotency-Key`. `Content-Length` руками не ставить: браузер запрещает заголовок, длину задаёт тело.

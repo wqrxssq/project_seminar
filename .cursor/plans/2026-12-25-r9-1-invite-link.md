@@ -27,14 +27,14 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan — проверка: файл на месте.
-- [ ] 2. Proto `PreviewInvite`, `make -C backend generate` — проверка: `buf lint`, membership по-прежнему собирается (RPC пока Unimplemented).
-- [ ] 3. Use case `PreviewInvite`: живой код отдаёт apartment_id, invited role, kind, expires_at; неизвестный — not found; просроченный — expired; состав не меняется. Unit. Проверка: `go test ./internal/membership/internal/app/...`.
-- [ ] 4. gRPC `PreviewInvite`, composition root, unit grpcserver. Проверка: `go test ./internal/membership/...`.
-- [ ] 5. OpenAPI: поле `url` у `Invite`, `GET /v1/invites/{code}` (`getInvite`), `x-implemented: true`. `make generate`, gateway собирает deep link из `INVITE_LINK_BASE`, клиент membership, unit. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
-- [ ] 6. Integration: превью читает ту же строку invites, что accept. Проверка: `make -C backend test-integration`.
-- [ ] 7. E2e: url в create, превью до accept без членства, 401/404/410, accept-семантика на месте. `IMPLEMENTED` + `getInvite`. Проверка: `make -C backend up migrate ping e2e`.
-- [ ] 8. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
+- [x] 1. ExecPlan — проверка: файл на месте.
+- [x] 2. Proto `PreviewInvite`, `make -C backend generate` — проверка: `buf lint`, membership по-прежнему собирается (RPC пока Unimplemented).
+- [x] 3. Use case `PreviewInvite`: живой код отдаёт apartment_id, invited role, kind, expires_at; неизвестный — not found; просроченный — expired; состав не меняется. Unit. Проверка: `go test ./internal/membership/internal/app/...`.
+- [x] 4. gRPC `PreviewInvite`, composition root, unit grpcserver. Проверка: `go test ./internal/membership/...`.
+- [x] 5. OpenAPI: поле `url` у `Invite`, `GET /v1/invites/{code}` (`getInvite`), `x-implemented: true`. `make generate`, gateway собирает deep link из `INVITE_LINK_BASE`, клиент membership, unit. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
+- [x] 6. Integration: превью читает ту же строку invites, что accept. Проверка: `make -C backend test-integration`.
+- [x] 7. E2e: url в create, превью до accept без членства, 401/404/410, accept-семантика на месте. `IMPLEMENTED` + `getInvite`. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 8. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
 - [ ] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
@@ -47,13 +47,21 @@
 
 ## Progress
 
-- [ ] 2026-12-25 19:33 — ресёрч: OpenAPI Invite, membership Create/Accept, c4 phone-only, Expo scheme `kvartirnik`, docs Expo linking 2026. Universal Links отложены: нет домена.
-- [ ] 2026-12-25 — шаг 1: ExecPlan.
+- [x] 2026-12-25 19:33 — ресёрч: OpenAPI Invite, membership Create/Accept, c4 phone-only, Expo scheme `kvartirnik`, docs Expo linking 2026. Universal Links отложены: нет домена.
+- [x] 2026-12-25 — шаг 1: ExecPlan, коммит `docs(plans): add r9.1 invite link execplan`.
+- [x] 2026-12-25 — шаг 2: proto `PreviewInvite`, generate.
+- [x] 2026-12-25 — шаг 3: use case и unit.
+- [x] 2026-12-25 — шаг 4: gRPC membership.
+- [x] 2026-12-25 — шаг 5: OpenAPI, gateway, generated mobile.
+- [x] 2026-12-25 — шаг 6: integration preview против Postgres.
+- [x] 2026-12-25 — шаг 7: e2e 153 passed.
+- [x] 2026-12-25 — шаг 8: architecture, notes, правило контракта, README.
 
 ## Surprises & Discoveries
 
 - У `Apartment` нет адреса: превью называет квартиру UUID, роль, kind и срок.
 - Create invite сейчас проверяет `"apartment_id" not in body`: это остаётся, квартиру открывает только превью после входа.
+- grpcserver `memStore` раньше не хранил invites: preview в unit gRPC потребовал карту кодов.
 
 ## Decision Log
 
