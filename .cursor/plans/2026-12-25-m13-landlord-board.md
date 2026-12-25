@@ -29,10 +29,10 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
-- [ ] 2. Обёртка `listLandlordApartments`, ключ Query, экран учёта, тонкий роут `/landlord`, защита сессии, ссылка с домашнего списка, строки `ru.json`, инвалидация доски после показания/счётчика/платежа. Проверка: `pnpm -C mobile check`.
-- [ ] 3. Тесты RNTL: две квартиры арендодателя с разными флагами; tenant-only нет; жилец есть; запрос с локальным `month`; строка открывает паспорт; пустой список; без сессии `/landlord` ведёт на вход. Проверка: `pnpm -C mobile check`.
-- [ ] 4. Документация: `architecture.md`, `notes.md`. Roadmap M13 не отмечать.
+- [x] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
+- [x] 2. Обёртка `listLandlordApartments`, ключ Query, экран учёта, тонкий роут `/landlord`, защита сессии, ссылка с домашнего списка, строки `ru.json`, инвалидация доски после показания/счётчика/платежа. Проверка: `pnpm -C mobile check`.
+- [x] 3. Тесты RNTL: две квартиры арендодателя с разными флагами; tenant-only нет; жилец есть; запрос с локальным `month`; строка открывает паспорт; пустой список; без сессии `/landlord` ведёт на вход. Проверка: `pnpm -C mobile check`.
+- [x] 4. Документация: `architecture.md`, `notes.md`. Roadmap M13 не отмечать.
 - [ ] 5. Стек с этой ветки `make -C backend up migrate ping`, Expo web 390×844. Живой сценарий US-17: две квартиры арендодателя с разными флагами, tenant-only отсутствует, жилец есть, unsigned `/landlord` → вход. `pnpm -C mobile doctor:expo`, `export:web`, `make -C backend check`. После проверки стек и Expo остановить.
 
 ## Приёмка
@@ -49,7 +49,11 @@
 
 ## Progress
 
-- [ ] 2026-12-25 — ресёрч: checkout был `feat/mobile-invites` @ 65229f1, M13 работы не было. API и generated клиент уже на ветке. Ветка `feat/mobile-landlord-board`.
+- [x] 2026-12-25 23:57 — ресёрч: checkout был `feat/mobile-invites` @ 65229f1, M13 работы не было. API и generated клиент уже на ветке. Ветка `feat/mobile-landlord-board`.
+- [x] 2026-12-26 00:05 — шаг 1, коммит `docs(plans): add m13 landlord board execplan`.
+- [x] 2026-12-26 00:10 — шаг 2, экран учёта. `pnpm -C mobile check` 130 тестов.
+- [x] 2026-12-26 00:14 — шаг 3, тесты US-17. `pnpm -C mobile check` 136 тестов.
+- [x] 2026-12-26 00:16 — шаг 4, `architecture.md` и `notes.md`. Roadmap M13 не отмечен.
 
 ## Surprises & Discoveries
 
