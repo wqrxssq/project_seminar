@@ -18,13 +18,14 @@ import (
 // Server implements calendarv1.CalendarServiceServer.
 type Server struct {
 	calendarv1.UnimplementedCalendarServiceServer
-	list   *app.ListTasks
-	create *app.CreateMaintenanceTask
-	logger *slog.Logger
+	list     *app.ListTasks
+	create   *app.CreateMaintenanceTask
+	complete *app.CompleteMaintenanceTask
+	logger   *slog.Logger
 }
 
-func NewServer(list *app.ListTasks, create *app.CreateMaintenanceTask, logger *slog.Logger) *Server {
-	return &Server{list: list, create: create, logger: logger}
+func NewServer(list *app.ListTasks, create *app.CreateMaintenanceTask, complete *app.CompleteMaintenanceTask, logger *slog.Logger) *Server {
+	return &Server{list: list, create: create, complete: complete, logger: logger}
 }
 
 // Bind returns a grpcx register hook so the composition root does not
@@ -55,17 +56,30 @@ func (s *Server) CreateMaintenanceTask(ctx context.Context, req *calendarv1.Crea
 	return &calendarv1.CreateMaintenanceTaskResponse{Task: toTask(got)}, nil
 }
 
+func (s *Server) CompleteMaintenanceTask(ctx context.Context, req *calendarv1.CompleteMaintenanceTaskRequest) (*calendarv1.CompleteMaintenanceTaskResponse, error) {
+	got, err := s.complete.Handle(ctx, req.GetUserId(), req.GetApartmentId(), req.GetTaskId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "CompleteMaintenanceTask", err)
+	}
+	return &calendarv1.CompleteMaintenanceTaskResponse{Task: toTask(got)}, nil
+}
+
 func (s *Server) mapErr(ctx context.Context, method string, err error) error {
 	switch {
 	case errors.Is(err, domain.ErrInvalidUserID),
 		errors.Is(err, domain.ErrInvalidApartmentID),
 		errors.Is(err, domain.ErrInvalidMonth),
 		errors.Is(err, domain.ErrInvalidDate),
-		errors.Is(err, domain.ErrInvalidTitle):
+		errors.Is(err, domain.ErrInvalidTitle),
+		errors.Is(err, domain.ErrInvalidTaskID),
+		errors.Is(err, domain.ErrNotMaintenance):
 		return status.Error(codes.InvalidArgument, err.Error()) //nolint:wrapcheck // gRPC status must stay a status error
 	case errors.Is(err, domain.ErrNotMember):
 		return status.Error(codes.PermissionDenied, err.Error()) //nolint:wrapcheck // gRPC status must stay a status error
-	case errors.Is(err, domain.ErrApartmentNotFound):
+	case errors.Is(err, domain.ErrTaskClosed):
+		return status.Error(codes.FailedPrecondition, err.Error()) //nolint:wrapcheck // gRPC status must stay a status error
+	case errors.Is(err, domain.ErrApartmentNotFound),
+		errors.Is(err, domain.ErrTaskNotFound):
 		return status.Error(codes.NotFound, err.Error()) //nolint:wrapcheck // gRPC status must stay a status error
 	default:
 		s.logger.ErrorContext(ctx, "rpc failed", "method", method, "err", err)

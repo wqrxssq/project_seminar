@@ -164,6 +164,22 @@ func (c *Client) UpdateAppliance(ctx context.Context, userID, apartmentID, appli
 	return applianceFromProto(resp.GetAppliance()), nil
 }
 
+func (c *Client) ReplaceAppliance(ctx context.Context, userID, apartmentID, applianceID, name, roomID string) (Appliance, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.ReplaceAppliance(ctx, &passportv1.ReplaceApplianceRequest{
+		UserId:      userID,
+		ApartmentId: apartmentID,
+		ApplianceId: applianceID,
+		Name:        name,
+		RoomId:      roomID,
+	})
+	if err != nil {
+		return Appliance{}, mapInventoryErr(err)
+	}
+	return applianceFromProto(resp.GetAppliance()), nil
+}
+
 func fromProto(apt *passportv1.Apartment) Apartment {
 	if apt == nil {
 		return Apartment{}

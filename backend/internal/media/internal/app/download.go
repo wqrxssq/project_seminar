@@ -17,14 +17,16 @@ type Download struct {
 }
 
 // DownloadObject re-checks membership, then opens the committed bytes.
+// A document also asks documents whether this caller may see the file.
 type DownloadObject struct {
 	store      Store
 	membership Membership
+	documents  Documents
 	blobs      Blobs
 }
 
-func NewDownloadObject(store Store, membership Membership, blobs Blobs) *DownloadObject {
-	return &DownloadObject{store: store, membership: membership, blobs: blobs}
+func NewDownloadObject(store Store, membership Membership, documents Documents, blobs Blobs) *DownloadObject {
+	return &DownloadObject{store: store, membership: membership, documents: documents, blobs: blobs}
 }
 
 func (uc *DownloadObject) Handle(ctx context.Context, rawUserID, rawObjectID string) (Download, error) {
@@ -45,6 +47,14 @@ func (uc *DownloadObject) Handle(ctx context.Context, rawUserID, rawObjectID str
 	}
 	if err := uc.membership.Authorize(ctx, obj.ApartmentID, userID); err != nil {
 		return Download{}, err
+	}
+	if obj.Purpose == domain.PurposeDocument() {
+		if uc.documents == nil {
+			return Download{}, errors.New("documents authorizer is missing")
+		}
+		if err := uc.documents.AuthorizeDownload(ctx, userID, objectID); err != nil {
+			return Download{}, err
+		}
 	}
 	if obj.Status != domain.StatusCommitted() {
 		return Download{}, domain.ErrObjectNotFound

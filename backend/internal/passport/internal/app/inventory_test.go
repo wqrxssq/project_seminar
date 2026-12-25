@@ -83,6 +83,26 @@ func TestUpdateRoomAndAppliance(t *testing.T) {
 	assert.Nil(t, got.Appliances[0].RoomID)
 }
 
+func TestReplaceApplianceEmitsFactAndEditDoesNot(t *testing.T) {
+	t.Parallel()
+	store, members := seedApartment(t)
+	ids := fixedIDs{id: apartmentID}
+	_, err := app.NewCreateAppliance(store, members, ids).Handle(t.Context(), userA, apartmentID, "Плита", "")
+	require.NoError(t, err)
+
+	events := &memEvents{}
+	replaced, err := app.NewReplaceAppliance(store, members, immediateTx{}, events).
+		Handle(t.Context(), userB, apartmentID, applianceID, "Холодильник", "")
+	require.NoError(t, err)
+	assert.Equal(t, "Холодильник", replaced.Name)
+	require.Len(t, events.replaced, 1)
+	assert.Equal(t, "Холодильник", events.replaced[0].Name)
+
+	_, err = app.NewUpdateAppliance(store, members).Handle(t.Context(), userA, apartmentID, applianceID, "Плита новая", "")
+	require.NoError(t, err)
+	assert.Len(t, events.replaced, 1)
+}
+
 func TestInventoryHidesDataWithoutMembership(t *testing.T) {
 	t.Parallel()
 	store, members := seedApartment(t)

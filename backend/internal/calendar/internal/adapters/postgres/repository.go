@@ -209,6 +209,21 @@ func (r *Repository) InsertTask(ctx context.Context, task domain.Task) error {
 	return nil
 }
 
+func (r *Repository) GetTask(ctx context.Context, id domain.TaskID) (domain.Task, error) {
+	parsed, err := uuid.Parse(string(id))
+	if err != nil {
+		return domain.Task{}, domain.ErrInvalidTaskID
+	}
+	row, err := r.queries(ctx).GetTask(ctx, parsed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Task{}, app.ErrNotFound
+	}
+	if err != nil {
+		return domain.Task{}, fmt.Errorf("get task: %w", err)
+	}
+	return taskFrom(row.ID, row.ApartmentID, row.Kind, row.Status, row.Month, row.DueOn, row.MeterID, row.DocumentID, row.Title), nil
+}
+
 func (r *Repository) GetReadingTask(ctx context.Context, apartmentID domain.ApartmentID, meterID domain.MeterID, month domain.Month) (domain.Task, error) {
 	apt, meter, err := parseAptMeter(apartmentID, meterID)
 	if err != nil {

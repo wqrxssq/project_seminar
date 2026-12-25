@@ -108,6 +108,27 @@ func TestMaintenanceVisibleAndAuthErrors(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrApartmentNotFound)
 }
 
+func TestCompleteMaintenanceClosesAndEmitsFact(t *testing.T) {
+	t.Parallel()
+	store := newMemStore()
+	create := app.NewCreateMaintenanceTask(store, twoSides(), stubApartments{}, &seqIDs{}, passthroughTx{})
+	got, err := create.Handle(t.Context(), userTenant, apartmentA, "boiler", "2026-12-20")
+	require.NoError(t, err)
+
+	events := &memEvents{}
+	closed, err := app.NewCompleteMaintenanceTask(store, twoSides(), stubApartments{}, events, passthroughTx{}).
+		Handle(t.Context(), userLord, apartmentA, string(got.ID))
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusClosed, closed.Status)
+	require.Len(t, events.completed, 1)
+	assert.Equal(t, "boiler", events.completed[0].Title)
+
+	_, err = app.NewCompleteMaintenanceTask(store, twoSides(), stubApartments{}, events, passthroughTx{}).
+		Handle(t.Context(), userTenant, apartmentA, string(got.ID))
+	require.ErrorIs(t, err, domain.ErrTaskClosed)
+	assert.Len(t, events.completed, 1)
+}
+
 func TestDocumentDatedReminderAndNoDate(t *testing.T) {
 	t.Parallel()
 	store := newMemStore()

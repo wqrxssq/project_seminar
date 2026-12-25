@@ -27,10 +27,14 @@ func (s *Server) GetObject(ctx context.Context, req GetObjectRequestObject) (Get
 		return nil, err
 	}
 	body := bytes.NewReader(got.Body)
-	if got.ContentType == "image/png" {
+	switch got.ContentType {
+	case "image/png":
 		return GetObject200ImagepngResponse{Body: body, ContentLength: int64(len(got.Body))}, nil
+	case "application/pdf":
+		return GetObject200ApplicationpdfResponse{Body: body, ContentLength: int64(len(got.Body))}, nil
+	default:
+		return GetObject200ImagejpegResponse{Body: body, ContentLength: int64(len(got.Body))}, nil
 	}
-	return GetObject200ImagejpegResponse{Body: body, ContentLength: int64(len(got.Body))}, nil
 }
 
 func (s *Server) CompleteObject(ctx context.Context, req CompleteObjectRequestObject) (CompleteObjectResponseObject, error) {

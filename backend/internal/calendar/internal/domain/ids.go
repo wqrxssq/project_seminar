@@ -29,6 +29,12 @@ var (
 	ErrNotMember = errors.New("not a member")
 	// ErrApartmentNotFound is returned when the apartment id is unknown.
 	ErrApartmentNotFound = errors.New("apartment not found")
+	// ErrTaskNotFound is returned when the task id is unknown in this apartment.
+	ErrTaskNotFound = errors.New("task not found")
+	// ErrNotMaintenance is returned when completion is asked of another kind.
+	ErrNotMaintenance = errors.New("not a maintenance task")
+	// ErrTaskClosed is returned when the maintenance task is already closed.
+	ErrTaskClosed = errors.New("task already closed")
 )
 
 var (

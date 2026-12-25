@@ -136,6 +136,16 @@ func (s *memStore) InsertTask(_ context.Context, task domain.Task) error {
 	return nil
 }
 
+func (s *memStore) GetTask(_ context.Context, id domain.TaskID) (domain.Task, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	task, ok := s.tasks[id]
+	if !ok {
+		return domain.Task{}, app.ErrNotFound
+	}
+	return task, nil
+}
+
 func (s *memStore) GetReadingTask(_ context.Context, apartmentID domain.ApartmentID, meterID domain.MeterID, month domain.Month) (domain.Task, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -302,10 +312,16 @@ func (passthroughTx) WithinTx(ctx context.Context, fn func(context.Context) erro
 }
 
 type memEvents struct {
-	dues []app.TaskDue
+	dues      []app.TaskDue
+	completed []app.MaintenanceCompleted
 }
 
 func (e *memEvents) TaskDue(_ context.Context, due app.TaskDue) error {
 	e.dues = append(e.dues, due)
+	return nil
+}
+
+func (e *memEvents) MaintenanceCompleted(_ context.Context, done app.MaintenanceCompleted) error {
+	e.completed = append(e.completed, done)
 	return nil
 }

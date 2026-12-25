@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CalendarService_ListTasks_FullMethodName             = "/calendar.v1.CalendarService/ListTasks"
-	CalendarService_CreateMaintenanceTask_FullMethodName = "/calendar.v1.CalendarService/CreateMaintenanceTask"
+	CalendarService_ListTasks_FullMethodName               = "/calendar.v1.CalendarService/ListTasks"
+	CalendarService_CreateMaintenanceTask_FullMethodName   = "/calendar.v1.CalendarService/CreateMaintenanceTask"
+	CalendarService_CompleteMaintenanceTask_FullMethodName = "/calendar.v1.CalendarService/CompleteMaintenanceTask"
 )
 
 // CalendarServiceClient is the client API for CalendarService service.
@@ -32,6 +33,8 @@ type CalendarServiceClient interface {
 	ListTasks(ctx context.Context, in *ListTasksRequest, opts ...grpc.CallOption) (*ListTasksResponse, error)
 	// CreateMaintenanceTask adds a dated maintenance task visible to both sides.
 	CreateMaintenanceTask(ctx context.Context, in *CreateMaintenanceTaskRequest, opts ...grpc.CallOption) (*CreateMaintenanceTaskResponse, error)
+	// CompleteMaintenanceTask closes a maintenance task and emits maintenance.completed.
+	CompleteMaintenanceTask(ctx context.Context, in *CompleteMaintenanceTaskRequest, opts ...grpc.CallOption) (*CompleteMaintenanceTaskResponse, error)
 }
 
 type calendarServiceClient struct {
@@ -62,6 +65,16 @@ func (c *calendarServiceClient) CreateMaintenanceTask(ctx context.Context, in *C
 	return out, nil
 }
 
+func (c *calendarServiceClient) CompleteMaintenanceTask(ctx context.Context, in *CompleteMaintenanceTaskRequest, opts ...grpc.CallOption) (*CompleteMaintenanceTaskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteMaintenanceTaskResponse)
+	err := c.cc.Invoke(ctx, CalendarService_CompleteMaintenanceTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CalendarServiceServer is the server API for CalendarService service.
 // All implementations must embed UnimplementedCalendarServiceServer
 // for forward compatibility.
@@ -71,6 +84,8 @@ type CalendarServiceServer interface {
 	ListTasks(context.Context, *ListTasksRequest) (*ListTasksResponse, error)
 	// CreateMaintenanceTask adds a dated maintenance task visible to both sides.
 	CreateMaintenanceTask(context.Context, *CreateMaintenanceTaskRequest) (*CreateMaintenanceTaskResponse, error)
+	// CompleteMaintenanceTask closes a maintenance task and emits maintenance.completed.
+	CompleteMaintenanceTask(context.Context, *CompleteMaintenanceTaskRequest) (*CompleteMaintenanceTaskResponse, error)
 	mustEmbedUnimplementedCalendarServiceServer()
 }
 
@@ -86,6 +101,9 @@ func (UnimplementedCalendarServiceServer) ListTasks(context.Context, *ListTasksR
 }
 func (UnimplementedCalendarServiceServer) CreateMaintenanceTask(context.Context, *CreateMaintenanceTaskRequest) (*CreateMaintenanceTaskResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateMaintenanceTask not implemented")
+}
+func (UnimplementedCalendarServiceServer) CompleteMaintenanceTask(context.Context, *CompleteMaintenanceTaskRequest) (*CompleteMaintenanceTaskResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CompleteMaintenanceTask not implemented")
 }
 func (UnimplementedCalendarServiceServer) mustEmbedUnimplementedCalendarServiceServer() {}
 func (UnimplementedCalendarServiceServer) testEmbeddedByValue()                         {}
@@ -144,6 +162,24 @@ func _CalendarService_CreateMaintenanceTask_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CalendarService_CompleteMaintenanceTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteMaintenanceTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServiceServer).CompleteMaintenanceTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CalendarService_CompleteMaintenanceTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServiceServer).CompleteMaintenanceTask(ctx, req.(*CompleteMaintenanceTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CalendarService_ServiceDesc is the grpc.ServiceDesc for CalendarService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -158,6 +194,10 @@ var CalendarService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateMaintenanceTask",
 			Handler:    _CalendarService_CreateMaintenanceTask_Handler,
+		},
+		{
+			MethodName: "CompleteMaintenanceTask",
+			Handler:    _CalendarService_CompleteMaintenanceTask_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

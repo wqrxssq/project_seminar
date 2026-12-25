@@ -73,6 +73,17 @@ func (s *memStore) MarkRejected(_ context.Context, id domain.ObjectID, reason st
 	return nil
 }
 
+type stubDocuments struct {
+	deny bool
+}
+
+func (s stubDocuments) AuthorizeDownload(_ context.Context, _ domain.UserID, _ domain.ObjectID) error {
+	if s.deny {
+		return domain.ErrNotMember
+	}
+	return nil
+}
+
 type stubMembership struct{}
 
 func (stubMembership) Authorize(_ context.Context, _ domain.ApartmentID, userID domain.UserID) error {
@@ -152,14 +163,14 @@ func TestCompleteCommitsJPEGAndDownloadChecksMembership(t *testing.T) {
 	assert.Equal(t, domain.StatusCommitted(), got.Status)
 	require.Len(t, events.committed, 1)
 
-	dl, err := app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	dl, err := app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userMember, objectID)
 	require.NoError(t, err)
 	body, err := io.ReadAll(dl.Body)
 	require.NoError(t, err)
 	require.NoError(t, dl.Body.Close())
 	assert.Equal(t, jpeg, body)
 
-	_, err = app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userOut, objectID)
+	_, err = app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userOut, objectID)
 	require.ErrorIs(t, err, domain.ErrNotMember)
 }
 
@@ -180,7 +191,7 @@ func TestCompleteRejectsPDFBytesAndKeepsObjectUncommitted(t *testing.T) {
 	assert.Contains(t, got.RejectReason, "JPEG or PNG")
 	require.Len(t, events.rejected, 1)
 
-	_, err = app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	_, err = app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userMember, objectID)
 	require.ErrorIs(t, err, domain.ErrObjectNotFound)
 }
 
@@ -210,7 +221,7 @@ func TestCommittedPhotoSurvivesOverwriteOfThePresignedKey(t *testing.T) {
 	assert.Equal(t, domain.StatusCommitted(), again.Status)
 	assert.Equal(t, committedSum, again.SHA256)
 
-	dl, err := app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	dl, err := app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userMember, objectID)
 	require.NoError(t, err)
 	body, err := io.ReadAll(dl.Body)
 	require.NoError(t, err)
@@ -236,7 +247,7 @@ func TestDownloadRefusesCommittedBytesThatNoLongerMatchSHA256(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, blobs.Put(t.Context(), got.Key, "image/jpeg", []byte("%PDF")))
-	_, err = app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	_, err = app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userMember, objectID)
 	require.ErrorIs(t, err, domain.ErrObjectNotFound)
 
 	_, err = app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
@@ -260,7 +271,7 @@ func TestCompletePNGAndRejectsMissingOrWrongSize(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusCommitted(), got.Status)
-	dl, err := app.NewDownloadObject(store, stubMembership{}, blobs).Handle(t.Context(), userMember, objectID)
+	dl, err := app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userMember, objectID)
 	require.NoError(t, err)
 	body, err := io.ReadAll(dl.Body)
 	require.NoError(t, err)
@@ -293,4 +304,32 @@ func TestCompletePNGAndRejectsMissingOrWrongSize(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusRejected(), mismatch.Status)
 	assert.Contains(t, mismatch.RejectReason, "size")
+}
+
+func TestDocumentPDFCommitsAndDownloadAsksDocuments(t *testing.T) {
+	t.Parallel()
+	pdf := []byte("%PDF-1.4")
+	store := newMemStore()
+	blobs := newMemBlobs()
+	reserved, err := app.NewReserveObject(store, blobs, stubIDs{}).Handle(
+		t.Context(), apartmentA, domain.PurposeDocument(), "application/pdf", int64(len(pdf)),
+	)
+	require.NoError(t, err)
+	require.NoError(t, blobs.Put(t.Context(), reserved.Object.Key, "application/pdf", pdf))
+	got, err := app.NewCompleteObject(store, stubMembership{}, blobs, passthroughTx{}, &memEvents{}).Handle(
+		t.Context(), userMember, objectID,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusCommitted(), got.Status)
+
+	dl, err := app.NewDownloadObject(store, stubMembership{}, stubDocuments{}, blobs).Handle(t.Context(), userMember, objectID)
+	require.NoError(t, err)
+	body, err := io.ReadAll(dl.Body)
+	require.NoError(t, err)
+	require.NoError(t, dl.Body.Close())
+	assert.Equal(t, pdf, body)
+	assert.Equal(t, "application/pdf", dl.ContentType)
+
+	_, err = app.NewDownloadObject(store, stubMembership{}, stubDocuments{deny: true}, blobs).Handle(t.Context(), userMember, objectID)
+	require.ErrorIs(t, err, domain.ErrNotMember)
 }

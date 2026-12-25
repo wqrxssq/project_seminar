@@ -238,6 +238,110 @@ func (x *CreateMaintenanceTaskResponse) GetTask() *Task {
 	return nil
 }
 
+type CompleteMaintenanceTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ApartmentId   string                 `protobuf:"bytes,2,opt,name=apartment_id,json=apartmentId,proto3" json:"apartment_id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteMaintenanceTaskRequest) Reset() {
+	*x = CompleteMaintenanceTaskRequest{}
+	mi := &file_calendar_v1_calendar_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteMaintenanceTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteMaintenanceTaskRequest) ProtoMessage() {}
+
+func (x *CompleteMaintenanceTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_calendar_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteMaintenanceTaskRequest.ProtoReflect.Descriptor instead.
+func (*CompleteMaintenanceTaskRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_calendar_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CompleteMaintenanceTaskRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CompleteMaintenanceTaskRequest) GetApartmentId() string {
+	if x != nil {
+		return x.ApartmentId
+	}
+	return ""
+}
+
+func (x *CompleteMaintenanceTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+type CompleteMaintenanceTaskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Task          *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteMaintenanceTaskResponse) Reset() {
+	*x = CompleteMaintenanceTaskResponse{}
+	mi := &file_calendar_v1_calendar_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteMaintenanceTaskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteMaintenanceTaskResponse) ProtoMessage() {}
+
+func (x *CompleteMaintenanceTaskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_calendar_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteMaintenanceTaskResponse.ProtoReflect.Descriptor instead.
+func (*CompleteMaintenanceTaskResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_calendar_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CompleteMaintenanceTaskResponse) GetTask() *Task {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
 type Task struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -253,7 +357,7 @@ type Task struct {
 
 func (x *Task) Reset() {
 	*x = Task{}
-	mi := &file_calendar_v1_calendar_proto_msgTypes[4]
+	mi := &file_calendar_v1_calendar_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -265,7 +369,7 @@ func (x *Task) String() string {
 func (*Task) ProtoMessage() {}
 
 func (x *Task) ProtoReflect() protoreflect.Message {
-	mi := &file_calendar_v1_calendar_proto_msgTypes[4]
+	mi := &file_calendar_v1_calendar_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -278,7 +382,7 @@ func (x *Task) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Task.ProtoReflect.Descriptor instead.
 func (*Task) Descriptor() ([]byte, []int) {
-	return file_calendar_v1_calendar_proto_rawDescGZIP(), []int{4}
+	return file_calendar_v1_calendar_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Task) GetId() string {
@@ -347,6 +451,12 @@ const file_calendar_v1_calendar_proto_rawDesc = "" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12\x15\n" +
 	"\x06due_on\x18\x04 \x01(\tR\x05dueOn\"F\n" +
 	"\x1dCreateMaintenanceTaskResponse\x12%\n" +
+	"\x04task\x18\x01 \x01(\v2\x11.calendar.v1.TaskR\x04task\"u\n" +
+	"\x1eCompleteMaintenanceTaskRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fapartment_id\x18\x02 \x01(\tR\vapartmentId\x12\x17\n" +
+	"\atask_id\x18\x03 \x01(\tR\x06taskId\"H\n" +
+	"\x1fCompleteMaintenanceTaskResponse\x12%\n" +
 	"\x04task\x18\x01 \x01(\v2\x11.calendar.v1.TaskR\x04task\"\xa0\x01\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -355,10 +465,11 @@ const file_calendar_v1_calendar_proto_rawDesc = "" +
 	"\x05month\x18\x04 \x01(\tR\x05month\x12\x15\n" +
 	"\x06due_on\x18\x05 \x01(\tR\x05dueOn\x12\x19\n" +
 	"\bmeter_id\x18\x06 \x01(\tR\ameterId\x12\x14\n" +
-	"\x05title\x18\a \x01(\tR\x05title2\xcd\x01\n" +
+	"\x05title\x18\a \x01(\tR\x05title2\xc3\x02\n" +
 	"\x0fCalendarService\x12J\n" +
 	"\tListTasks\x12\x1d.calendar.v1.ListTasksRequest\x1a\x1e.calendar.v1.ListTasksResponse\x12n\n" +
-	"\x15CreateMaintenanceTask\x12).calendar.v1.CreateMaintenanceTaskRequest\x1a*.calendar.v1.CreateMaintenanceTaskResponseB\xbd\x01\n" +
+	"\x15CreateMaintenanceTask\x12).calendar.v1.CreateMaintenanceTaskRequest\x1a*.calendar.v1.CreateMaintenanceTaskResponse\x12t\n" +
+	"\x17CompleteMaintenanceTask\x12+.calendar.v1.CompleteMaintenanceTaskRequest\x1a,.calendar.v1.CompleteMaintenanceTaskResponseB\xbd\x01\n" +
 	"\x0fcom.calendar.v1B\rCalendarProtoP\x01ZNgithub.com/wqrxssq/project_seminar/backend/internal/gen/calendar/v1;calendarv1\xa2\x02\x03CXX\xaa\x02\vCalendar.V1\xca\x02\vCalendar\\V1\xe2\x02\x17Calendar\\V1\\GPBMetadata\xea\x02\fCalendar::V1b\x06proto3"
 
 var (
@@ -373,26 +484,31 @@ func file_calendar_v1_calendar_proto_rawDescGZIP() []byte {
 	return file_calendar_v1_calendar_proto_rawDescData
 }
 
-var file_calendar_v1_calendar_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_calendar_v1_calendar_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_calendar_v1_calendar_proto_goTypes = []any{
-	(*ListTasksRequest)(nil),              // 0: calendar.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),             // 1: calendar.v1.ListTasksResponse
-	(*CreateMaintenanceTaskRequest)(nil),  // 2: calendar.v1.CreateMaintenanceTaskRequest
-	(*CreateMaintenanceTaskResponse)(nil), // 3: calendar.v1.CreateMaintenanceTaskResponse
-	(*Task)(nil),                          // 4: calendar.v1.Task
+	(*ListTasksRequest)(nil),                // 0: calendar.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),               // 1: calendar.v1.ListTasksResponse
+	(*CreateMaintenanceTaskRequest)(nil),    // 2: calendar.v1.CreateMaintenanceTaskRequest
+	(*CreateMaintenanceTaskResponse)(nil),   // 3: calendar.v1.CreateMaintenanceTaskResponse
+	(*CompleteMaintenanceTaskRequest)(nil),  // 4: calendar.v1.CompleteMaintenanceTaskRequest
+	(*CompleteMaintenanceTaskResponse)(nil), // 5: calendar.v1.CompleteMaintenanceTaskResponse
+	(*Task)(nil),                            // 6: calendar.v1.Task
 }
 var file_calendar_v1_calendar_proto_depIdxs = []int32{
-	4, // 0: calendar.v1.ListTasksResponse.tasks:type_name -> calendar.v1.Task
-	4, // 1: calendar.v1.CreateMaintenanceTaskResponse.task:type_name -> calendar.v1.Task
-	0, // 2: calendar.v1.CalendarService.ListTasks:input_type -> calendar.v1.ListTasksRequest
-	2, // 3: calendar.v1.CalendarService.CreateMaintenanceTask:input_type -> calendar.v1.CreateMaintenanceTaskRequest
-	1, // 4: calendar.v1.CalendarService.ListTasks:output_type -> calendar.v1.ListTasksResponse
-	3, // 5: calendar.v1.CalendarService.CreateMaintenanceTask:output_type -> calendar.v1.CreateMaintenanceTaskResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	6, // 0: calendar.v1.ListTasksResponse.tasks:type_name -> calendar.v1.Task
+	6, // 1: calendar.v1.CreateMaintenanceTaskResponse.task:type_name -> calendar.v1.Task
+	6, // 2: calendar.v1.CompleteMaintenanceTaskResponse.task:type_name -> calendar.v1.Task
+	0, // 3: calendar.v1.CalendarService.ListTasks:input_type -> calendar.v1.ListTasksRequest
+	2, // 4: calendar.v1.CalendarService.CreateMaintenanceTask:input_type -> calendar.v1.CreateMaintenanceTaskRequest
+	4, // 5: calendar.v1.CalendarService.CompleteMaintenanceTask:input_type -> calendar.v1.CompleteMaintenanceTaskRequest
+	1, // 6: calendar.v1.CalendarService.ListTasks:output_type -> calendar.v1.ListTasksResponse
+	3, // 7: calendar.v1.CalendarService.CreateMaintenanceTask:output_type -> calendar.v1.CreateMaintenanceTaskResponse
+	5, // 8: calendar.v1.CalendarService.CompleteMaintenanceTask:output_type -> calendar.v1.CompleteMaintenanceTaskResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_calendar_v1_calendar_proto_init() }
@@ -406,7 +522,7 @@ func file_calendar_v1_calendar_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_calendar_v1_calendar_proto_rawDesc), len(file_calendar_v1_calendar_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

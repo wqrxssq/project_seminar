@@ -2,6 +2,8 @@ import uuid
 
 import httpx
 
+from conftest import login
+
 REQUEST_ID = "X-Request-ID"
 IDEMPOTENCY_KEY = "Idempotency-Key"
 
@@ -78,31 +80,58 @@ def test_missing_idempotency_key_is_400(authed: httpx.Client) -> None:
     assert resp.json()["error"]["code"] == "bad_request"
 
 
-def test_idempotency_replay_returns_stored_response(authed: httpx.Client) -> None:
-    key = str(uuid.uuid4())
-    headers = {IDEMPOTENCY_KEY: key}
-    path = f"/v1/apartments/{uuid.uuid4()}/payments/2026-12/receipt"
-    first = authed.post(path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers)
-    second = authed.post(path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers)
-
-    assert first.status_code == 501
-    assert second.status_code == 501
-    assert first.json() == second.json()
-    assert first.json()["error"]["code"] == "not_implemented"
-    assert first.headers[REQUEST_ID]
-    assert second.headers[REQUEST_ID]
-
-
-def test_idempotency_key_reuse_with_different_body_is_422(authed: httpx.Client) -> None:
-    key = str(uuid.uuid4())
-    headers = {IDEMPOTENCY_KEY: key}
-    path = f"/v1/apartments/{uuid.uuid4()}/payments/2026-12/receipt"
-    first = authed.post(path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers)
-    conflict = authed.post(
-        path, json={"content_type": "image/jpeg", "byte_size": 5}, headers=headers
+def _resident_client(gateway: httpx.Client) -> tuple[httpx.Client, str]:
+    session = login(gateway)
+    client = httpx.Client(
+        base_url=str(gateway.base_url),
+        timeout=10,
+        headers={"Authorization": f"Bearer {session['access_token']}"},
     )
+    created = client.post(
+        "/v1/apartments",
+        json={"role": "resident"},
+        headers={IDEMPOTENCY_KEY: str(uuid.uuid4())},
+    )
+    assert created.status_code == 201, created.text
+    return client, str(created.json()["id"])
 
-    assert first.status_code == 501
-    assert conflict.status_code == 422
-    assert conflict.json()["error"]["code"] == "idempotency_key_reused"
-    assert conflict.headers[REQUEST_ID]
+
+def test_idempotency_replay_returns_stored_response(gateway: httpx.Client) -> None:
+    client, apartment_id = _resident_client(gateway)
+    try:
+        key = str(uuid.uuid4())
+        headers = {IDEMPOTENCY_KEY: key}
+        path = f"/v1/apartments/{apartment_id}/payments/2026-12/receipt"
+        body = {"content_type": "image/jpeg", "byte_size": 4}
+        first = client.post(path, json=body, headers=headers)
+        second = client.post(path, json=body, headers=headers)
+
+        assert first.status_code == 200
+        assert second.status_code == 200
+        assert first.json() == second.json()
+        assert first.json()["status"] == "awaiting_upload"
+        assert first.headers[REQUEST_ID]
+        assert second.headers[REQUEST_ID]
+    finally:
+        client.close()
+
+
+def test_idempotency_key_reuse_with_different_body_is_422(gateway: httpx.Client) -> None:
+    client, apartment_id = _resident_client(gateway)
+    try:
+        key = str(uuid.uuid4())
+        headers = {IDEMPOTENCY_KEY: key}
+        path = f"/v1/apartments/{apartment_id}/payments/2026-12/receipt"
+        first = client.post(
+            path, json={"content_type": "image/jpeg", "byte_size": 4}, headers=headers
+        )
+        conflict = client.post(
+            path, json={"content_type": "image/jpeg", "byte_size": 5}, headers=headers
+        )
+
+        assert first.status_code == 200
+        assert conflict.status_code == 422
+        assert conflict.json()["error"]["code"] == "idempotency_key_reused"
+        assert conflict.headers[REQUEST_ID]
+    finally:
+        client.close()

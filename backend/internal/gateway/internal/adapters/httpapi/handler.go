@@ -12,12 +12,15 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/documentsgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/historygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/notificationgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/paymentsgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/reqid"
 )
@@ -46,6 +49,7 @@ type Passport interface {
 	UpdateRoom(ctx context.Context, userID, apartmentID, roomID, name string) (passportgrpc.Room, error)
 	CreateAppliance(ctx context.Context, userID, apartmentID, name, roomID string) (passportgrpc.Appliance, error)
 	UpdateAppliance(ctx context.Context, userID, apartmentID, applianceID, name, roomID string) (passportgrpc.Appliance, error)
+	ReplaceAppliance(ctx context.Context, userID, apartmentID, applianceID, name, roomID string) (passportgrpc.Appliance, error)
 }
 
 // Membership is the invite and owner backend the HTTP adapter needs.
@@ -82,6 +86,27 @@ type Media interface {
 type Calendar interface {
 	ListTasks(ctx context.Context, userID, apartmentID, month string) ([]calendargrpc.Task, error)
 	CreateMaintenanceTask(ctx context.Context, userID, apartmentID, title, dueOn string) (calendargrpc.Task, error)
+	CompleteMaintenanceTask(ctx context.Context, userID, apartmentID, taskID string) (calendargrpc.Task, error)
+}
+
+// Payments is the month-marker backend the HTTP adapter needs.
+type Payments interface {
+	GetPayment(ctx context.Context, userID, apartmentID, month string) (paymentsgrpc.Payment, error)
+	AttachReceipt(ctx context.Context, userID, apartmentID, month, contentType string, byteSize int64) (paymentsgrpc.WriteResult, error)
+	SubmitPayment(ctx context.Context, userID, apartmentID, month string) (paymentsgrpc.Payment, error)
+	ConfirmPayment(ctx context.Context, userID, apartmentID, month string) (paymentsgrpc.Payment, error)
+}
+
+// Documents is the archive backend the HTTP adapter needs.
+type Documents interface {
+	ListDocuments(ctx context.Context, userID, apartmentID string) ([]documentsgrpc.Document, error)
+	CreateDocument(ctx context.Context, userID, apartmentID, title, typ, visibility, expiresOn, contentType string, byteSize int64) (documentsgrpc.WriteResult, error)
+	DeleteDocument(ctx context.Context, userID, apartmentID, documentID string) error
+}
+
+// History is the Premium feed backend the HTTP adapter needs.
+type History interface {
+	ListHistory(ctx context.Context, userID, apartmentID string) ([]historygrpc.Entry, error)
 }
 
 // Notification is the push-preference backend the HTTP adapter needs.
@@ -95,8 +120,8 @@ var _ StrictServerInterface = (*Server)(nil)
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
 // rooms, appliances, invites, owner transfer, co-member removal,
 // tenant-side closure, billing entitlement, meters, readings, object
-// download, calendar tasks, and notification preferences are live; every
-// other operation returns errNotImplemented until its domain is wired.
+// download, calendar tasks, notification preferences, payments, documents,
+// and history are live; landlord apartments stay unimplemented until R8.
 type Server struct {
 	stories      Stories
 	identity     Identity
@@ -107,6 +132,9 @@ type Server struct {
 	media        Media
 	calendar     Calendar
 	notification Notification
+	payments     Payments
+	documents    Documents
+	history      History
 }
 
 func NewServer(
@@ -119,10 +147,14 @@ func NewServer(
 	media Media,
 	calendar Calendar,
 	notification Notification,
+	payments Payments,
+	documents Documents,
+	history History,
 ) *Server {
 	return &Server{
 		stories: stories, identity: identity, passport: passport, membership: membership,
 		billing: billing, metering: metering, media: media, calendar: calendar, notification: notification,
+		payments: payments, documents: documents, history: history,
 	}
 }
 

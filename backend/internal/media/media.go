@@ -11,6 +11,7 @@ import (
 	"github.com/caarlos0/env/v11"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wqrxssq/project_seminar/backend/internal/media/internal/adapters/documentsgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/media/internal/adapters/grpcserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/media/internal/adapters/ids"
 	"github.com/wqrxssq/project_seminar/backend/internal/media/internal/adapters/membershipgrpc"
@@ -32,6 +33,7 @@ type Config struct {
 	GRPCListenAddr     string `env:"GRPC_LISTEN_ADDR" envDefault:":9090"`
 	DatabaseURL        string `env:"DATABASE_URL,required"`
 	MembershipGRPCAddr string `env:"MEMBERSHIP_GRPC_ADDR,required"`
+	DocumentsGRPCAddr  string `env:"DOCUMENTS_GRPC_ADDR,required"`
 	NATSURL            string `env:"NATS_URL,required"`
 	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
 	S3Endpoint         string `env:"S3_ENDPOINT,required"`
@@ -63,6 +65,12 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer func() { _ = membershipConn.Close() }()
 
+	documentsConn, err := grpcx.Dial(cfg.DocumentsGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = documentsConn.Close() }()
+
 	blobs, err := s3.New(ctx, s3.Config{
 		Endpoint:       cfg.S3Endpoint,
 		PublicEndpoint: cfg.S3PublicEndpoint,
@@ -81,13 +89,14 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 
 	store := postgres.NewRepository(pool)
 	members := membershipgrpc.New(membershipConn)
+	docs := documentsgrpc.New(documentsConn)
 	tx := pg.NewTxManager(pool)
 	outboxStore := outbox.NewStore(pool)
 	events := postgres.NewEvents(outboxStore)
 	grpcAPI := grpcserver.NewServer(
 		app.NewReserveObject(store, blobs, ids.New()),
 		app.NewCompleteObject(store, members, blobs, tx, events),
-		app.NewDownloadObject(store, members, blobs),
+		app.NewDownloadObject(store, members, docs, blobs),
 		logger,
 	)
 

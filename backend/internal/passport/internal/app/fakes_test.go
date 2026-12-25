@@ -8,6 +8,15 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/passport/internal/domain"
 )
 
+type memEvents struct {
+	replaced []domain.Appliance
+}
+
+func (e *memEvents) ApplianceReplaced(_ context.Context, appliance domain.Appliance) error {
+	e.replaced = append(e.replaced, appliance)
+	return nil
+}
+
 type immediateTx struct{}
 
 func (immediateTx) WithinTx(ctx context.Context, fn func(context.Context) error) error {

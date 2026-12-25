@@ -20,6 +20,8 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/documentsgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/historygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
@@ -27,6 +29,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/notificationgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/paymentsgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 )
@@ -74,7 +77,7 @@ func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}, stubMetering{}, stubMedia{}, stubCalendar{}, newStubNotification()), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}, stubMetering{}, stubMedia{}, stubCalendar{}, newStubNotification(), stubPayments{}, stubDocuments{}, stubHistory{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -178,6 +181,13 @@ func (stubPassport) CreateAppliance(_ context.Context, _, apartmentID, name, roo
 }
 
 func (stubPassport) UpdateAppliance(_ context.Context, _, apartmentID, applianceID, name, roomID string) (passportgrpc.Appliance, error) {
+	if apartmentID != testApartmentID || applianceID != testApplianceID {
+		return passportgrpc.Appliance{}, passportgrpc.ErrNotFound
+	}
+	return passportgrpc.Appliance{ID: applianceID, Name: name, RoomID: roomID}, nil
+}
+
+func (stubPassport) ReplaceAppliance(_ context.Context, _, apartmentID, applianceID, name, roomID string) (passportgrpc.Appliance, error) {
 	if apartmentID != testApartmentID || applianceID != testApplianceID {
 		return passportgrpc.Appliance{}, passportgrpc.ErrNotFound
 	}
@@ -385,11 +395,11 @@ func TestIdempotencyReplayAndConflict(t *testing.T) {
 	receiptPath := "/v1/apartments/" + testApartmentID + "/payments/2026-12/receipt"
 	receiptBody := []byte(`{"content_type":"image/jpeg","byte_size":4}`)
 	first, firstBody := doKey(t, api, http.MethodPost, receiptPath, receiptBody, true, "apt-1")
-	require.Equal(t, http.StatusNotImplemented, first.Code)
-	assert.Equal(t, "not_implemented", firstBody["error"].(map[string]any)["code"])
+	require.Equal(t, http.StatusOK, first.Code)
+	assert.Equal(t, "awaiting_upload", firstBody["status"])
 
 	replay, replayBody := doKey(t, api, http.MethodPost, receiptPath, receiptBody, true, "apt-1")
-	require.Equal(t, http.StatusNotImplemented, replay.Code)
+	require.Equal(t, http.StatusOK, replay.Code)
 	assert.Equal(t, firstBody, replayBody)
 
 	conflict, conflictBody := doKey(t, api, http.MethodPost, receiptPath, []byte(`{"content_type":"image/jpeg","byte_size":5}`), true, "apt-1")
@@ -722,6 +732,142 @@ func (stubCalendar) CreateMaintenanceTask(_ context.Context, _, apartmentID, tit
 	}, nil
 }
 
+func (stubCalendar) CompleteMaintenanceTask(_ context.Context, _, apartmentID, taskID string) (calendargrpc.Task, error) {
+	if err := calendarAccess(apartmentID); err != nil {
+		return calendargrpc.Task{}, err
+	}
+	if taskID != testTaskID {
+		return calendargrpc.Task{}, calendargrpc.ErrApartmentNotFound
+	}
+	return calendargrpc.Task{
+		ID: testTaskID, Kind: "maintenance", Status: "closed", Month: "2026-12", DueOn: "2026-12-15", Title: "boiler",
+	}, nil
+}
+
+const (
+	testDocumentID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+	testHistoryID  = "99999999-9999-4999-8999-999999999999"
+)
+
+type stubPayments struct{}
+
+func paymentAccess(apartmentID, month string) error {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return paymentsgrpc.ErrNotMember
+	}
+	if month != "2026-12" {
+		return paymentsgrpc.ErrInvalidArgument
+	}
+	return nil
+}
+
+func (stubPayments) GetPayment(_ context.Context, _, apartmentID, month string) (paymentsgrpc.Payment, error) {
+	if err := paymentAccess(apartmentID, month); err != nil {
+		return paymentsgrpc.Payment{}, err
+	}
+	return paymentsgrpc.Payment{Month: month, Status: "open"}, nil
+}
+
+func (stubPayments) AttachReceipt(_ context.Context, _, apartmentID, month, contentType string, byteSize int64) (paymentsgrpc.WriteResult, error) {
+	if err := paymentAccess(apartmentID, month); err != nil {
+		return paymentsgrpc.WriteResult{}, err
+	}
+	if contentType == "" || byteSize < 1 {
+		return paymentsgrpc.WriteResult{}, paymentsgrpc.ErrInvalidArgument
+	}
+	return paymentsgrpc.WriteResult{
+		Status: "awaiting_upload",
+		Upload: &paymentsgrpc.PresignedUpload{
+			Method: "PUT", URL: "http://127.0.0.1:9000/media/objects/" + testObjectID,
+			Headers: map[string]string{"Content-Type": contentType}, ExpiresAt: "2026-12-24T12:00:00Z",
+		},
+	}, nil
+}
+
+func (stubPayments) SubmitPayment(_ context.Context, _, apartmentID, month string) (paymentsgrpc.Payment, error) {
+	if err := paymentAccess(apartmentID, month); err != nil {
+		return paymentsgrpc.Payment{}, err
+	}
+	if apartmentID == testApartmentID {
+		return paymentsgrpc.Payment{}, paymentsgrpc.ErrTwoSides
+	}
+	return paymentsgrpc.Payment{Month: month, Status: "confirmed"}, nil
+}
+
+func (stubPayments) ConfirmPayment(_ context.Context, _, apartmentID, month string) (paymentsgrpc.Payment, error) {
+	if err := paymentAccess(apartmentID, month); err != nil {
+		return paymentsgrpc.Payment{}, err
+	}
+	return paymentsgrpc.Payment{Month: month, Status: "confirmed"}, nil
+}
+
+type stubDocuments struct{}
+
+func documentAccess(apartmentID string) error {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return documentsgrpc.ErrNotMember
+	}
+	return nil
+}
+
+func (stubDocuments) ListDocuments(_ context.Context, _, apartmentID string) ([]documentsgrpc.Document, error) {
+	if err := documentAccess(apartmentID); err != nil {
+		return nil, err
+	}
+	return []documentsgrpc.Document{{
+		ID: testDocumentID, Title: "warranty", Type: "warranty", Visibility: "both_sides", Status: "available",
+	}}, nil
+}
+
+func (stubDocuments) CreateDocument(
+	_ context.Context,
+	_, apartmentID, title, typ, visibility, expiresOn, contentType string,
+	byteSize int64,
+) (documentsgrpc.WriteResult, error) {
+	if err := documentAccess(apartmentID); err != nil {
+		return documentsgrpc.WriteResult{}, err
+	}
+	if title == "" || typ == "" || contentType == "" || byteSize < 1 {
+		return documentsgrpc.WriteResult{}, documentsgrpc.ErrInvalidArgument
+	}
+	if visibility == "" {
+		visibility = "both_sides"
+	}
+	return documentsgrpc.WriteResult{
+		Document: documentsgrpc.Document{
+			ID: testDocumentID, Title: title, Type: typ, Visibility: visibility, ExpiresOn: expiresOn, Status: "awaiting_upload",
+		},
+		Upload: &documentsgrpc.PresignedUpload{
+			Method: "PUT", URL: "http://127.0.0.1:9000/media/objects/" + testObjectID,
+			Headers: map[string]string{"Content-Type": contentType}, ExpiresAt: "2026-12-24T12:00:00Z",
+		},
+	}, nil
+}
+
+func (stubDocuments) DeleteDocument(_ context.Context, _, apartmentID, documentID string) error {
+	if err := documentAccess(apartmentID); err != nil {
+		return err
+	}
+	if documentID != testDocumentID {
+		return documentsgrpc.ErrNotFound
+	}
+	return nil
+}
+
+type stubHistory struct{}
+
+func (stubHistory) ListHistory(_ context.Context, _, apartmentID string) ([]historygrpc.Entry, error) {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return nil, historygrpc.ErrNotMember
+	}
+	if apartmentID == "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" {
+		return nil, historygrpc.ErrPremiumRequired
+	}
+	return []historygrpc.Entry{{
+		ID: testHistoryID, Kind: "appliance_replaced", At: "2026-12-24T12:00:00Z", Text: "Замена техники: boiler",
+	}}, nil
+}
+
 type stubNotification struct {
 	mu    sync.Mutex
 	prefs notificationgrpc.Preferences
@@ -877,6 +1023,70 @@ func TestNotificationPreferences(t *testing.T) {
 	empty, emptyBody := do(t, api, http.MethodPatch, "/v1/me/notification-preferences", []byte(`null`), true)
 	require.Equal(t, http.StatusBadRequest, empty.Code)
 	assert.Equal(t, "bad_request", emptyBody["error"].(map[string]any)["code"])
+}
+
+func TestPaymentsDocumentsAndHistory(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	got, gotBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/payments/2026-12", nil, true)
+	require.Equal(t, http.StatusOK, got.Code)
+	assert.Equal(t, "open", gotBody["status"])
+
+	receipt, receiptBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/payments/2026-12/receipt", []byte(`{"content_type":"application/pdf","byte_size":4}`), true, "pay-1")
+	require.Equal(t, http.StatusOK, receipt.Code)
+	assert.Equal(t, "awaiting_upload", receiptBody["status"])
+	require.NotNil(t, receiptBody["upload"])
+
+	deniedPay, deniedPayBody := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/payments/2026-12", nil, true)
+	require.Equal(t, http.StatusForbidden, deniedPay.Code)
+	assert.Equal(t, "not_a_member", deniedPayBody["error"].(map[string]any)["code"])
+
+	twoSides, twoSidesBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/payments/2026-12/submission", nil, true, "pay-2")
+	require.Equal(t, http.StatusConflict, twoSides.Code)
+	assert.Equal(t, "conflict", twoSidesBody["error"].(map[string]any)["code"])
+
+	confirmed, confirmedBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/payments/2026-12/confirmation", nil, true, "pay-3")
+	require.Equal(t, http.StatusOK, confirmed.Code)
+	assert.Equal(t, "confirmed", confirmedBody["status"])
+
+	listed, listedBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/documents", nil, true)
+	require.Equal(t, http.StatusOK, listed.Code)
+	docs, ok := listedBody["documents"].([]any)
+	require.True(t, ok)
+	require.Len(t, docs, 1)
+	assert.Equal(t, "warranty", docs[0].(map[string]any)["title"])
+
+	created, createdBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/documents", []byte(`{"title":"lease","type":"contract","file":{"content_type":"application/pdf","byte_size":8}}`), true, "doc-1")
+	require.Equal(t, http.StatusCreated, created.Code)
+	assert.Equal(t, "lease", createdBody["document"].(map[string]any)["title"])
+	require.NotNil(t, createdBody["upload"])
+
+	deleted, _ := doKey(t, api, http.MethodDelete, "/v1/apartments/"+testApartmentID+"/documents/"+testDocumentID, nil, true, "doc-2")
+	require.Equal(t, http.StatusNoContent, deleted.Code)
+
+	feed, feedBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/history", nil, true)
+	require.Equal(t, http.StatusOK, feed.Code)
+	entries, ok := feedBody["entries"].([]any)
+	require.True(t, ok)
+	require.Len(t, entries, 1)
+	assert.Equal(t, "appliance_replaced", entries[0].(map[string]any)["kind"])
+
+	base, baseBody := do(t, api, http.MethodGet, "/v1/apartments/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/history", nil, true)
+	require.Equal(t, http.StatusForbidden, base.Code)
+	assert.Equal(t, "premium_required", baseBody["error"].(map[string]any)["code"])
+
+	replaced, replacedBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/appliances/"+testApplianceID+"/replacement", []byte(`{"name":"new boiler"}`), true, "rep-1")
+	require.Equal(t, http.StatusOK, replaced.Code)
+	assert.Equal(t, "new boiler", replacedBody["name"])
+
+	closed, closedBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/tasks/"+testTaskID+"/completion", nil, true, "done-1")
+	require.Equal(t, http.StatusOK, closed.Code)
+	assert.Equal(t, "closed", closedBody["status"])
+
+	noToken, noTokenBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/history", nil, false)
+	require.Equal(t, http.StatusUnauthorized, noToken.Code)
+	assert.Equal(t, "unauthorized", noTokenBody["error"].(map[string]any)["code"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {

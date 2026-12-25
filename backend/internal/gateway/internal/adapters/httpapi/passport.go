@@ -170,6 +170,26 @@ func (s *Server) UpdateAppliance(ctx context.Context, req UpdateApplianceRequest
 	return UpdateAppliance200JSONResponse(dto), nil
 }
 
+func (s *Server) ReplaceAppliance(ctx context.Context, req ReplaceApplianceRequestObject) (ReplaceApplianceResponseObject, error) {
+	userID := UserIDFromContext(ctx)
+	if userID == "" {
+		return ReplaceAppliance401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
+	}
+	name, roomID := applianceWrite(req.Body)
+	appliance, err := s.passport.ReplaceAppliance(ctx, userID, req.ApartmentId.String(), req.ApplianceId.String(), name, roomID)
+	if mapped, ok := inventoryErrorReplaceAppliance(err); ok {
+		return mapped, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	dto, err := toApplianceDTO(appliance)
+	if err != nil {
+		return nil, err
+	}
+	return ReplaceAppliance200JSONResponse(dto), nil
+}
+
 func applianceWrite(body *ApplianceWrite) (string, string) {
 	if body == nil {
 		return "", ""
@@ -228,6 +248,19 @@ func inventoryErrorUpdateAppliance(err error) (UpdateApplianceResponseObject, bo
 		return UpdateAppliance404JSONResponse{NotFoundJSONResponse: notFound("not_found", "not found")}, true
 	case errors.Is(err, passportgrpc.ErrInvalidArgument):
 		return UpdateAppliance400JSONResponse{BadRequestJSONResponse: badRequest("invalid appliance")}, true
+	default:
+		return nil, false
+	}
+}
+
+func inventoryErrorReplaceAppliance(err error) (ReplaceApplianceResponseObject, bool) {
+	switch {
+	case errors.Is(err, passportgrpc.ErrNotMember):
+		return ReplaceAppliance403JSONResponse{ForbiddenJSONResponse: forbidden("not_a_member", "not a member")}, true
+	case errors.Is(err, passportgrpc.ErrNotFound), errors.Is(err, passportgrpc.ErrApartmentNotFound):
+		return ReplaceAppliance404JSONResponse{NotFoundJSONResponse: notFound("not_found", "not found")}, true
+	case errors.Is(err, passportgrpc.ErrInvalidArgument):
+		return ReplaceAppliance400JSONResponse{BadRequestJSONResponse: badRequest("invalid appliance")}, true
 	default:
 		return nil, false
 	}

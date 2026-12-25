@@ -126,6 +126,7 @@ func start(t *testing.T) passportv1.PassportServiceClient {
 		app.NewUpdateRoom(store, members),
 		app.NewCreateAppliance(store, members, ids),
 		app.NewUpdateAppliance(store, members),
+		app.NewReplaceAppliance(store, members, passthroughTx{}, nopEvents{}),
 		logger,
 	)
 
@@ -173,6 +174,10 @@ type passthroughTx struct{}
 func (passthroughTx) WithinTx(ctx context.Context, fn func(context.Context) error) error {
 	return fn(ctx)
 }
+
+type nopEvents struct{}
+
+func (nopEvents) ApplianceReplaced(context.Context, domain.Appliance) error { return nil }
 
 type seqIDs struct{}
 

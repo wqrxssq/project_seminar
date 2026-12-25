@@ -1,7 +1,10 @@
 package main
 
-import "github.com/wqrxssq/project_seminar/backend/internal/platform/process"
+import (
+	"github.com/wqrxssq/project_seminar/backend/internal/history"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/process"
+)
 
 func main() {
-	process.Main("history", process.PingOnly("history"))
+	process.Main(history.Name, history.Run)
 }
