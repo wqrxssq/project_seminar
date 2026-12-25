@@ -365,7 +365,8 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 
 - R9: ссылка приглашения, жизнь Premium, SMS-адаптер, профиль не-dev;
 - R10: N+1 landlord board, sweep календаря, лимит частоты, накопление e2e;
-- M1–M19: клиент от каркаса данных до Maestro и EAS;
+- M1–M7: клиент от каркаса данных до общего потока файла — открытые PR #44, #45, #47–#51, ещё не в `master`;
+- M8–M19: отказ PDF показания, календарь, платежи, документы, приглашения, пуши, paywall, Maestro и EAS;
 - P: боевые store, push и SMS после секретов владельца;
 - H: k6, security review, бэкапы, NATS auth/TLS, Kubernetes, коллектор OTEL, трейсы NATS JetStream.
 
