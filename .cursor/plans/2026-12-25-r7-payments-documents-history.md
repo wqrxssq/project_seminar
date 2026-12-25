@@ -2,7 +2,7 @@
 
 - Ветка: `feat/payments-documents-history`
 - Шаг roadmap: R7
-- Статус: done (PR ещё не открыт: оркестратор ждёт verifier)
+- Статус: done (PR #38 открыт в стеке с #37, не влит)
 - Требования: FR-12, FR-14, FR-16, FR-7 (видимость документов после close), NFR-4, NFR-7, NFR-14, NFR-15; US-12, US-14, US-16; TC-16, TC-18, TC-19 (живой путь), TC-20, TC-11; `docs/c4.md` (payments, documents, history, события, close tenant side шаги 2–3)
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -59,6 +59,7 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 - [x] 2026-12-25 — шаг 9: e2e TC-16/18/19/20/11 на чистых томах; 149 passed. Идемпотентность replay/reuse на живом receipt POST.
 - [x] 2026-12-25 — шаг 10: architecture, notes, README, 24-api-contract. Roadmap не отмечен.
 - [x] 2026-12-25 — шаг 11: `check-all` зелёный на чистых томах; 149 e2e passed. Стек остановлен.
+- [x] 2026-12-25 — verifier PASS. PR #38 открыт в стеке с #37: https://github.com/wqrxssq/project_seminar/pull/38. Merge нет.
 
 ## Surprises & Discoveries
 
@@ -78,4 +79,4 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 
 ## Outcomes & Retrospective
 
-R7 закрыт в ветке `feat/payments-documents-history`. Живые payments, documents и history; замена техники и завершение обслуживания пишут факты для ленты. `make -C backend check-all` зелёный. Roadmap не отмечен до merge. Push и PR — после verifier PASS у оркестратора.
+R7 закрыт в ветке `feat/payments-documents-history`. Живые payments, documents и history; замена техники и завершение обслуживания пишут факты для ленты. `make -C backend check-all` зелёный, e2e 149 passed. verifier PASS. PR: https://github.com/wqrxssq/project_seminar/pull/38 в стеке с #37. Roadmap не отмечен до merge.

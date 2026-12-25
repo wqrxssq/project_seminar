@@ -101,6 +101,6 @@
 
 Сделано: hexagonal metering и media; счётчики FR-9 и показания месяца FR-10; presigned PUT через `aws-sdk-go-v2/service/s3` v1.119.3; completion и `object.committed` / `object.rejected`; скачивание через gateway после повторного `Authorize`; `meter.registered` и `reading.committed` из outbox metering. TC-13, TC-14, TC-29, TC-30. После verifier FAIL committed-байты копируются на `objects/{id}/committed`, presign подписывает Content-Length, download и повторный completion сверяют SHA-256. Landlord-only не сдаёт показание. Повторный `check-all` зелёный, e2e 113 passed.
 
-Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. Roadmap R5 отмечается после merge.
+Не сделано (вне среза): calendar и пуши R6, платежи/документы/история R7, экран арендодателя R8, mobile. R5 влит в master squash-ом PR #28.
 
-Улучшить позже: gateway сейчас буферизует скачивание до 20 МБ вместо проксирования stream; calendar потребит события в R6. PR: https://github.com/wqrxssq/project_seminar/pull/28.
+Улучшить позже: gateway сейчас буферизует скачивание до 20 МБ вместо проксирования stream. PR: https://github.com/wqrxssq/project_seminar/pull/28.

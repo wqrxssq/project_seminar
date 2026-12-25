@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Wrap-up #36 не закрывает R6**. Срез конца R6 остановился без PR пункта. Этот wrap-up конца R7 описывает открытые #37 и #38; #36 остаётся открытым и не мержится как будто R6 готов.
 - 2026-12-25 — **После R7 единственная 501 — `GET /v1/landlord/apartments`**. Идемпотентность на GET не действует, поэтому replay/reuse проверяются на живом `POST .../payments/{month}/receipt`. 501 остаётся на landlord GET.
 - 2026-12-25 — **Compose: documents ждёт media, media documents не ждёт**. Иначе `up --wait` встаёт в цикл, как billing ↔ membership. Media на скачивании документа зовёт `AuthorizeDownload`; без `DOCUMENTS_GRPC_ADDR` процесс не стартует.
 - 2026-12-25 — **PDF только у чека и документа**. Purpose `reading_photo` по-прежнему отвергает PDF. Скрытый `own_side` на скачивании даёт documents `PermissionDenied`, media мапит это в `403` `not_a_member`.

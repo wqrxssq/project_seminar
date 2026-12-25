@@ -39,15 +39,15 @@
 
 ## R5. Учёт и файлы — metering + media (FR-9, FR-10)
 
-- [ ] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed` — открыт #28
+- [x] Счётчики, показания месяца (upsert), presigned PUT в S3, `object.committed` (#28)
 
 ## R6. Календарь и пуши — calendar + notification (FR-11, FR-13, FR-15)
 
-- [ ] Задачи месяца из событий, день срока, `task.due`, доставка (APNs и FCM за портом)
+- [ ] Задачи месяца из событий, день срока, `task.due`, доставка (APNs и FCM за портом) — открыт #37
 
 ## R7. Платежи, документы, история (FR-12, FR-14, FR-16)
 
-- [ ] payments, documents (видимость и поколение), history (лента Premium)
+- [ ] payments, documents (видимость и поколение), history (лента Premium) — открыт #38
 
 ## R8. Режим арендодателя — gateway (FR-17)
 
