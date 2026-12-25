@@ -2,7 +2,7 @@
 
 - Ветка: `feat/platform-prod-profile`
 - Шаг roadmap: R9.4
-- Статус: in progress
+- Статус: done
 - Требования: R9.4 roadmap; локальный compose и e2e остаются на draft-секретах и `*_STUB_DEBUG`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -38,7 +38,7 @@
 - [x] 2. `platform/profile`: `APP_ENV`, отказ production от draft-секретов и `*_STUB_DEBUG`. Unit: draft отвергается в production, те же значения принимаются в local/dev, stub debug true отвергается в production. Проверка: `go test ./internal/platform/profile/...`.
 - [x] 3. `process.Main` и каждый `Run` вызывают проверку до работы с БД и ключами. Compose явно ставит `APP_ENV=local` и оставляет draft-секреты и stub debug. Проверка: `go test ./internal/platform/process/... ./internal/platform/profile/...`, в compose нет `APP_ENV=production`.
 - [x] 4. ADR 0018, `architecture.md`, `notes.md`, `backend/README.md` (переменные стенда). Roadmap не отмечать. Проверка: файлы на месте, compose по-прежнему draft.
-- [ ] 5. `make -C backend check-all`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
+- [x] 5. `make -C backend check-all`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
 
@@ -56,10 +56,11 @@
 - [x] 2026-12-25 — шаг 2: `platform/profile` и unit.
 - [x] 2026-12-25 — шаг 3: проверка в `process.Main` и `Run`, compose `APP_ENV=local`.
 - [x] 2026-12-25 — шаг 4: ADR 0018 и документация.
+- [x] 2026-12-25 — шаг 5: `make -C backend check-all` зелёный, e2e 161 passed, стек остановлен.
 
 ## Surprises & Discoveries
 
-- …
+- 2026-12-25 — JWT в compose приходит с переводами строк YAML `|`. Сравнение draft-ключа идёт по разобранным байтам Ed25519, не по сырому PEM.
 
 ## Decision Log
 
@@ -70,4 +71,4 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: профиль `APP_ENV=production`, общая проверка `platform/profile`, отказ старта при draft JWT/Postgres/OTP/S3 и `*_STUB_DEBUG`, compose остаётся `APP_ENV=local` с черновиками. Документированы переменные стенда без настоящих секретов. Живые SMS/store/push не запрещались. Kubernetes не входил. Roadmap не отмечен до merge.
