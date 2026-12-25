@@ -132,6 +132,8 @@ describe('apartments flow', () => {
       expect(screen.getByText(roleLabel)).toBeOnTheScreen();
       expect(screen.getByText(ownerText)).toBeOnTheScreen();
       expect(screen.getByText('Комнат пока нет.')).toBeOnTheScreen();
+      expect(screen.getByText('Техники пока нет.')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Добавить комнату' })).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('link', { name: 'К списку квартир' }));
 

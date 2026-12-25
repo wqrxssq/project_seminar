@@ -1,5 +1,20 @@
-import { createApartment, getApartment, listApartments } from '@/api/generated';
-import type { Apartment, CreateApartmentRequestRole } from '@/api/generated/models';
+import {
+  createApartment,
+  createAppliance,
+  createRoom,
+  getApartment,
+  listApartments,
+  replaceAppliance,
+  updateAppliance,
+  updateRoom,
+} from '@/api/generated';
+import type {
+  Apartment,
+  Appliance,
+  ApplianceWrite,
+  CreateApartmentRequestRole,
+  Room,
+} from '@/api/generated/models';
 
 export class ApartmentsRequestError extends Error {
   readonly status: number;
@@ -53,6 +68,64 @@ export async function fetchApartment(apartmentId: string): Promise<Apartment> {
 export async function createApartmentByRole(role: CreateApartmentRequestRole): Promise<Apartment> {
   const result = await createApartment({ role });
   if (result.status !== 201) {
+    throw new ApartmentsRequestError(result.status, errorCode(result.data));
+  }
+  return result.data;
+}
+
+export async function addRoom(apartmentId: string, name: string): Promise<Room> {
+  const result = await createRoom(apartmentId, { name });
+  if (result.status !== 201) {
+    throw new ApartmentsRequestError(result.status, errorCode(result.data));
+  }
+  return result.data;
+}
+
+export async function renameRoom(apartmentId: string, roomId: string, name: string): Promise<Room> {
+  const result = await updateRoom(apartmentId, roomId, { name });
+  if (result.status !== 200) {
+    throw new ApartmentsRequestError(result.status, errorCode(result.data));
+  }
+  return result.data;
+}
+
+function applianceWrite(name: string, roomId: string | null): ApplianceWrite {
+  return { name, room_id: roomId };
+}
+
+export async function addAppliance(
+  apartmentId: string,
+  name: string,
+  roomId: string | null,
+): Promise<Appliance> {
+  const result = await createAppliance(apartmentId, applianceWrite(name, roomId));
+  if (result.status !== 201) {
+    throw new ApartmentsRequestError(result.status, errorCode(result.data));
+  }
+  return result.data;
+}
+
+export async function editAppliance(
+  apartmentId: string,
+  applianceId: string,
+  name: string,
+  roomId: string | null,
+): Promise<Appliance> {
+  const result = await updateAppliance(apartmentId, applianceId, applianceWrite(name, roomId));
+  if (result.status !== 200) {
+    throw new ApartmentsRequestError(result.status, errorCode(result.data));
+  }
+  return result.data;
+}
+
+export async function replaceApartmentAppliance(
+  apartmentId: string,
+  applianceId: string,
+  name: string,
+  roomId: string | null,
+): Promise<Appliance> {
+  const result = await replaceAppliance(apartmentId, applianceId, applianceWrite(name, roomId));
+  if (result.status !== 200) {
     throw new ApartmentsRequestError(result.status, errorCode(result.data));
   }
   return result.data;
