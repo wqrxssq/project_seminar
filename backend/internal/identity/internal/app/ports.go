@@ -20,7 +20,7 @@ type Clock interface {
 	Now() time.Time
 }
 
-// SMSSender delivers a one-time code. The log adapter is the local stand-in.
+// SMSSender delivers a one-time code. Log is the local stand-in; live is SMS.ru.
 type SMSSender interface {
 	Send(ctx context.Context, phone domain.Phone, code string) error
 }
