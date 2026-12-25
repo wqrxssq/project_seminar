@@ -3,7 +3,7 @@
 - Ветка: `feat/mobile-data-scaffold`
 - База: `docs/plans-roadmap-detail` (детальный roadmap, PR #43)
 - Шаг roadmap: M1
-- Статус: in progress
+- Статус: done
 - Требования: ADR 0004 (генератор устарел), `30-mobile.mdc`, OpenAPI `backend/api/openapi.yaml`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -32,8 +32,8 @@
 - [x] 3. `gen:api`, pin orval, generated в `src/api/generated/`. Проверка: `pnpm typecheck`, повторный `gen:api` без diff.
 - [x] 4. Query, secure-store + web fallback, mutator: bearer, Idempotency-Key, refresh один раз. Проверка: `pnpm check`, unit-тесты refresh на mock fetch.
 - [x] 5. CI: `pnpm gen:api && git diff --exit-code` по generated. CORS localhost на gateway. Проверка: actionlint; `make -C backend check`.
-- [ ] 6. Документация: `architecture.md`, `notes.md`, при необходимости `30-mobile.mdc`. Roadmap M1 не отмечать.
-- [ ] 7. `pnpm -C mobile check`, `doctor:expo`, `export:web`; `make -C backend check-all` если трогали gateway/CI. Скриншот только если UI изменился.
+- [x] 6. Документация: `architecture.md`, `notes.md`, при необходимости `30-mobile.mdc`. Roadmap M1 не отмечать.
+- [x] 7. `pnpm -C mobile check`, `doctor:expo`, `export:web`; `make -C backend check-all` если трогали gateway/CI. Скриншот только если UI изменился.
 
 ## Приёмка
 
@@ -51,6 +51,8 @@
 - [x] 2026-12-25 15:40 — шаг 3, `pnpm gen:api`, generated в `src/api/generated/`, коммит `feat(mobile): generate fetch client from openapi`.
 - [x] 2026-12-25 16:10 — шаг 4, Query, SecureStore + web fallback, refresh, коммит `feat(mobile): add query client and session refresh`.
 - [x] 2026-12-25 16:40 — шаг 5, CORS localhost на gateway (`feat(gateway): allow localhost origins for expo web`) и CI drift (`ci(mobile): fail when generated api client drifts`).
+- [x] 2026-12-25 16:50 — шаг 6, документация, коммит `docs(mobile): describe generated client and session storage`. Concurrent refresh покрыт тестом `test(mobile): share one refresh across concurrent 401s`.
+- [x] 2026-12-25 17:05 — шаг 7: `pnpm gen:api` без diff, `pnpm check` (18 тестов), `doctor:expo` 20/20, `export:web`, actionlint, `make -C backend check-all` (152 e2e). Главный экран не менялся, скриншот не нужен.
 
 ## Surprises & Discoveries
 
@@ -59,6 +61,7 @@
 - lefthook `mobile-lint` гоняет ESLint по staged generated: ignore даёт warning, `--max-warnings 0` валит хук. Нужен exclude `generated/*` и `generated/**`.
 - Повтор после refresh должен заново читать access из хранилища, иначе уходит старый bearer.
 - `POST /v1/auth/sessions/refresh` в OpenAPI без обязательного `Idempotency-Key`; `POST /v1/auth/sessions` ключ требует.
+- Первый `check-all` после холодного `compose up` дал два e2e 500 (`DeadlineExceeded` на passport/content). Повтор на прогретом стеке и второй полный `check-all` зелёные. CORS к этому не относится: позже те же маршруты отвечали.
 
 ## Decision Log
 
@@ -71,4 +74,6 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: ADR 0015 (orval 8.55.0, fetch), `pnpm gen:api`, generated в `src/api/generated/`, TanStack Query, SecureStore + web fallback, refresh после 401, CI drift, CORS localhost на gateway. Экраны входа и сторис не трогали. Roadmap M1 остаётся `[ ]` до merge.
+
+Дальше M2 использует тот же клиент и хранилище сессии. Push и PR — после verifier PASS.
