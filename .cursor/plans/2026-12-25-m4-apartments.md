@@ -3,7 +3,7 @@
 - Ветка: `feat/mobile-apartments`
 - База: `feat/mobile-stories` @ `788a063` (открытый PR #47, стек на #46). Не от `master`: M3 ещё не влит.
 - Шаг roadmap: M4
-- Статус: in progress
+- Статус: done
 - Требования: US-1, US-3, частично US-2 (список, создание, открытие), FR-1, FR-3, FR-18, `30-mobile.mdc`, OpenAPI теги `passport` и `membership`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -29,7 +29,7 @@
 - [x] 2. Экраны списка и паспорта-заглушки, роут `/apartments/[apartmentId]`, домашний экран показывает список и создание, сторис и выход остаются, защита `Stack.Protected`, строки в `ru.json`. Данные через `useQuery`/`useMutation` и сгенерированный клиент. Проверка: `pnpm -C mobile check`.
 - [x] 3. Тесты RNTL: пустой список, создание трёх ролей, список показывает созданную квартиру, `apartment_limit`, без сессии редирект на вход. Обновить существующие тесты дома, входа, сторис и навигации. Проверка: `pnpm -C mobile check`.
 - [x] 4. Документация: `architecture.md`, `notes.md` при необходимости. Roadmap M4 не отмечать.
-- [ ] 5. Стек `make -C backend up migrate ping`, Expo web, скриншот сценария вход → пустой список → создание одной роли → паспорт. `pnpm -C mobile doctor:expo`, `export:web`. `make -C backend check`. После проверки `docker compose -p kvartirnik down`, остановить Expo.
+- [x] 5. Стек `make -C backend up migrate ping`, Expo web, скриншот сценария вход → пустой список → создание одной роли → паспорт. `pnpm -C mobile doctor:expo`, `export:web`. `make -C backend check`. После проверки `docker compose -p kvartirnik down`, остановить Expo.
 
 ## Приёмка
 
@@ -47,10 +47,12 @@
 - [x] 2026-12-25 16:45 — шаг 1, коммит `docs(plans): add m4 apartments execplan`.
 - [x] 2026-12-25 16:55 — шаги 2–3, экраны и тесты: `pnpm -C mobile check` 39 тестов, коммит `feat(mobile): list and create apartments by role`.
 - [x] 2026-12-25 16:58 — шаг 4, `architecture.md` и `notes.md`.
+- [x] 2026-12-25 16:46 — шаг 5, Expo web 390×844: вход, пустой список, создание как наниматель, паспорт «Наниматель / Вы owner стороны нанимателя / Комнат пока нет», список показывает квартиру, вторая попытка — «На базовом тарифе можно вести одну квартиру.» Скриншоты `/tmp/m4-apartments/empty-list-390x844.png`, `passport-tenant-390x844.png`, `list-with-tenant-390x844.png`, `apartment-limit-390x844.png`. `pnpm -C mobile check` 39 тестов, `doctor:expo` 20/20, `export:web`, `make -C backend check`.
 
 ## Surprises & Discoveries
 
 - Домашний экран после входа теперь грузит квартиры, поэтому старые тесты, которые мокали только сторис или сессию, нужно учить отвечать на `GET /v1/apartments`.
+- `browser_take_screenshot` сохранил файлы не в `/tmp/m4-apartments/`, а во временный каталог Cursor; копии положены в `/tmp/m4-apartments/`. Повторный снимок не понадобился.
 
 ## Decision Log
 
@@ -61,4 +63,4 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: после входа домашний экран показывает список квартир, пустое состояние и три роли создания. Живой сценарий создал квартиру как наниматель: паспорт показал «Наниматель», «Вы owner стороны нанимателя.» и «Комнат пока нет.», список — карточку «Наниматель». Вторая квартира на базе показала русское сообщение про лимит без paywall. Сторис и выход остались на домашнем экране. Комнаты, техника, приглашения и Premium не делались. Roadmap M4 остаётся `[ ]` до merge. Push и PR — после verifier PASS.
