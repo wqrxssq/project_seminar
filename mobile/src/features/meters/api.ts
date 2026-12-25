@@ -89,11 +89,19 @@ async function waitForCommittedReading(
   apartmentId: string,
   meterId: string,
   month: string,
+  expectedPhotoObjectId: string,
+  expectedValue: number,
 ): Promise<Reading> {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     const reading = await fetchMonthReading(apartmentId, meterId, month);
-    if (reading?.status === 'committed') {
+    // A same-month replace stays committed on the previous photo until inbox
+    // writes object.committed. Status alone would return that old row.
+    if (
+      reading?.status === 'committed' &&
+      reading.photo_object_id === expectedPhotoObjectId &&
+      reading.value === expectedValue
+    ) {
       return reading;
     }
     await new Promise((resolve) => {
@@ -151,5 +159,5 @@ export async function submitMonthReading(
   }
   // Bytes must land and completion must succeed before the reading is saved.
   await uploadAndComplete(upload, objectId, photo.blob);
-  return waitForCommittedReading(apartmentId, meterId, month);
+  return waitForCommittedReading(apartmentId, meterId, month, objectId, result.data.reading.value);
 }
