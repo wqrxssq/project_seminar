@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { queryClient } from '@/api/query-client';
 import { persistSession } from '@/api/session';
 import Apartment from '@/app/apartments/[apartmentId]';
+import Calendar from '@/app/apartments/[apartmentId]/calendar';
 import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
@@ -19,6 +20,7 @@ const routes = {
   _layout: RootLayout,
   index: Index,
   'apartments/[apartmentId]': Apartment,
+  'apartments/[apartmentId]/calendar': Calendar,
   'apartments/[apartmentId]/meters/[meterId]': MeterReading,
   'sign-in': SignIn,
   verify: Verify,
