@@ -172,6 +172,17 @@ export function ApartmentScreen() {
           </Text>
           <Text>{t(apartmentRoleKey(query.data.role))}</Text>
           {isOwner ? <Text>{t(apartmentOwnerKey(query.data.role))}</Text> : null}
+          {apartmentId ? (
+            <Link href={`/apartments/${apartmentId}/calendar`} asChild>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t('apartments.openCalendar')}
+                style={styles.link}
+              >
+                <Text variant="link">{t('apartments.openCalendar')}</Text>
+              </Pressable>
+            </Link>
+          ) : null}
 
           <Text variant="title" accessibilityRole="header">
             {t('apartments.roomsTitle')}
