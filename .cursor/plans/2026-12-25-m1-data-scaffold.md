@@ -1,0 +1,64 @@
+# ExecPlan: каркас данных мобильного клиента
+
+- Ветка: `feat/mobile-data-scaffold`
+- База: `docs/plans-roadmap-detail` (детальный roadmap, PR #43)
+- Шаг roadmap: M1
+- Статус: in progress
+- Требования: ADR 0004 (генератор устарел), `30-mobile.mdc`, OpenAPI `backend/api/openapi.yaml`
+
+План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
+
+## Цель
+
+Приложение умеет ходить в gateway типизированным клиентом из `openapi.yaml`, кэшировать серверные данные через TanStack Query, хранить токены сессии и один раз обновлять access JWT после 401. Экранов входа, сторис и квартир ещё нет: это M2–M4. Главный экран M0 не меняется.
+
+## Контекст
+
+- M0 уже влит: Expo SDK 58, Router, i18n, theme. Нет generated client, Query и сессии.
+- ADR 0004 называет `openapi-typescript` + `openapi-fetch`. Пакет с 2026-09-19 в maintenance, peer TypeScript `^5.x`, в приложении `~6.0.3`. Ставить его нельзя. Новый ADR 0015 заменяет выбор генератора; принятый 0004 не переписываем, кроме статуса, если решение целиком снято. Здесь снимается только генератор — 0004 остаётся accepted, 0015 ссылается на него.
+- Кандидат после проверки 2026-12-25: orval 8.55.0, `client: 'fetch'`, без react-query хуков. Генерация по `openapi.yaml` и `tsc` на месте — условие выбора.
+- Правила: TanStack Query для серверных данных, токены в `expo-secure-store`, `pnpm gen:api`, CI падает при drift generated.
+- `SecureStore.isAvailableAsync()` истинно только на Android и iOS. Проверка UI — Expo web, нужен документированный fallback.
+- Access JWT живёт 15 минут. Refresh: `POST /v1/auth/sessions/refresh`. Небезопасный повтор несёт тот же `Idempotency-Key`.
+- Gateway без CORS. Expo web на `:8081` иначе не достучится до `:8080`. Продуктового веб-клиента нет (NG-5); CORS только для localhost, чтобы агент и M2 могли вызвать API из web.
+- База URL: `EXPO_PUBLIC_API_URL`, локально `http://localhost:8080`. Секретов в `EXPO_PUBLIC_*` нет.
+
+## Шаги
+
+Каждый шаг — один коммит, у каждого есть проверка.
+
+- [ ] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
+- [ ] 2. ADR 0015: orval 8.55.0 + fetch, без хуков Query. Проверка: генерация `pnpm gen:api` и `pnpm typecheck`.
+- [ ] 3. `gen:api`, pin orval, generated в `src/api/generated/`. Проверка: `pnpm typecheck`, повторный `gen:api` без diff.
+- [ ] 4. Query, secure-store + web fallback, mutator: bearer, Idempotency-Key, refresh один раз. Проверка: `pnpm check`, unit-тесты refresh на mock fetch.
+- [ ] 5. CI: `pnpm gen:api && git diff --exit-code` по generated. CORS localhost на gateway. Проверка: actionlint; `make -C backend check`.
+- [ ] 6. Документация: `architecture.md`, `notes.md`, при необходимости `30-mobile.mdc`. Roadmap M1 не отмечать.
+- [ ] 7. `pnpm -C mobile check`, `doctor:expo`, `export:web`; `make -C backend check-all` если трогали gateway/CI. Скриншот только если UI изменился.
+
+## Приёмка
+
+- `pnpm -C mobile gen:api && git diff --exit-code -- mobile/src/api/generated` — пустой diff.
+- `pnpm -C mobile check` зелёный; тест refresh: 401 → один refresh → повтор исходного запроса.
+- CI job `mobile` падает, если generated разошёлся со спецификацией.
+- Токены не логируются. На web сессия может жить в fallback-хранилище.
+- Главный экран без нового UI. QueryProvider в `_layout` допустим.
+
+## Progress
+
+- [x] 2026-12-25 15:20 — ресёрч: orval 8.55.0 сгенерировал клиент из `openapi.yaml`, `pnpm typecheck` зелёный на TypeScript 6.0.3. Ветка `feat/mobile-data-scaffold` от `docs/plans-roadmap-detail` @ 99dbd54.
+
+## Surprises & Discoveries
+
+- pnpm 12 после добавления orval падает с `ERR_PNPM_IGNORED_BUILDS`: у esbuild есть postinstall. Нужно `allowBuilds.esbuild: true`.
+- orval по умолчанию ставит axios; без явного `client: 'fetch'` клиент потянет лишнюю зависимость.
+
+## Decision Log
+
+- 2026-12-25 — генератор orval 8.55.0, `client: 'fetch'`, без хуков react-query: пакет живой, fetch без runtime-зависимости, mutator закрывает bearer/refresh/Idempotency-Key, вывод типизируется на TS 6.0.3. ADR 0015.
+- 2026-12-25 — не брать `openapi-typescript`: maintenance и peer `^5.x`. Не брать `@hey-api/openapi-ts` 0.99: ещё pre-1.0. kubb и swagger-typescript-api запасные, если orval не соберётся — собрался.
+- 2026-12-25 — TanStack Query оборачивает сгенерированные fetch-функции; хуки orval не генерируем.
+- 2026-12-25 — CORS на gateway для origin `http://localhost:*` и `http://127.0.0.1:*`: иначе Expo web не вызовет API. Metro proxy не нужен.
+
+## Outcomes & Retrospective
+
+<После завершения: что сделано, что нет, что улучшить.>
