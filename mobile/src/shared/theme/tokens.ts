@@ -36,3 +36,5 @@ export type TypographyVariant = keyof typeof typography;
 export const minTouchTarget = 44;
 
 export const contentMaxWidth = 640;
+
+export const photoPreviewSize = 240;

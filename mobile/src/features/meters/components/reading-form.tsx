@@ -20,8 +20,12 @@ export function ReadingForm({ defaultReadOn, pending, onSubmit }: ReadingFormPro
   });
 
   const submit = handleSubmit(async (values) => {
-    await onSubmit(values);
-    reset({ value: '', readOn: defaultReadOn });
+    try {
+      await onSubmit(values);
+      reset({ value: '', readOn: defaultReadOn });
+    } catch {
+      // The screen already shows the save error; keep the typed values.
+    }
   });
 
   const valueError = formState.errors.value ? t('meters.errors.invalidValue') : undefined;

@@ -71,6 +71,17 @@ export function blobFromBytes(bytes: Uint8Array, type: string): Blob {
   return new Blob([copy], { type });
 }
 
+export async function blobToDataUri(blob: Blob): Promise<string> {
+  const bytes = await blobBytes(blob);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let offset = 0; offset < bytes.byteLength; offset += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
+  }
+  const mime = blob.type || 'application/octet-stream';
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
 export async function pickedFileFromBlob(input: {
   uri: string;
   fileName: string | null;

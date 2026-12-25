@@ -1,5 +1,12 @@
 import { createMeter, getReading, listMeters, listReadings, putReading } from '@/api/generated';
-import type { CreateMeterRequestKind, Meter, Reading } from '@/api/generated/models';
+import type {
+  CreateMeterRequestKind,
+  Meter,
+  PhotoIntentContentType,
+  Reading,
+} from '@/api/generated/models';
+import { uploadAndComplete } from '@/services/object-upload';
+import { isPhotoContentType, type PickedFile } from '@/services/picked-file';
 
 export class MetersRequestError extends Error {
   readonly status: number;
@@ -77,23 +84,62 @@ export async function fetchMonthReading(
   return result.data;
 }
 
+async function waitForCommittedReading(
+  apartmentId: string,
+  meterId: string,
+  month: string,
+): Promise<Reading> {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    const reading = await fetchMonthReading(apartmentId, meterId, month);
+    if (reading?.status === 'committed') {
+      return reading;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+  }
+  throw new MetersRequestError(404, 'awaiting_upload');
+}
+
 export async function submitMonthReading(
   apartmentId: string,
   meterId: string,
   month: string,
   value: number,
   readOn: string,
+  photo?: PickedFile,
 ): Promise<Reading> {
+  if (photo && !isPhotoContentType(photo.contentType)) {
+    throw new MetersRequestError(400, 'unsupported_type');
+  }
   const result = await putReading(apartmentId, meterId, month, {
     value,
     read_on: readOn,
+    ...(photo
+      ? {
+          photo: {
+            content_type: photo.contentType as PhotoIntentContentType,
+            byte_size: photo.byteSize,
+          },
+        }
+      : {}),
   });
   if (result.status !== 200) {
     throw new MetersRequestError(result.status, errorCode(result.data));
   }
-  // Photo upload stays awaiting until M7/M8. M6 omits photo, so committed is the only success.
-  if (result.data.reading.status !== 'committed') {
+  if (!photo) {
+    if (result.data.reading.status !== 'committed') {
+      throw new MetersRequestError(200, 'awaiting_upload');
+    }
+    return result.data.reading;
+  }
+  const objectId = result.data.reading.photo_object_id;
+  const upload = result.data.upload;
+  if (result.data.reading.status !== 'awaiting_upload' || !objectId || !upload) {
     throw new MetersRequestError(200, 'awaiting_upload');
   }
-  return result.data.reading;
+  // Bytes must land and completion must succeed before the reading is saved.
+  await uploadAndComplete(upload, objectId, photo.blob);
+  return waitForCommittedReading(apartmentId, meterId, month);
 }
