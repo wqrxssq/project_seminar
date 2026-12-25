@@ -1,27 +1,59 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
 import Index from '@/app/index';
 import NotFound from '@/app/+not-found';
+import SignIn from '@/app/sign-in';
+import Verify from '@/app/verify';
+import { persistSession } from '@/api/session';
+import { queryClient } from '@/api/query-client';
+import { clearPendingPhone } from '@/features/auth/pending-phone';
+import { useSessionStore } from '@/stores/session-store';
 
-const routes = { _layout: RootLayout, index: Index, '+not-found': NotFound };
+const routes = {
+  _layout: RootLayout,
+  index: Index,
+  'sign-in': SignIn,
+  verify: Verify,
+  '+not-found': NotFound,
+};
+
+async function renderApp(initialUrl: string) {
+  await renderRouter(routes, { initialUrl });
+  await waitFor(() => {
+    expect(screen.queryByText('Загрузка')).not.toBeOnTheScreen();
+  });
+}
 
 describe('navigation', () => {
-  it('opens the home screen at /', async () => {
-    await renderRouter(routes, { initialUrl: '/' });
+  beforeEach(() => {
+    queryClient.clear();
+    clearPendingPhone();
+    useSessionStore.getState().setStatus('unknown');
+  });
+
+  it('opens the sign-in screen when signed out', async () => {
+    await renderApp('/');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+  });
+
+  it('opens the signed-in home when a session exists', async () => {
+    await persistSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+
+    await renderApp('/');
 
     expect(screen).toHavePathname('/');
     expect(screen.getByRole('header', { name: 'Квартирник' })).toBeOnTheScreen();
   });
 
   it('leads from an unknown path back home', async () => {
-    await renderRouter(routes, { initialUrl: '/nope' });
+    await renderApp('/nope');
 
     expect(screen.getByRole('header', { name: 'Такой страницы нет' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('link', { name: 'На главную' }));
 
-    expect(screen).toHavePathname('/');
-    expect(screen.getByRole('header', { name: 'Квартирник' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
   });
 });

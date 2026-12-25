@@ -1,4 +1,4 @@
-import { listStories } from '@/api/generated';
+import { createSession, listStories } from '@/api/generated';
 import { apiFetch, resetApiClientForTests } from '@/api/mutator';
 import { persistSession } from '@/api/session';
 import { getAccessToken, getRefreshToken } from '@/api/token-storage';
@@ -109,5 +109,21 @@ describe('apiFetch session refresh', () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(refreshCalls).toBe(1);
+  });
+
+  it('does not refresh or clear the session when a wrong sign-in code returns 401', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(401, { error: { code: 'unauthorized', message: 'invalid sign-in code' } }),
+    );
+
+    const result = await createSession({ phone: '+79991234567', code: '000000' });
+
+    expect(result.status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/auth/sessions');
+    expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain('/refresh');
+    await expect(getAccessToken()).resolves.toBe('expired-access');
+    await expect(getRefreshToken()).resolves.toBe('refresh-1');
+    expect(useSessionStore.getState().status).toBe('signedIn');
   });
 });
