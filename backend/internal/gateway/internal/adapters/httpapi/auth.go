@@ -30,7 +30,7 @@ func SessionIDFromContext(ctx context.Context) string {
 }
 
 // RequireAccessToken rejects protected requests that lack a valid bearer JWT.
-// Public OpenAPI auth posts stay open so the phone can sign in.
+// Public OpenAPI auth posts and store notification posts stay open.
 func RequireAccessToken(parser TokenParser, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if publicRoute(r) {
@@ -60,7 +60,8 @@ func publicRoute(r *http.Request) bool {
 		return false
 	}
 	switch r.URL.Path {
-	case "/v1/auth/codes", "/v1/auth/sessions", "/v1/auth/sessions/refresh":
+	case "/v1/auth/codes", "/v1/auth/sessions", "/v1/auth/sessions/refresh",
+		"/v1/billing/notifications/app-store", "/v1/billing/notifications/google-play":
 		return true
 	default:
 		return false

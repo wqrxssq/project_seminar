@@ -25,6 +25,8 @@ var (
 	ErrReceiptUsed = errors.New("receipt already used")
 	// ErrStoreUnavailable is a store adapter that cannot verify the receipt.
 	ErrStoreUnavailable = errors.New("store unavailable")
+	// ErrNotifyUnauthorized is a store notification that failed authentication.
+	ErrNotifyUnauthorized = errors.New("store notification unauthorized")
 )
 
 // Entitlement is the caller's plan as returned by billing.
@@ -32,6 +34,7 @@ type Entitlement struct {
 	Plan            string
 	ApartmentLimit  int
 	MonthlyPriceRUB int
+	ExpiresAt       string
 }
 
 // Client is a BillingService client with a per-RPC deadline.
@@ -67,6 +70,18 @@ func (c *Client) SubmitPurchase(ctx context.Context, userID, store, receipt stri
 	return fromProto(resp.GetEntitlement()), nil
 }
 
+func (c *Client) ApplyStoreNotification(ctx context.Context, store string, payload []byte, secret, authorization string) error {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	_, err := c.api.ApplyStoreNotification(ctx, &billingv1.ApplyStoreNotificationRequest{
+		Store:         store,
+		Payload:       payload,
+		NotifySecret:  secret,
+		Authorization: authorization,
+	})
+	return mapErr(err)
+}
+
 func fromProto(ent *billingv1.Entitlement) Entitlement {
 	if ent == nil {
 		return Entitlement{}
@@ -75,6 +90,7 @@ func fromProto(ent *billingv1.Entitlement) Entitlement {
 		Plan:            ent.GetPlan(),
 		ApartmentLimit:  int(ent.GetApartmentLimit()),
 		MonthlyPriceRUB: int(ent.GetMonthlyPriceRub()),
+		ExpiresAt:       ent.GetExpiresAt(),
 	}
 }
 
@@ -93,6 +109,8 @@ func mapErr(err error) error {
 		return ErrTenantCannotPurchase
 	case codes.AlreadyExists:
 		return ErrReceiptUsed
+	case codes.Unauthenticated:
+		return ErrNotifyUnauthorized
 	case codes.Unavailable:
 		return ErrStoreUnavailable
 	case codes.DeadlineExceeded:

@@ -10,12 +10,13 @@
  * (GET /ping everywhere, stories, phone login, apartment
  * create/list/get, rooms, appliances, invites and invite preview, owner transfer,
  * co-member removal, tenant-side closure, entitlement, Premium
- * purchase, meters, readings, object download, calendar tasks,
+ * purchase, store renewal and revocation notices, meters, readings, object download, calendar tasks,
  * notification preferences, payments, documents, history, and
  * the landlord month board through api-gateway).
  * Protected operations need a bearer access JWT; a missing or
  * invalid token is 401 with error.code unauthorized. Public routes are
- * GET /ping and the three auth posts marked security: []. Field lists
+ * GET /ping, the three auth posts, and the store notification posts
+ * marked security: []. Field lists
  * name what the SRS and the domain note already require. They are not a
  * finished schema. Every gateway response carries X-Request-ID. Errors
  * use the Error schema.
@@ -37,6 +38,8 @@ import type {
   ConflictResponse,
   Entitlement,
   ForbiddenResponse,
+  ReceiveAppStoreNotificationBody,
+  ReceiveGooglePlayNotificationBody,
   SubmitPurchaseBody,
   UnauthorizedResponse,
   UnavailableResponse,
@@ -69,6 +72,12 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
+const jsonRequestOptions = <Method extends string>(method: Method, body: unknown, headers: globalThis.Parameters<typeof getHeaders>[number]) => ({
+  method,
+  headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
+  body: JSON.stringify(body),
+});
+
 export type getEntitlementResponse200 = {
   data: Entitlement
   status: 200
@@ -99,7 +108,8 @@ export const getGetEntitlementUrl = () => {
 /**
  * Base is one apartment and one person per side.
  * Premium is at most five apartments, same-side members, and history.
- * The monthly price is 299 RUB.
+ * Premium lasts one calendar month from the grant or the last renewal.
+ * expires_at is null on base. The monthly price is 299 RUB.
  * @summary Read the caller's plan
  */
 export const getEntitlement = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getEntitlementResponse> => {
@@ -182,9 +192,120 @@ export const submitPurchase = async (submitPurchaseBody: SubmitPurchaseBody, opt
   return apiFetch<submitPurchaseResponse>(getSubmitPurchaseUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(submitPurchaseBody)
+    ...jsonRequestOptions('POST', submitPurchaseBody, options?.headers)
+  }
+);}
+
+
+export type receiveAppStoreNotificationResponse204 = {
+  data: void
+  status: 204
+}
+
+export type receiveAppStoreNotificationResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type receiveAppStoreNotificationResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type receiveAppStoreNotificationResponse503 = {
+  data: UnavailableResponse
+  status: 503
+}
+
+export type receiveAppStoreNotificationResponseSuccess = (receiveAppStoreNotificationResponse204) & {
+  headers: Headers;
+};
+export type receiveAppStoreNotificationResponseError = (receiveAppStoreNotificationResponse400 | receiveAppStoreNotificationResponse401 | receiveAppStoreNotificationResponse503) & {
+  headers: Headers;
+};
+
+export type receiveAppStoreNotificationResponse = (receiveAppStoreNotificationResponseSuccess | receiveAppStoreNotificationResponseError)
+
+export const getReceiveAppStoreNotificationUrl = () => {
+
+
+
+
+  return `${getApiBaseUrl()}/v1/billing/notifications/app-store`
+}
+
+/**
+ * App Store posts a signedPayload. Local compose uses STORE_ADAPTER=fake:
+ * signedPayload is JSON with notificationUUID, notificationType, and the
+ * original receipt, and the request must carry X-Store-Notify-Secret.
+ * DID_RENEW and SUBSCRIBED extend Premium. EXPIRED, REFUND, and REVOKE
+ * return the payer to base. A missing or wrong secret is 401.
+ * The phone does not call this route.
+ * @summary Accept an App Store Server Notification V2
+ */
+export const receiveAppStoreNotification = async (receiveAppStoreNotificationBody: ReceiveAppStoreNotificationBody, options?: Parameters<typeof apiFetch>[1]): Promise<receiveAppStoreNotificationResponse> => {
+
+  return apiFetch<receiveAppStoreNotificationResponse>(getReceiveAppStoreNotificationUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', receiveAppStoreNotificationBody, options?.headers)
+  }
+);}
+
+
+export type receiveGooglePlayNotificationResponse204 = {
+  data: void
+  status: 204
+}
+
+export type receiveGooglePlayNotificationResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type receiveGooglePlayNotificationResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type receiveGooglePlayNotificationResponse503 = {
+  data: UnavailableResponse
+  status: 503
+}
+
+export type receiveGooglePlayNotificationResponseSuccess = (receiveGooglePlayNotificationResponse204) & {
+  headers: Headers;
+};
+export type receiveGooglePlayNotificationResponseError = (receiveGooglePlayNotificationResponse400 | receiveGooglePlayNotificationResponse401 | receiveGooglePlayNotificationResponse503) & {
+  headers: Headers;
+};
+
+export type receiveGooglePlayNotificationResponse = (receiveGooglePlayNotificationResponseSuccess | receiveGooglePlayNotificationResponseError)
+
+export const getReceiveGooglePlayNotificationUrl = () => {
+
+
+
+
+  return `${getApiBaseUrl()}/v1/billing/notifications/google-play`
+}
+
+/**
+ * Google Play delivers a Pub/Sub push envelope. Local compose uses
+ * STORE_ADAPTER=fake: message.data is base64 DeveloperNotification JSON,
+ * and the request must carry X-Store-Notify-Secret. Types 1, 2, 4, and 7
+ * extend Premium. Types 12 and 13 return the payer to base. Type 3
+ * (canceled) keeps access until expires_at. A missing or wrong secret is 401.
+ * Live mode will verify the Pub/Sub OIDC Authorization header (P1).
+ * The phone does not call this route.
+ * @summary Accept a Google Play Real-time Developer Notification
+ */
+export const receiveGooglePlayNotification = async (receiveGooglePlayNotificationBody: ReceiveGooglePlayNotificationBody, options?: Parameters<typeof apiFetch>[1]): Promise<receiveGooglePlayNotificationResponse> => {
+
+  return apiFetch<receiveGooglePlayNotificationResponse>(getReceiveGooglePlayNotificationUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', receiveGooglePlayNotificationBody, options?.headers)
   }
 );}
 

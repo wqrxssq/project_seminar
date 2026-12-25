@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Draft schema marker for billing. Not the domain model.
@@ -21,6 +22,13 @@ type Entitlement struct {
 	UserID    uuid.UUID
 	Plan      string
 	UpdatedAt time.Time
+	ExpiresAt pgtype.Timestamptz
+}
+
+type StoreNotification struct {
+	Store          string
+	NotificationID string
+	CreatedAt      time.Time
 }
 
 type StoreReceipt struct {

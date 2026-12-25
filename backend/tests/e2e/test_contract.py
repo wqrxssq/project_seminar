@@ -39,6 +39,8 @@ IMPLEMENTED = [
     "replaceAppliance",
     "getEntitlement",
     "submitPurchase",
+    "receiveAppStoreNotification",
+    "receiveGooglePlayNotification",
     "listMeters",
     "createMeter",
     "listReadings",

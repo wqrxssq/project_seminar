@@ -12,12 +12,13 @@ info:
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites and invite preview, owner transfer,
     co-member removal, tenant-side closure, entitlement, Premium
-    purchase, meters, readings, object download, calendar tasks,
+    purchase, store renewal and revocation notices, meters, readings, object download, calendar tasks,
     notification preferences, payments, documents, history, and
     the landlord month board through api-gateway).
     Protected operations need a bearer access JWT; a missing or
     invalid token is 401 with error.code unauthorized. Public routes are
-    GET /ping and the three auth posts marked security: []. Field lists
+    GET /ping, the three auth posts, and the store notification posts
+    marked security: []. Field lists
     name what the SRS and the domain note already require. They are not a
     finished schema. Every gateway response carries X-Request-ID. Errors
     use the Error schema.
@@ -1476,7 +1477,8 @@ paths:
       description: |
         Base is one apartment and one person per side.
         Premium is at most five apartments, same-side members, and history.
-        The monthly price is 299 RUB.
+        Premium lasts one calendar month from the grant or the last renewal.
+        expires_at is null on base. The monthly price is 299 RUB.
       responses:
         "200":
           description: The caller's current plan.
@@ -1536,6 +1538,93 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /v1/billing/notifications/app-store:
+    post:
+      tags: [billing]
+      operationId: receiveAppStoreNotification
+      summary: Accept an App Store Server Notification V2
+      x-implemented: true
+      security: []
+      description: |
+        App Store posts a signedPayload. Local compose uses STORE_ADAPTER=fake:
+        signedPayload is JSON with notificationUUID, notificationType, and the
+        original receipt, and the request must carry X-Store-Notify-Secret.
+        DID_RENEW and SUBSCRIBED extend Premium. EXPIRED, REFUND, and REVOKE
+        return the payer to base. A missing or wrong secret is 401.
+        The phone does not call this route.
+      parameters:
+        - $ref: "#/components/parameters/StoreNotifySecret"
+        - $ref: "#/components/parameters/StoreAuthorization"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signedPayload]
+              additionalProperties: true
+              properties:
+                signedPayload:
+                  type: string
+                  minLength: 1
+      responses:
+        "204":
+          description: Notification accepted. Unknown receipts are ignored.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /v1/billing/notifications/google-play:
+    post:
+      tags: [billing]
+      operationId: receiveGooglePlayNotification
+      summary: Accept a Google Play Real-time Developer Notification
+      x-implemented: true
+      security: []
+      description: |
+        Google Play delivers a Pub/Sub push envelope. Local compose uses
+        STORE_ADAPTER=fake: message.data is base64 DeveloperNotification JSON,
+        and the request must carry X-Store-Notify-Secret. Types 1, 2, 4, and 7
+        extend Premium. Types 12 and 13 return the payer to base. Type 3
+        (canceled) keeps access until expires_at. A missing or wrong secret is 401.
+        Live mode will verify the Pub/Sub OIDC Authorization header (P1).
+        The phone does not call this route.
+      parameters:
+        - $ref: "#/components/parameters/StoreNotifySecret"
+        - $ref: "#/components/parameters/StoreAuthorization"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              additionalProperties: true
+              properties:
+                message:
+                  type: object
+                  required: [data, messageId]
+                  additionalProperties: true
+                  properties:
+                    data:
+                      type: string
+                      minLength: 1
+                    messageId:
+                      type: string
+                      minLength: 1
+      responses:
+        "204":
+          description: Notification accepted. Unknown receipts are ignored.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "503":
           $ref: "#/components/responses/Unavailable"
 
@@ -1717,6 +1806,20 @@ components:
       schema:
         type: string
         minLength: 1
+    StoreNotifySecret:
+      name: X-Store-Notify-Secret
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Shared secret for STORE_ADAPTER=fake. Live verification does not use this header.
+    StoreAuthorization:
+      name: Authorization
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Pub/Sub OIDC bearer for live Google Play push. Unused in fake mode.
     StoryId:
       name: storyId
       in: path
@@ -2216,6 +2319,11 @@ components:
           maximum: 499
           nullable: true
           description: Monthly Premium price. This draft uses 299 RUB.
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When Premium ends. Null on base.
     NotificationPreferences:
       type: object
       description: Omitted or null fields on PATCH stay unchanged. A new user has all four enabled.

@@ -9,6 +9,8 @@ service BillingService {
   rpc SubmitPurchase(SubmitPurchaseRequest) returns (SubmitPurchaseResponse);
   rpc ApartmentLimit(ApartmentLimitRequest) returns (ApartmentLimitResponse);
   rpc HasPremium(HasPremiumRequest) returns (HasPremiumResponse);
+  // ApplyStoreNotification renews or revokes Premium from App Store or Google Play.
+  rpc ApplyStoreNotification(ApplyStoreNotificationRequest) returns (ApplyStoreNotificationResponse);
 }
 
 message GetEntitlementRequest {
@@ -33,7 +35,18 @@ message Entitlement {
   string plan = 1;
   int32 apartment_limit = 2;
   int32 monthly_price_rub = 3;
+  // RFC 3339 expiry of Premium. Empty on base.
+  string expires_at = 4;
 }
+
+message ApplyStoreNotificationRequest {
+  string store = 1;
+  bytes payload = 2;
+  string notify_secret = 3;
+  string authorization = 4;
+}
+
+message ApplyStoreNotificationResponse {}
 
 message ApartmentLimitRequest {
   string user_id = 1;

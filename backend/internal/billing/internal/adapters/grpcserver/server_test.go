@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/grpcserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/notifyfake"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/storefake"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/app"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/domain"
@@ -48,6 +49,13 @@ func TestGetEntitlementAndPurchase(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.AlreadyExists, status.Code(err))
+
+	_, err = client.ApplyStoreNotification(rpcCtx(t), &billingv1.ApplyStoreNotificationRequest{
+		Store:   "app_store",
+		Payload: []byte(`{"signedPayload":"{}"}`),
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
 func TestSubmitPurchaseTenantRefused(t *testing.T) {
@@ -79,11 +87,13 @@ func start(t *testing.T, members fakeMembership) billingv1.BillingServiceClient 
 	t.Helper()
 	store := newMemStore()
 	logger := slog.New(slog.DiscardHandler)
+	now := frozenClock{now: time.Date(2026, 3, 15, 12, 0, 0, 0, time.UTC)}
 	api := grpcserver.NewServer(
-		app.NewGetEntitlement(store),
-		app.NewSubmitPurchase(store, passthroughTx{}, storefake.New(), members),
-		app.NewApartmentLimit(store),
-		app.NewHasPremium(store),
+		app.NewGetEntitlement(store, now),
+		app.NewSubmitPurchase(store, passthroughTx{}, storefake.New(), members, now),
+		app.NewApartmentLimit(store, now),
+		app.NewHasPremium(store, now),
+		app.NewApplyStoreNotification(store, passthroughTx{}, notifyfake.New("draft-secret"), now),
 		logger,
 	)
 
@@ -126,30 +136,66 @@ func (passthroughTx) WithinTx(ctx context.Context, fn func(context.Context) erro
 	return fn(ctx)
 }
 
+type frozenClock struct{ now time.Time }
+
+func (c frozenClock) Now() time.Time { return c.now }
+
 type memStore struct {
-	plans    map[domain.UserID]domain.Plan
-	receipts map[string]struct{}
+	records  map[domain.UserID]domain.Record
+	receipts map[string]domain.UserID
 }
 
 func newMemStore() *memStore {
-	return &memStore{plans: make(map[domain.UserID]domain.Plan), receipts: make(map[string]struct{})}
+	return &memStore{records: make(map[domain.UserID]domain.Record), receipts: make(map[string]domain.UserID)}
 }
 
-func (s *memStore) GetPlan(_ context.Context, userID domain.UserID) (domain.Plan, error) {
-	plan, ok := s.plans[userID]
+func (s *memStore) GetRecord(_ context.Context, userID domain.UserID) (domain.Record, error) {
+	rec, ok := s.records[userID]
 	if !ok {
-		return "", app.ErrNotFound
+		return domain.Record{}, app.ErrNotFound
 	}
-	return plan, nil
+	return rec, nil
 }
 
-func (s *memStore) GrantPremium(_ context.Context, userID domain.UserID, store domain.Store, receipt string) error {
+func (s *memStore) GrantPremium(_ context.Context, userID domain.UserID, store domain.Store, receipt string, expiresAt time.Time) error {
 	key := string(store) + "\x00" + receipt
 	if _, used := s.receipts[key]; used {
 		return domain.ErrReceiptUsed
 	}
-	s.receipts[key] = struct{}{}
-	s.plans[userID] = domain.PlanPremium
+	s.receipts[key] = userID
+	s.records[userID] = domain.Record{Plan: domain.PlanPremium, ExpiresAt: expiresAt}
+	return nil
+}
+
+func (s *memStore) SetPremiumUntil(_ context.Context, userID domain.UserID, expiresAt time.Time) error {
+	s.records[userID] = domain.Record{Plan: domain.PlanPremium, ExpiresAt: expiresAt}
+	return nil
+}
+
+func (s *memStore) RevokePremium(_ context.Context, userID domain.UserID) error {
+	s.records[userID] = domain.Record{Plan: domain.PlanBase}
+	return nil
+}
+
+func (s *memStore) UserByReceipt(_ context.Context, store domain.Store, receipt string) (domain.UserID, error) {
+	userID, ok := s.receipts[string(store)+"\x00"+receipt]
+	if !ok {
+		return "", app.ErrNotFound
+	}
+	return userID, nil
+}
+
+func (s *memStore) RememberNotification(context.Context, domain.Store, string) error {
+	return nil
+}
+
+func (s *memStore) ExpirePremium(_ context.Context, userID domain.UserID, expiresAt time.Time) error {
+	rec, ok := s.records[userID]
+	if !ok {
+		return app.ErrNotFound
+	}
+	rec.ExpiresAt = expiresAt
+	s.records[userID] = rec
 	return nil
 }
 

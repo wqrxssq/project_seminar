@@ -218,8 +218,10 @@ type Entitlement struct {
 	Plan            string                 `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	ApartmentLimit  int32                  `protobuf:"varint,2,opt,name=apartment_limit,json=apartmentLimit,proto3" json:"apartment_limit,omitempty"`
 	MonthlyPriceRub int32                  `protobuf:"varint,3,opt,name=monthly_price_rub,json=monthlyPriceRub,proto3" json:"monthly_price_rub,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// RFC 3339 expiry of Premium. Empty on base.
+	ExpiresAt     string `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Entitlement) Reset() {
@@ -273,6 +275,117 @@ func (x *Entitlement) GetMonthlyPriceRub() int32 {
 	return 0
 }
 
+func (x *Entitlement) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+type ApplyStoreNotificationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Store         string                 `protobuf:"bytes,1,opt,name=store,proto3" json:"store,omitempty"`
+	Payload       []byte                 `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	NotifySecret  string                 `protobuf:"bytes,3,opt,name=notify_secret,json=notifySecret,proto3" json:"notify_secret,omitempty"`
+	Authorization string                 `protobuf:"bytes,4,opt,name=authorization,proto3" json:"authorization,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyStoreNotificationRequest) Reset() {
+	*x = ApplyStoreNotificationRequest{}
+	mi := &file_billing_v1_billing_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyStoreNotificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyStoreNotificationRequest) ProtoMessage() {}
+
+func (x *ApplyStoreNotificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyStoreNotificationRequest.ProtoReflect.Descriptor instead.
+func (*ApplyStoreNotificationRequest) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ApplyStoreNotificationRequest) GetStore() string {
+	if x != nil {
+		return x.Store
+	}
+	return ""
+}
+
+func (x *ApplyStoreNotificationRequest) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *ApplyStoreNotificationRequest) GetNotifySecret() string {
+	if x != nil {
+		return x.NotifySecret
+	}
+	return ""
+}
+
+func (x *ApplyStoreNotificationRequest) GetAuthorization() string {
+	if x != nil {
+		return x.Authorization
+	}
+	return ""
+}
+
+type ApplyStoreNotificationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyStoreNotificationResponse) Reset() {
+	*x = ApplyStoreNotificationResponse{}
+	mi := &file_billing_v1_billing_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyStoreNotificationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyStoreNotificationResponse) ProtoMessage() {}
+
+func (x *ApplyStoreNotificationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyStoreNotificationResponse.ProtoReflect.Descriptor instead.
+func (*ApplyStoreNotificationResponse) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{6}
+}
+
 type ApartmentLimitRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -282,7 +395,7 @@ type ApartmentLimitRequest struct {
 
 func (x *ApartmentLimitRequest) Reset() {
 	*x = ApartmentLimitRequest{}
-	mi := &file_billing_v1_billing_proto_msgTypes[5]
+	mi := &file_billing_v1_billing_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +407,7 @@ func (x *ApartmentLimitRequest) String() string {
 func (*ApartmentLimitRequest) ProtoMessage() {}
 
 func (x *ApartmentLimitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_billing_proto_msgTypes[5]
+	mi := &file_billing_v1_billing_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -307,7 +420,7 @@ func (x *ApartmentLimitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApartmentLimitRequest.ProtoReflect.Descriptor instead.
 func (*ApartmentLimitRequest) Descriptor() ([]byte, []int) {
-	return file_billing_v1_billing_proto_rawDescGZIP(), []int{5}
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ApartmentLimitRequest) GetUserId() string {
@@ -326,7 +439,7 @@ type ApartmentLimitResponse struct {
 
 func (x *ApartmentLimitResponse) Reset() {
 	*x = ApartmentLimitResponse{}
-	mi := &file_billing_v1_billing_proto_msgTypes[6]
+	mi := &file_billing_v1_billing_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -338,7 +451,7 @@ func (x *ApartmentLimitResponse) String() string {
 func (*ApartmentLimitResponse) ProtoMessage() {}
 
 func (x *ApartmentLimitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_billing_proto_msgTypes[6]
+	mi := &file_billing_v1_billing_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +464,7 @@ func (x *ApartmentLimitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApartmentLimitResponse.ProtoReflect.Descriptor instead.
 func (*ApartmentLimitResponse) Descriptor() ([]byte, []int) {
-	return file_billing_v1_billing_proto_rawDescGZIP(), []int{6}
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ApartmentLimitResponse) GetApartmentLimit() int32 {
@@ -370,7 +483,7 @@ type HasPremiumRequest struct {
 
 func (x *HasPremiumRequest) Reset() {
 	*x = HasPremiumRequest{}
-	mi := &file_billing_v1_billing_proto_msgTypes[7]
+	mi := &file_billing_v1_billing_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +495,7 @@ func (x *HasPremiumRequest) String() string {
 func (*HasPremiumRequest) ProtoMessage() {}
 
 func (x *HasPremiumRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_billing_proto_msgTypes[7]
+	mi := &file_billing_v1_billing_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +508,7 @@ func (x *HasPremiumRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasPremiumRequest.ProtoReflect.Descriptor instead.
 func (*HasPremiumRequest) Descriptor() ([]byte, []int) {
-	return file_billing_v1_billing_proto_rawDescGZIP(), []int{7}
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *HasPremiumRequest) GetUserId() string {
@@ -414,7 +527,7 @@ type HasPremiumResponse struct {
 
 func (x *HasPremiumResponse) Reset() {
 	*x = HasPremiumResponse{}
-	mi := &file_billing_v1_billing_proto_msgTypes[8]
+	mi := &file_billing_v1_billing_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -426,7 +539,7 @@ func (x *HasPremiumResponse) String() string {
 func (*HasPremiumResponse) ProtoMessage() {}
 
 func (x *HasPremiumResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_billing_proto_msgTypes[8]
+	mi := &file_billing_v1_billing_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -439,7 +552,7 @@ func (x *HasPremiumResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasPremiumResponse.ProtoReflect.Descriptor instead.
 func (*HasPremiumResponse) Descriptor() ([]byte, []int) {
-	return file_billing_v1_billing_proto_rawDescGZIP(), []int{8}
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *HasPremiumResponse) GetPremium() bool {
@@ -464,11 +577,19 @@ const file_billing_v1_billing_proto_rawDesc = "" +
 	"\x05store\x18\x02 \x01(\tR\x05store\x12\x18\n" +
 	"\areceipt\x18\x03 \x01(\tR\areceipt\"S\n" +
 	"\x16SubmitPurchaseResponse\x129\n" +
-	"\ventitlement\x18\x01 \x01(\v2\x17.billing.v1.EntitlementR\ventitlement\"v\n" +
+	"\ventitlement\x18\x01 \x01(\v2\x17.billing.v1.EntitlementR\ventitlement\"\x95\x01\n" +
 	"\vEntitlement\x12\x12\n" +
 	"\x04plan\x18\x01 \x01(\tR\x04plan\x12'\n" +
 	"\x0fapartment_limit\x18\x02 \x01(\x05R\x0eapartmentLimit\x12*\n" +
-	"\x11monthly_price_rub\x18\x03 \x01(\x05R\x0fmonthlyPriceRub\"0\n" +
+	"\x11monthly_price_rub\x18\x03 \x01(\x05R\x0fmonthlyPriceRub\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x04 \x01(\tR\texpiresAt\"\x9a\x01\n" +
+	"\x1dApplyStoreNotificationRequest\x12\x14\n" +
+	"\x05store\x18\x01 \x01(\tR\x05store\x12\x18\n" +
+	"\apayload\x18\x02 \x01(\fR\apayload\x12#\n" +
+	"\rnotify_secret\x18\x03 \x01(\tR\fnotifySecret\x12$\n" +
+	"\rauthorization\x18\x04 \x01(\tR\rauthorization\" \n" +
+	"\x1eApplyStoreNotificationResponse\"0\n" +
 	"\x15ApartmentLimitRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"A\n" +
 	"\x16ApartmentLimitResponse\x12'\n" +
@@ -476,13 +597,14 @@ const file_billing_v1_billing_proto_rawDesc = "" +
 	"\x11HasPremiumRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\".\n" +
 	"\x12HasPremiumResponse\x12\x18\n" +
-	"\apremium\x18\x01 \x01(\bR\apremium2\xe8\x02\n" +
+	"\apremium\x18\x01 \x01(\bR\apremium2\xd9\x03\n" +
 	"\x0eBillingService\x12W\n" +
 	"\x0eGetEntitlement\x12!.billing.v1.GetEntitlementRequest\x1a\".billing.v1.GetEntitlementResponse\x12W\n" +
 	"\x0eSubmitPurchase\x12!.billing.v1.SubmitPurchaseRequest\x1a\".billing.v1.SubmitPurchaseResponse\x12W\n" +
 	"\x0eApartmentLimit\x12!.billing.v1.ApartmentLimitRequest\x1a\".billing.v1.ApartmentLimitResponse\x12K\n" +
 	"\n" +
-	"HasPremium\x12\x1d.billing.v1.HasPremiumRequest\x1a\x1e.billing.v1.HasPremiumResponseB\xb5\x01\n" +
+	"HasPremium\x12\x1d.billing.v1.HasPremiumRequest\x1a\x1e.billing.v1.HasPremiumResponse\x12o\n" +
+	"\x16ApplyStoreNotification\x12).billing.v1.ApplyStoreNotificationRequest\x1a*.billing.v1.ApplyStoreNotificationResponseB\xb5\x01\n" +
 	"\x0ecom.billing.v1B\fBillingProtoP\x01ZLgithub.com/wqrxssq/project_seminar/backend/internal/gen/billing/v1;billingv1\xa2\x02\x03BXX\xaa\x02\n" +
 	"Billing.V1\xca\x02\n" +
 	"Billing\\V1\xe2\x02\x16Billing\\V1\\GPBMetadata\xea\x02\vBilling::V1b\x06proto3"
@@ -499,34 +621,38 @@ func file_billing_v1_billing_proto_rawDescGZIP() []byte {
 	return file_billing_v1_billing_proto_rawDescData
 }
 
-var file_billing_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_billing_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_billing_v1_billing_proto_goTypes = []any{
-	(*GetEntitlementRequest)(nil),  // 0: billing.v1.GetEntitlementRequest
-	(*GetEntitlementResponse)(nil), // 1: billing.v1.GetEntitlementResponse
-	(*SubmitPurchaseRequest)(nil),  // 2: billing.v1.SubmitPurchaseRequest
-	(*SubmitPurchaseResponse)(nil), // 3: billing.v1.SubmitPurchaseResponse
-	(*Entitlement)(nil),            // 4: billing.v1.Entitlement
-	(*ApartmentLimitRequest)(nil),  // 5: billing.v1.ApartmentLimitRequest
-	(*ApartmentLimitResponse)(nil), // 6: billing.v1.ApartmentLimitResponse
-	(*HasPremiumRequest)(nil),      // 7: billing.v1.HasPremiumRequest
-	(*HasPremiumResponse)(nil),     // 8: billing.v1.HasPremiumResponse
+	(*GetEntitlementRequest)(nil),          // 0: billing.v1.GetEntitlementRequest
+	(*GetEntitlementResponse)(nil),         // 1: billing.v1.GetEntitlementResponse
+	(*SubmitPurchaseRequest)(nil),          // 2: billing.v1.SubmitPurchaseRequest
+	(*SubmitPurchaseResponse)(nil),         // 3: billing.v1.SubmitPurchaseResponse
+	(*Entitlement)(nil),                    // 4: billing.v1.Entitlement
+	(*ApplyStoreNotificationRequest)(nil),  // 5: billing.v1.ApplyStoreNotificationRequest
+	(*ApplyStoreNotificationResponse)(nil), // 6: billing.v1.ApplyStoreNotificationResponse
+	(*ApartmentLimitRequest)(nil),          // 7: billing.v1.ApartmentLimitRequest
+	(*ApartmentLimitResponse)(nil),         // 8: billing.v1.ApartmentLimitResponse
+	(*HasPremiumRequest)(nil),              // 9: billing.v1.HasPremiumRequest
+	(*HasPremiumResponse)(nil),             // 10: billing.v1.HasPremiumResponse
 }
 var file_billing_v1_billing_proto_depIdxs = []int32{
-	4, // 0: billing.v1.GetEntitlementResponse.entitlement:type_name -> billing.v1.Entitlement
-	4, // 1: billing.v1.SubmitPurchaseResponse.entitlement:type_name -> billing.v1.Entitlement
-	0, // 2: billing.v1.BillingService.GetEntitlement:input_type -> billing.v1.GetEntitlementRequest
-	2, // 3: billing.v1.BillingService.SubmitPurchase:input_type -> billing.v1.SubmitPurchaseRequest
-	5, // 4: billing.v1.BillingService.ApartmentLimit:input_type -> billing.v1.ApartmentLimitRequest
-	7, // 5: billing.v1.BillingService.HasPremium:input_type -> billing.v1.HasPremiumRequest
-	1, // 6: billing.v1.BillingService.GetEntitlement:output_type -> billing.v1.GetEntitlementResponse
-	3, // 7: billing.v1.BillingService.SubmitPurchase:output_type -> billing.v1.SubmitPurchaseResponse
-	6, // 8: billing.v1.BillingService.ApartmentLimit:output_type -> billing.v1.ApartmentLimitResponse
-	8, // 9: billing.v1.BillingService.HasPremium:output_type -> billing.v1.HasPremiumResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	4,  // 0: billing.v1.GetEntitlementResponse.entitlement:type_name -> billing.v1.Entitlement
+	4,  // 1: billing.v1.SubmitPurchaseResponse.entitlement:type_name -> billing.v1.Entitlement
+	0,  // 2: billing.v1.BillingService.GetEntitlement:input_type -> billing.v1.GetEntitlementRequest
+	2,  // 3: billing.v1.BillingService.SubmitPurchase:input_type -> billing.v1.SubmitPurchaseRequest
+	7,  // 4: billing.v1.BillingService.ApartmentLimit:input_type -> billing.v1.ApartmentLimitRequest
+	9,  // 5: billing.v1.BillingService.HasPremium:input_type -> billing.v1.HasPremiumRequest
+	5,  // 6: billing.v1.BillingService.ApplyStoreNotification:input_type -> billing.v1.ApplyStoreNotificationRequest
+	1,  // 7: billing.v1.BillingService.GetEntitlement:output_type -> billing.v1.GetEntitlementResponse
+	3,  // 8: billing.v1.BillingService.SubmitPurchase:output_type -> billing.v1.SubmitPurchaseResponse
+	8,  // 9: billing.v1.BillingService.ApartmentLimit:output_type -> billing.v1.ApartmentLimitResponse
+	10, // 10: billing.v1.BillingService.HasPremium:output_type -> billing.v1.HasPremiumResponse
+	6,  // 11: billing.v1.BillingService.ApplyStoreNotification:output_type -> billing.v1.ApplyStoreNotificationResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_billing_v1_billing_proto_init() }
@@ -540,7 +666,7 @@ func file_billing_v1_billing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_billing_v1_billing_proto_rawDesc), len(file_billing_v1_billing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

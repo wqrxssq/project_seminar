@@ -1,6 +1,9 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // MonthlyPriceRUB is the single Premium price shown to the client.
 // The product range is 199–499 inclusive; this draft picks 299.
@@ -27,6 +30,29 @@ type Entitlement struct {
 	Plan            Plan
 	ApartmentLimit  int
 	MonthlyPriceRUB int
+	ExpiresAt       time.Time
+}
+
+// Record is the stored plan row. Premium without a future expiry is inactive.
+type Record struct {
+	Plan      Plan
+	ExpiresAt time.Time
+}
+
+// NotifyAction is what a store event does to the stored entitlement.
+type NotifyAction string
+
+const (
+	NotifyRenew  NotifyAction = "renew"
+	NotifyRevoke NotifyAction = "revoke"
+	NotifyIgnore NotifyAction = "ignore"
+)
+
+// Notification is a parsed store event keyed by the original purchase receipt.
+type Notification struct {
+	ID      string
+	Receipt string
+	Action  NotifyAction
 }
 
 // Base is the default entitlement for a user who has not purchased Premium.
@@ -36,7 +62,53 @@ func Base() Entitlement {
 
 // Premium is the entitlement after a successful unique store receipt.
 func Premium() Entitlement {
-	return Entitlement{Plan: PlanPremium, ApartmentLimit: 5, MonthlyPriceRUB: MonthlyPriceRUB}
+	return PremiumUntil(time.Time{})
+}
+
+// PremiumUntil is Premium that lasts until expiresAt. A zero time means the
+// caller has not attached a clock yet.
+func PremiumUntil(expiresAt time.Time) Entitlement {
+	return Entitlement{
+		Plan:            PlanPremium,
+		ApartmentLimit:  5,
+		MonthlyPriceRUB: MonthlyPriceRUB,
+		ExpiresAt:       expiresAt,
+	}
+}
+
+// NextExpiry is one calendar month after from. Premium is sold monthly (FR-19).
+// The day is clamped so 31 January ends on the last day of February.
+func NextExpiry(from time.Time) time.Time {
+	t := from.UTC()
+	year, month, day := t.Date()
+	firstOfNext := time.Date(year, month+1, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
+	lastDay := firstOfNext.AddDate(0, 1, -1).Day()
+	if day > lastDay {
+		day = lastDay
+	}
+	return time.Date(firstOfNext.Year(), firstOfNext.Month(), day, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
+}
+
+// RenewFrom extends from the later of now and the current expiry.
+func RenewFrom(now, current time.Time) time.Time {
+	start := now.UTC()
+	if current.After(start) {
+		start = current.UTC()
+	}
+	return NextExpiry(start)
+}
+
+// Active reports whether stored Premium still grants access at now.
+func (r Record) Active(now time.Time) bool {
+	return r.Plan == PlanPremium && r.ExpiresAt.After(now)
+}
+
+// Effective maps a stored row onto the product caps at now.
+func (r Record) Effective(now time.Time) Entitlement {
+	if r.Active(now) {
+		return PremiumUntil(r.ExpiresAt)
+	}
+	return Base()
 }
 
 // ParsePlan accepts base or premium.
@@ -50,6 +122,7 @@ func ParsePlan(raw string) (Plan, error) {
 }
 
 // EntitlementFor maps a stored plan onto the product caps.
+// Callers that know expiry should use Record.Effective instead.
 func EntitlementFor(plan Plan) (Entitlement, error) {
 	switch plan {
 	case PlanBase:
@@ -58,6 +131,16 @@ func EntitlementFor(plan Plan) (Entitlement, error) {
 		return Premium(), nil
 	default:
 		return Entitlement{}, fmt.Errorf("%w: %q", ErrInvalidPlan, plan)
+	}
+}
+
+// ParseNotifyAction accepts renew, revoke, or ignore.
+func ParseNotifyAction(raw string) (NotifyAction, error) {
+	switch NotifyAction(raw) {
+	case NotifyRenew, NotifyRevoke, NotifyIgnore:
+		return NotifyAction(raw), nil
+	default:
+		return "", fmt.Errorf("%w: %q", ErrInvalidNotification, raw)
 	}
 }
 

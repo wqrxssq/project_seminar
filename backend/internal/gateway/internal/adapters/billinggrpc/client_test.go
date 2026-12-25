@@ -21,12 +21,20 @@ import (
 type stubBilling struct {
 	billingv1.UnimplementedBillingServiceServer
 	purchase codes.Code
+	notify   codes.Code
 }
 
 func (stubBilling) GetEntitlement(context.Context, *billingv1.GetEntitlementRequest) (*billingv1.GetEntitlementResponse, error) {
 	return &billingv1.GetEntitlementResponse{
 		Entitlement: &billingv1.Entitlement{Plan: "base", ApartmentLimit: 1, MonthlyPriceRub: 299},
 	}, nil
+}
+
+func (s stubBilling) ApplyStoreNotification(context.Context, *billingv1.ApplyStoreNotificationRequest) (*billingv1.ApplyStoreNotificationResponse, error) {
+	if s.notify != codes.OK {
+		return nil, status.Error(s.notify, "mapped")
+	}
+	return &billingv1.ApplyStoreNotificationResponse{}, nil
 }
 
 func (s stubBilling) SubmitPurchase(_ context.Context, req *billingv1.SubmitPurchaseRequest) (*billingv1.SubmitPurchaseResponse, error) {
@@ -76,6 +84,22 @@ func TestClientReadsEntitlementAndMapsPurchaseErrors(t *testing.T) {
 
 	client = start(t, stubBilling{purchase: codes.Unavailable})
 	_, err = client.SubmitPurchase(rpcCtx(t), "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "app_store", "ok:down")
+	require.ErrorIs(t, err, billinggrpc.ErrStoreUnavailable)
+
+	client = start(t, stubBilling{})
+	err = client.ApplyStoreNotification(rpcCtx(t), "app_store", []byte(`{"signedPayload":"{}"}`), "secret", "")
+	require.NoError(t, err)
+
+	client = start(t, stubBilling{notify: codes.Unauthenticated})
+	err = client.ApplyStoreNotification(rpcCtx(t), "app_store", []byte(`{"signedPayload":"{}"}`), "", "")
+	require.ErrorIs(t, err, billinggrpc.ErrNotifyUnauthorized)
+
+	client = start(t, stubBilling{notify: codes.InvalidArgument})
+	err = client.ApplyStoreNotification(rpcCtx(t), "app_store", []byte(`{}`), "secret", "")
+	require.ErrorIs(t, err, billinggrpc.ErrInvalidArgument)
+
+	client = start(t, stubBilling{notify: codes.Unavailable})
+	err = client.ApplyStoreNotification(rpcCtx(t), "google_play", []byte(`{}`), "secret", "")
 	require.ErrorIs(t, err, billinggrpc.ErrStoreUnavailable)
 }
 
