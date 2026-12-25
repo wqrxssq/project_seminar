@@ -65,6 +65,7 @@ services:
         -----END PUBLIC KEY-----
       NATS_URL: "nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222"
       NATS_STREAM_REPLICAS: "3"
+      INVITE_LINK_BASE: "kvartirnik://invites"
     depends_on:
       content:
         condition: service_healthy

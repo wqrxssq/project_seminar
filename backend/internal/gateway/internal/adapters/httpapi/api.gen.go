@@ -363,6 +363,45 @@ func (e InviteKind) Valid() bool {
 	}
 }
 
+// Defines values for InvitePreviewKind.
+const (
+	InvitePreviewKindCounterparty InvitePreviewKind = "counterparty"
+	InvitePreviewKindSameSide     InvitePreviewKind = "same_side"
+)
+
+// Valid indicates whether the value is a known member of the InvitePreviewKind enum.
+func (e InvitePreviewKind) Valid() bool {
+	switch e {
+	case InvitePreviewKindCounterparty:
+		return true
+	case InvitePreviewKindSameSide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvitePreviewRole.
+const (
+	InvitePreviewRoleLandlord InvitePreviewRole = "landlord"
+	InvitePreviewRoleResident InvitePreviewRole = "resident"
+	InvitePreviewRoleTenant   InvitePreviewRole = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the InvitePreviewRole enum.
+func (e InvitePreviewRole) Valid() bool {
+	switch e {
+	case InvitePreviewRoleLandlord:
+		return true
+	case InvitePreviewRoleResident:
+		return true
+	case InvitePreviewRoleTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LandlordApartmentRole.
 const (
 	LandlordApartmentRoleLandlord LandlordApartmentRole = "landlord"
@@ -805,10 +844,32 @@ type Invite struct {
 	// ExpiresAt Seven times twenty-four hours after creation.
 	ExpiresAt time.Time  `json:"expires_at"`
 	Kind      InviteKind `json:"kind"`
+
+	// Url Shareable link that opens this invite in the phone app.
+	// The default is a deep link of the form kvartirnik://invites/{code}.
+	Url string `json:"url"`
 }
 
 // InviteKind defines model for Invite.Kind.
 type InviteKind string
+
+// InvitePreview defines model for InvitePreview.
+type InvitePreview struct {
+	ApartmentId UUID `json:"apartment_id"`
+
+	// ExpiresAt Seven times twenty-four hours after creation.
+	ExpiresAt time.Time         `json:"expires_at"`
+	Kind      InvitePreviewKind `json:"kind"`
+
+	// Role The role the caller would receive on accept.
+	Role InvitePreviewRole `json:"role"`
+}
+
+// InvitePreviewKind defines model for InvitePreview.Kind.
+type InvitePreviewKind string
+
+// InvitePreviewRole The role the caller would receive on accept.
+type InvitePreviewRole string
 
 // LandlordApartment defines model for LandlordApartment.
 type LandlordApartment struct {
@@ -1520,6 +1581,9 @@ type ServerInterface interface {
 	// SubmitPurchase Submit a store receipt for Premium
 	// (POST /v1/billing/purchases)
 	SubmitPurchase(w http.ResponseWriter, r *http.Request, params SubmitPurchaseParams)
+	// GetInvite Preview an invite
+	// (GET /v1/invites/{code})
+	GetInvite(w http.ResponseWriter, r *http.Request, code InviteCode)
 	// AcceptInvite Accept an invite
 	// (POST /v1/invites/{code}/acceptance)
 	AcceptInvite(w http.ResponseWriter, r *http.Request, code InviteCode, params AcceptInviteParams)
@@ -3027,6 +3091,32 @@ func (siw *ServerInterfaceWrapper) SubmitPurchase(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetInvite operation middleware
+func (siw *ServerInterfaceWrapper) GetInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code InviteCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInvite(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AcceptInvite operation middleware
 func (siw *ServerInterfaceWrapper) AcceptInvite(w http.ResponseWriter, r *http.Request) {
 
@@ -3472,6 +3562,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/documents", wrapper.CreateDocument)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/apartments/{apartmentId}/documents/{documentId}", wrapper.DeleteDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/invites", wrapper.CreateInvite)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/invites/{code}", wrapper.GetInvite)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/invites/{code}/acceptance", wrapper.AcceptInvite)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apartments/{apartmentId}/ownership", wrapper.TransferOwnership)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/apartments/{apartmentId}/members/{userId}", wrapper.RemoveMember)
@@ -6603,6 +6694,98 @@ func (response SubmitPurchase503JSONResponse) VisitSubmitPurchaseResponse(w http
 	return err
 }
 
+type GetInviteRequestObject struct {
+	Code InviteCode `json:"code"`
+}
+
+type GetInviteResponseObject interface {
+	VisitGetInviteResponse(w http.ResponseWriter) error
+}
+
+type GetInvite200JSONResponse InvitePreview
+
+func (response GetInvite200JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvite400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetInvite400JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvite401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetInvite401JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvite404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetInvite404JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvite410JSONResponse struct{ GoneJSONResponse }
+
+func (response GetInvite410JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvite503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetInvite503JSONResponse) VisitGetInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AcceptInviteRequestObject struct {
 	Code   InviteCode `json:"code"`
 	Params AcceptInviteParams
@@ -7430,6 +7613,9 @@ type StrictServerInterface interface {
 	// SubmitPurchase Submit a store receipt for Premium
 	// (POST /v1/billing/purchases)
 	SubmitPurchase(ctx context.Context, request SubmitPurchaseRequestObject) (SubmitPurchaseResponseObject, error)
+	// GetInvite Preview an invite
+	// (GET /v1/invites/{code})
+	GetInvite(ctx context.Context, request GetInviteRequestObject) (GetInviteResponseObject, error)
 	// AcceptInvite Accept an invite
 	// (POST /v1/invites/{code}/acceptance)
 	AcceptInvite(ctx context.Context, request AcceptInviteRequestObject) (AcceptInviteResponseObject, error)
@@ -8498,6 +8684,32 @@ func (sh *strictHandler) SubmitPurchase(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SubmitPurchaseResponseObject); ok {
 		if err := validResponse.VisitSubmitPurchaseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInvite operation middleware
+func (sh *strictHandler) GetInvite(w http.ResponseWriter, r *http.Request, code InviteCode) {
+	var request GetInviteRequestObject
+
+	request.Code = code
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetInvite(ctx, request.(GetInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInviteResponseObject); ok {
+		if err := validResponse.VisitGetInviteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
