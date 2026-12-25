@@ -49,12 +49,14 @@
 - [x] 2026-12-25 21:35 — шаг 3: PNG, отказ PDF, размер/тип, landlord с фото, повтор месяца, resident с JPEG. `pnpm -C mobile check` 78 тестов.
 - [x] 2026-12-25 21:38 — шаг 4: `architecture.md` и `notes.md`. Roadmap M8 не отмечен.
 - [x] 2026-12-25 21:31 — шаг 5: живой Expo web 390×844. JPEG 121 и PNG 122 с фото на экране; PDF при сдаче оставил 122 и показал отказ; без сессии `/sign-in`. `pnpm -C mobile check` 78, `doctor:expo` 20/20, `export:web`, `make -C backend check`. Стек и Expo остановлены. Roadmap M8 не отмечен.
+- [x] 2026-12-25 21:53 — verifier: `waitForCommittedReading` ждёт `photo_object_id` и число из PUT. Мок GET держит прежнюю committed-строку. Живой UI: PNG 122, без reload JPEG 130 с новым фото, PDF оставил 130. `pnpm -C mobile check` 79, `doctor:expo` 20/20. Стек и Expo остановлены. Roadmap M8 не отмечен.
 
 ## Surprises & Discoveries
 
 - Тома после R9 держали billing `schema_migrations=3`, а `master` знает только 1–2. `migrate` упал, пока стек не пересоздали через `down -v`.
 - `browser_click` на кнопках Expo web после первого picker только фокусировал элемент. Сдачу и повторный picker вызывали через React `onClick`.
 - JPEG 1×1 на превью 240 pt почти не виден. Доказательство фото — PNG 96×96.
+- Verifier: `waitForCommittedReading` принимал любой committed GET. Повтор месяца с фото отдаёт старое число, пока `object.committed` не сменит строку.
 
 ## Decision Log
 
@@ -64,4 +66,4 @@
 
 ## Outcomes & Retrospective
 
-Сделано: экран показания выбирает JPEG/PNG/PDF через M7 `pickDocument`; JPEG и PNG уходят в существующий upload/completion; PDF, >20 МБ и чужой тип отказываются на сдаче без PUT; русские причины в `ru.json`. Тесты закрывают PNG, отказ PDF с сохранением месяца, размер/тип, landlord `GET` с фото, повтор месяца и resident. Живой UI: PNG 122 с красным фото, затем PDF — запись 122 на месте и «PDF не сохраняется». Двухсторонняя видимость ждёт M12. Roadmap M8 не отмечен, PR не открыт до verifier PASS.
+Сделано: экран показания выбирает JPEG/PNG/PDF через M7 `pickDocument`; JPEG и PNG уходят в существующий upload/completion; PDF, >20 МБ и чужой тип отказываются на сдаче без PUT; русские причины в `ru.json`. После completion клиент ждёт GET с тем же `photo_object_id` и числом, что вернул PUT: повтор месяца не оставляет старую строку. Тесты закрывают PNG, отказ PDF с сохранением месяца и на пустом месяце, размер/тип, landlord `GET` с фото, повтор месяца и resident. Живой UI: PNG 122, без reload JPEG 130 с новым фото, PDF оставил 130. Двухсторонняя видимость ждёт M12. Roadmap M8 не отмечен, PR не открыт до verifier PASS.
