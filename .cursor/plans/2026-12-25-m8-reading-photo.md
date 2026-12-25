@@ -3,7 +3,7 @@
 - Ветка: `feat/mobile-reading-photo`
 - База: `master` @ `77a7bf5` (после wrap-up M7 #52). Не от `feat/platform-prod-profile` и не из стека R9.
 - Шаг roadmap: M8
-- Статус: in progress
+- Статус: done
 - Требования: US-10, FR-10, NFR-3, NFR-13, NFR-15, `30-mobile.mdc`, OpenAPI `putReading`, `completeObject`, `getObject`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -30,7 +30,7 @@
 - [x] 2. Экран показания выбирает JPEG/PNG/PDF через существующий `pickDocument`. PDF остаётся выбранным до подтверждения сдачи. На подтверждении PDF, размер > 20 МБ и чужой тип не вызывают PUT; видны разные русские причины. JPEG и PNG по-прежнему идут через M7 upload/completion/download. Строки в `ru.json`. Проверка: `pnpm -C mobile check`.
 - [x] 3. Тесты RNTL: PNG сдаётся и фото видно; PDF после подтверждения не меняет текущую запись и показывает отказ формата; > 20 МБ и неизвестный тип показывают свой запрет; landlord видит число, дату и фото из мока `GET`; повтор месяца с новым числом оставляет одну запись; resident без нанимателя сдаёт с фото. Проверка: `pnpm -C mobile check`.
 - [x] 4. Документация: `architecture.md`, `notes.md`. Roadmap M8 не отмечать.
-- [ ] 5. Стек `make -C backend up migrate ping`, Expo web 390×844. Живой сценарий: вход, JPEG или PNG → committed и фото на экране; затем PDF → подтверждение → прежняя запись на месте и отказ формата. Без сессии экран счётчика ведёт на вход. `pnpm -C mobile doctor:expo`, `export:web`. Бэкенд/compose не менялись — `make -C backend check`. После проверки стек и Expo остановить.
+- [x] 5. Стек `make -C backend up migrate ping`, Expo web 390×844. Живой сценарий: вход, JPEG или PNG → committed и фото на экране; затем PDF → подтверждение → прежняя запись на месте и отказ формата. Без сессии экран счётчика ведёт на вход. `pnpm -C mobile doctor:expo`, `export:web`. Бэкенд/compose не менялись — `make -C backend check`. После проверки стек и Expo остановить.
 
 ## Приёмка
 
@@ -48,10 +48,13 @@
 - [x] 2026-12-25 21:28 — шаг 2: экран зовёт `pickDocument`, PDF отказывается на сдаче, строки NFR-15 в `ru.json`. `pnpm -C mobile check` 67 тестов.
 - [x] 2026-12-25 21:35 — шаг 3: PNG, отказ PDF, размер/тип, landlord с фото, повтор месяца, resident с JPEG. `pnpm -C mobile check` 78 тестов.
 - [x] 2026-12-25 21:38 — шаг 4: `architecture.md` и `notes.md`. Roadmap M8 не отмечен.
+- [x] 2026-12-25 21:31 — шаг 5: живой Expo web 390×844. JPEG 121 и PNG 122 с фото на экране; PDF при сдаче оставил 122 и показал отказ; без сессии `/sign-in`. `pnpm -C mobile check` 78, `doctor:expo` 20/20, `export:web`, `make -C backend check`. Стек и Expo остановлены. Roadmap M8 не отмечен.
 
 ## Surprises & Discoveries
 
-- …
+- Тома после R9 держали billing `schema_migrations=3`, а `master` знает только 1–2. `migrate` упал, пока стек не пересоздали через `down -v`.
+- `browser_click` на кнопках Expo web после первого picker только фокусировал элемент. Сдачу и повторный picker вызывали через React `onClick`.
+- JPEG 1×1 на превью 240 pt почти не виден. Доказательство фото — PNG 96×96.
 
 ## Decision Log
 
@@ -61,4 +64,4 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: экран показания выбирает JPEG/PNG/PDF через M7 `pickDocument`; JPEG и PNG уходят в существующий upload/completion; PDF, >20 МБ и чужой тип отказываются на сдаче без PUT; русские причины в `ru.json`. Тесты закрывают PNG, отказ PDF с сохранением месяца, размер/тип, landlord `GET` с фото, повтор месяца и resident. Живой UI: PNG 122 с красным фото, затем PDF — запись 122 на месте и «PDF не сохраняется». Двухсторонняя видимость ждёт M12. Roadmap M8 не отмечен, PR не открыт до verifier PASS.
