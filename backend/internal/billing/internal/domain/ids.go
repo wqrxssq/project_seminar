@@ -23,6 +23,10 @@ var (
 	ErrTenantCannotPurchase = errors.New("tenant cannot purchase")
 	// ErrStoreUnavailable is returned when the store adapter cannot verify a receipt.
 	ErrStoreUnavailable = errors.New("store unavailable")
+	// ErrNotifyUnauthorized is returned when a store notification fails authentication.
+	ErrNotifyUnauthorized = errors.New("store notification unauthorized")
+	// ErrInvalidNotification is returned when a store notification payload cannot be parsed.
+	ErrInvalidNotification = errors.New("invalid store notification")
 )
 
 var uuidRE = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)

@@ -2,6 +2,7 @@ package domain_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,11 +19,31 @@ func TestBaseAndPremiumCaps(t *testing.T) {
 	assert.Equal(t, domain.MonthlyPriceRUB, base.MonthlyPriceRUB)
 	assert.GreaterOrEqual(t, base.MonthlyPriceRUB, 199)
 	assert.LessOrEqual(t, base.MonthlyPriceRUB, 499)
+	assert.True(t, base.ExpiresAt.IsZero())
 
 	premium := domain.Premium()
 	assert.Equal(t, domain.PlanPremium, premium.Plan)
 	assert.Equal(t, 5, premium.ApartmentLimit)
 	assert.Equal(t, domain.MonthlyPriceRUB, premium.MonthlyPriceRUB)
+}
+
+func TestPremiumExpiresAfterOneMonth(t *testing.T) {
+	t.Parallel()
+
+	granted := time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
+	expires := domain.NextExpiry(granted)
+	assert.Equal(t, time.Date(2026, 2, 28, 12, 0, 0, 0, time.UTC), expires)
+
+	active := domain.Record{Plan: domain.PlanPremium, ExpiresAt: expires}
+	assert.True(t, active.Active(expires.Add(-time.Second)))
+	assert.Equal(t, domain.PlanPremium, active.Effective(expires.Add(-time.Second)).Plan)
+	assert.False(t, active.Active(expires))
+	assert.Equal(t, domain.Base(), active.Effective(expires))
+
+	renewed := domain.RenewFrom(expires.Add(-24*time.Hour), expires)
+	assert.Equal(t, domain.NextExpiry(expires), renewed)
+	fromExpired := domain.RenewFrom(expires.Add(time.Hour), expires)
+	assert.Equal(t, domain.NextExpiry(expires.Add(time.Hour)), fromExpired)
 }
 
 func TestParseStoreAndReceipt(t *testing.T) {
