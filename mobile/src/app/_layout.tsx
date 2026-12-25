@@ -37,6 +37,7 @@ function RootNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="apartments/[apartmentId]" />
         <Stack.Screen name="apartments/[apartmentId]/calendar" />
+        <Stack.Screen name="apartments/[apartmentId]/payments" />
         <Stack.Screen name="apartments/[apartmentId]/meters/[meterId]" />
         <Stack.Screen name="stories/index" />
         <Stack.Screen name="stories/[storyId]" />

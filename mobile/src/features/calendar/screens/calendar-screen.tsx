@@ -169,6 +169,17 @@ export function CalendarScreen() {
               <Card key={task.id}>
                 <Text>{summary}</Text>
                 {task.kind === 'payment' ? <Text>{t('calendar.paymentHint')}</Text> : null}
+                {task.kind === 'payment' && apartmentId ? (
+                  <Link href={`/apartments/${apartmentId}/payments`} asChild>
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={t('calendar.openPayment')}
+                      style={styles.link}
+                    >
+                      <Text variant="link">{t('calendar.openPayment')}</Text>
+                    </Pressable>
+                  </Link>
+                ) : null}
                 {task.kind === 'reading' && task.meter_id && apartmentId ? (
                   <Link href={`/apartments/${apartmentId}/meters/${task.meter_id}`} asChild>
                     <Pressable
