@@ -2,7 +2,7 @@
 
 - Ветка: `docs/plans-roadmap-detail`
 - Шаг roadmap: docs, без нового продуктового пункта
-- Статус: in progress
+- Статус: done
 - Требования: `docs/SRS.md`, `docs/user-stories.md`, `docs/c4.md`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -24,7 +24,7 @@
 - [x] 1. Сверить `master`, открытые PR и текущий `roadmap.md`. Проверка: R6–R8 влиты (#37, #38, #41, wrap-up #42).
 - [x] 2. Переписать оставшиеся секции `roadmap.md`: отметить R6–R8, разрезать M, добавить R9, R10, P, разрезать H. Проверка: каждый новый пункт — одна проверяемая поставка.
 - [x] 3. `make -C backend check`, verifier. Проверка: зелёный check и PASS.
-- [ ] 4. Push и PR `docs(plans): split remaining roadmap into agent-sized items` в `master`. Проверка: URL открыт, merge нет.
+- [x] 4. Push и PR `docs(plans): split remaining roadmap into agent-sized items` в `master`. Проверка: URL открыт, merge нет.
 
 ## Приёмка
 
@@ -41,6 +41,7 @@
 - [x] 2026-12-25 15:00 — `make -C backend check` зелёный.
 - [x] 2026-12-25 15:10 — verifier PASS. По замечаниям без блокера: H7 для трейсов NATS, README R10.4, `30-mobile.mdc` больше не называет `openapi-typescript` текущим генератором.
 - [x] 2026-12-25 15:20 — повторный verifier PASS. Поправлены пример пререквизита в `drive-plan/reference.md` и строка Progress про H1–H7.
+- [x] 2026-12-25 14:56 — PR открыт: https://github.com/wqrxssq/project_seminar/pull/43. Merge нет.
 
 ## Surprises & Discoveries
 
@@ -57,4 +58,4 @@
 
 ## Outcomes & Retrospective
 
-Пока не закрыто.
+Roadmap после R8 разрезан на пункты размера R1. R6–R8 отмечены как влитые. Код пунктов не писался. PR: https://github.com/wqrxssq/project_seminar/pull/43. Merge не делается. R0 настройки GitHub и Dependabot #32 не входили.
