@@ -2,6 +2,9 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **Presigned PUT с Expo web идёт на `127.0.0.1:9000`, не на gateway**. CORS gateway этот origin не покрывает. У RustFS 1.1 пустой `RUSTFS_CORS_ALLOWED_ORIGINS` не ставит `Access-Control-Allow-Origin`. Для UI-проверки агента в compose нужен allow-list `http://localhost:8081,http://127.0.0.1:8081`. PUT не через `apiFetch`: иначе на S3 уйдут Bearer и `Idempotency-Key`. `Content-Length` руками не ставить: браузер запрещает заголовок, длину задаёт тело.
+- 2026-12-25 — **`FileWriteResult` и создание документа не отдают object id**. Completion и скачивание требуют UUID объекта. E2e берёт его из пути presigned URL `/objects/{uuid}`. У показания id есть в `photo_object_id`.
+- 2026-12-25 — **Expo winter `URL.createObjectURL` в jest падает «Cannot create URL for blob»**. Превью скачанного фото — data URI из Blob, не object URL.
 - 2026-12-25 — **`browser_take_screenshot` на длинном паспорте M6 дважды timeout**. Один `Page.captureScreenshot` в `/tmp/m6-meters/` закрывает кадр счётчиков. Повторный обычный screenshot показания прошёл. Справа от 390 px — чёрное поле IDE.
 - 2026-12-25 — **Паспорт после M6 зовёт ещё `GET /v1/apartments/{id}/meters`**. Мок, который на любой URL квартиры отдаёт тело `Apartment`, ломает список счётчиков. Отличай `/meters` от `GET` квартиры. Пустой паспорт ждёт «Счётчиков пока нет.» через `waitFor`: запрос счётчиков ещё в «Загрузка», когда комнаты уже на экране.
 - 2026-12-25 — **`GET .../readings/{month}` без committed-строки — 404**. Это пустой месяц, не ошибка экрана. `fetchMonthReading` возвращает `null`. PUT без `photo` должен вернуть `status=committed`; `awaiting_upload` в M6 не успех.
