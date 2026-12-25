@@ -35,6 +35,8 @@ function RootNavigator() {
     >
       <Stack.Protected guard={status === 'signedIn'} redirectTo="sign-in">
         <Stack.Screen name="index" />
+        <Stack.Screen name="stories/index" />
+        <Stack.Screen name="stories/[storyId]" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'signedOut'} redirectTo="index">
         <Stack.Screen name="sign-in" />

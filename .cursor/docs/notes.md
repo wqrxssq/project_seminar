@@ -2,6 +2,9 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **`Link asChild` ставит `role=link`**, даже если у `Pressable` стоит `accessibilityRole="button"`. Тесты ищут вход в сторис как link «Сторис».
+- 2026-12-25 — **`fetchMock.mockResolvedValue(new Response(...))` отдаёт один и тот же Response**. Тело читается один раз: второй вызов Query (Strict Mode или retry) падает. В моке каждый раз создавай новый `Response`.
+- 2026-12-25 — **orval fetch не бросает на 401/404**. Query без throw в `queryFn` считает ответ успехом. Сторис бросают `StoriesRequestError`.
 - 2026-12-25 — **Публичный `POST /v1/auth/sessions` с неверным OTP отвечает 401**. Mutator не должен refresh: иначе при живом refresh сессия ротируется или чистится. Публичные пути: `/v1/auth/codes`, `/v1/auth/sessions`, `/v1/auth/sessions/refresh`.
 - 2026-12-25 — **`Stack.Protected` без `redirectTo` не пускает на `/sign-in`**. При заходе на защищённый `/` Expo Router пишет, что guard блокирует маршрут. Нужен `redirectTo="sign-in"` / `"index"` именами маршрутов, не ссылками.
 - 2026-12-25 — **После новых файлов в `src/app/` typed routes устаревают**. Локальный `tsc` читает `.expo/types/router.d.ts`. Обновить: `pnpm exec expo customize tsconfig.json`.

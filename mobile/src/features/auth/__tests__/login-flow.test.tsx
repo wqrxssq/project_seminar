@@ -6,6 +6,8 @@ import { getAccessToken, getRefreshToken } from '@/api/token-storage';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
 import SignIn from '@/app/sign-in';
+import Stories from '@/app/stories/index';
+import Story from '@/app/stories/[storyId]';
 import Verify from '@/app/verify';
 import NotFound from '@/app/+not-found';
 import { deviceTimezone } from '@/features/auth/device';
@@ -18,6 +20,8 @@ const routes = {
   index: Index,
   'sign-in': SignIn,
   verify: Verify,
+  'stories/index': Stories,
+  'stories/[storyId]': Story,
   '+not-found': NotFound,
 };
 
