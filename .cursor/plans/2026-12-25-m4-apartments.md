@@ -25,10 +25,10 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
-- [ ] 2. Экраны списка и паспорта-заглушки, роут `/apartments/[apartmentId]`, домашний экран показывает список и создание, сторис и выход остаются, защита `Stack.Protected`, строки в `ru.json`. Данные через `useQuery`/`useMutation` и сгенерированный клиент. Проверка: `pnpm -C mobile check`.
-- [ ] 3. Тесты RNTL: пустой список, создание трёх ролей, список показывает созданную квартиру, `apartment_limit`, без сессии редирект на вход. Обновить существующие тесты дома, входа, сторис и навигации. Проверка: `pnpm -C mobile check`.
-- [ ] 4. Документация: `architecture.md`, `notes.md` при необходимости. Roadmap M4 не отмечать.
+- [x] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
+- [x] 2. Экраны списка и паспорта-заглушки, роут `/apartments/[apartmentId]`, домашний экран показывает список и создание, сторис и выход остаются, защита `Stack.Protected`, строки в `ru.json`. Данные через `useQuery`/`useMutation` и сгенерированный клиент. Проверка: `pnpm -C mobile check`.
+- [x] 3. Тесты RNTL: пустой список, создание трёх ролей, список показывает созданную квартиру, `apartment_limit`, без сессии редирект на вход. Обновить существующие тесты дома, входа, сторис и навигации. Проверка: `pnpm -C mobile check`.
+- [x] 4. Документация: `architecture.md`, `notes.md` при необходимости. Roadmap M4 не отмечать.
 - [ ] 5. Стек `make -C backend up migrate ping`, Expo web, скриншот сценария вход → пустой список → создание одной роли → паспорт. `pnpm -C mobile doctor:expo`, `export:web`. `make -C backend check`. После проверки `docker compose -p kvartirnik down`, остановить Expo.
 
 ## Приёмка
@@ -44,10 +44,13 @@
 ## Progress
 
 - [x] 2026-12-25 16:39 — ресёрч: M3 home/stories, orval `listApartments`/`createApartment`/`getApartment`, роли и `apartment_limit`, Expo SDK 58 `Stack.Protected` и typed routes. Ветка `feat/mobile-apartments` от `feat/mobile-stories` @ 788a063.
+- [x] 2026-12-25 16:45 — шаг 1, коммит `docs(plans): add m4 apartments execplan`.
+- [x] 2026-12-25 16:55 — шаги 2–3, экраны и тесты: `pnpm -C mobile check` 39 тестов, коммит `feat(mobile): list and create apartments by role`.
+- [x] 2026-12-25 16:58 — шаг 4, `architecture.md` и `notes.md`.
 
 ## Surprises & Discoveries
 
-- …
+- Домашний экран после входа теперь грузит квартиры, поэтому старые тесты, которые мокали только сторис или сессию, нужно учить отвечать на `GET /v1/apartments`.
 
 ## Decision Log
 
