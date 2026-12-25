@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **`DOM.setFileInputFiles` в браузере IDE запрещён**. Живой picker Expo web: клик по кнопке, затем File в скрытый `input[type=file]` через `DataTransfer` и событие `change`.
+- 2026-12-25 — **`pnpm gen:api` чистит `src/api/generated`**. Если Expo web уже запущен, Metro на это время не резолвит `@/api/generated`. Сначала gen:api, потом живой UI; после генерации перезагрузить страницу.
 - 2026-12-25 — **Presigned PUT с Expo web идёт на `127.0.0.1:9000`, не на gateway**. CORS gateway этот origin не покрывает. У RustFS 1.1 пустой `RUSTFS_CORS_ALLOWED_ORIGINS` не ставит `Access-Control-Allow-Origin`. Для UI-проверки агента в compose нужен allow-list `http://localhost:8081,http://127.0.0.1:8081`. PUT не через `apiFetch`: иначе на S3 уйдут Bearer и `Idempotency-Key`. `Content-Length` руками не ставить: браузер запрещает заголовок, длину задаёт тело.
 - 2026-12-25 — **`FileWriteResult` и создание документа не отдают object id**. Completion и скачивание требуют UUID объекта. E2e берёт его из пути presigned URL `/objects/{uuid}`. У показания id есть в `photo_object_id`.
 - 2026-12-25 — **Expo winter `URL.createObjectURL` в jest падает «Cannot create URL for blob»**. Превью скачанного фото — data URI из Blob, не object URL.
