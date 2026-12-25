@@ -31,6 +31,8 @@ type Config struct {
 	DatabaseURL    string `env:"DATABASE_URL,required"`
 	OTPPepper      string `env:"OTP_PEPPER,required"`
 	SMSAdapter     string `env:"SMS_ADAPTER" envDefault:"log"`
+	SMSRUAPIID     string `env:"SMSRU_API_ID"`
+	SMSRUFrom      string `env:"SMSRU_FROM"`
 }
 
 var _ app.TxManager = (*pg.TxManager)(nil)
@@ -40,8 +42,9 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
-	if cfg.SMSAdapter != "log" {
-		return fmt.Errorf("unsupported SMS_ADAPTER %q", cfg.SMSAdapter)
+	sender, err := smsSender(cfg, logger)
+	if err != nil {
+		return err
 	}
 
 	priv, err := accesstoken.ParsePrivateKey([]byte(cfg.JWTPrivateKey))
@@ -64,7 +67,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 
 	grpcAPI := grpcserver.NewServer(
 		app.NewIssueAccessToken(signer),
-		app.NewRequestSignInCode(store, sms.NewLogSender(logger), hasher, gen, now),
+		app.NewRequestSignInCode(store, sender, hasher, gen, now),
 		app.NewCreateSession(store, tx, hasher, gen, signer, now),
 		app.NewRefreshSession(store, tx, gen, signer, now),
 		app.NewRevokeSession(store, now),
@@ -114,5 +117,20 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 			return err1
 		}
 		return err2
+	}
+}
+
+func smsSender(cfg Config, logger *slog.Logger) (app.SMSSender, error) {
+	switch cfg.SMSAdapter {
+	case "log":
+		return sms.NewLogSender(logger), nil
+	case "live":
+		sender, err := sms.NewLiveSender(sms.LiveConfig{APIID: cfg.SMSRUAPIID, From: cfg.SMSRUFrom})
+		if err != nil {
+			return nil, err
+		}
+		return sender, nil
+	default:
+		return nil, fmt.Errorf("unsupported SMS_ADAPTER %q", cfg.SMSAdapter)
 	}
 }
