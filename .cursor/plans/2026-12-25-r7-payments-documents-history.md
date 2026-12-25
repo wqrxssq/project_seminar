@@ -79,4 +79,4 @@ Passport `updateAppliance` — правка, не замена. OpenAPI `createA
 
 ## Outcomes & Retrospective
 
-R7 закрыт в ветке `feat/payments-documents-history`. Живые payments, documents и history; замена техники и завершение обслуживания пишут факты для ленты. `make -C backend check-all` зелёный, e2e 149 passed. verifier PASS. PR: https://github.com/wqrxssq/project_seminar/pull/38 в стеке с #37. Roadmap не отмечен до merge.
+R7 закрыт в ветке `feat/payments-documents-history`. Живые payments, documents и history; замена техники и завершение обслуживания пишут факты для ленты. `make -C backend check-all` зелёный, e2e 149 passed. verifier PASS. PR: https://github.com/wqrxssq/project_seminar/pull/38 в стеке с #37. Срез конца R8 пункт заново не делал: #38 открыт, CI зелёный. Roadmap не отмечен до merge.
