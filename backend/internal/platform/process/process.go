@@ -1,5 +1,6 @@
-// Package process is the shared main(): JSON logs, signal-driven shutdown,
-// and the healthcheck subcommand that Docker calls.
+// Package process is the shared main(): JSON logs, production profile
+// checks, signal-driven shutdown, and the healthcheck subcommand that
+// Docker calls.
 package process
 
 import (
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/profile"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/telemetry"
 )
 
@@ -29,6 +31,10 @@ func Main(service string, run RunFunc) {
 	}
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("service", service)
+	if err := profile.Check(); err != nil {
+		logger.ErrorContext(context.Background(), "config", "err", err)
+		os.Exit(1)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 
 	shutdown, err := telemetry.Setup(ctx, service)

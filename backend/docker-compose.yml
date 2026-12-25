@@ -1,4 +1,5 @@
 # Draft stack for Квартирник. Compose project name: kvartirnik.
+# APP_ENV=local keeps draft secrets and *_STUB_DEBUG. Production refuses them.
 # api-gateway has no database. Every other service has its own Postgres.
 # NATS JetStream is three nodes. RustFS stands in for private S3.
 # Every image comes from ./Dockerfile with the SERVICE build arg.
@@ -46,6 +47,7 @@ services:
     ports:
       - "8080:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       CONTENT_GRPC_ADDR: "content:9090"
       IDENTITY_GRPC_ADDR: "identity:9090"
@@ -106,6 +108,7 @@ services:
     ports:
       - "18081:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       JWT_PRIVATE_KEY: |
@@ -128,6 +131,7 @@ services:
     ports:
       - "18082:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://billing:billing-draft@billing-db:5432/billing?sslmode=disable"
@@ -150,6 +154,7 @@ services:
     ports:
       - "18083:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://membership:membership-draft@membership-db:5432/membership?sslmode=disable"
@@ -168,6 +173,7 @@ services:
     ports:
       - "18084:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://passport:passport-draft@passport-db:5432/passport?sslmode=disable"
@@ -199,6 +205,7 @@ services:
     ports:
       - "18085:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://metering:metering-draft@metering-db:5432/metering?sslmode=disable"
@@ -229,6 +236,7 @@ services:
     ports:
       - "18086:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://payments:payments-draft@payments-db:5432/payments?sslmode=disable"
@@ -259,6 +267,7 @@ services:
     ports:
       - "18087:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://documents:documents-draft@documents-db:5432/documents?sslmode=disable"
@@ -289,6 +298,7 @@ services:
     ports:
       - "18088:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://calendar:calendar-draft@calendar-db:5432/calendar?sslmode=disable"
@@ -320,6 +330,7 @@ services:
     ports:
       - "18089:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://history:history-draft@history-db:5432/history?sslmode=disable"
@@ -350,6 +361,7 @@ services:
     ports:
       - "18090:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://media:media-draft@media-db:5432/media?sslmode=disable"
@@ -387,6 +399,7 @@ services:
     ports:
       - "18091:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://notification:notification-draft@notification-db:5432/notification?sslmode=disable"
@@ -416,6 +429,7 @@ services:
     ports:
       - "18092:8080"
     environment:
+      APP_ENV: "local"
       LISTEN_ADDR: ":8080"
       GRPC_LISTEN_ADDR: ":9090"
       DATABASE_URL: "postgres://content:content-draft@content-db:5432/content?sslmode=disable"

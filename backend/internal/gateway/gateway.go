@@ -27,6 +27,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/natsx"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/profile"
 )
 
 const Name = "api-gateway"
@@ -54,6 +55,9 @@ type Config struct {
 func Run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+	if err := profile.Check(); err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
 

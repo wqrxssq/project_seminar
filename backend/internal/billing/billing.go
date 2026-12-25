@@ -26,6 +26,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/httpserver"
 	pg "github.com/wqrxssq/project_seminar/backend/internal/platform/postgres"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/profile"
 )
 
 const Name = "billing"
@@ -49,6 +50,9 @@ var _ app.TxManager = (*pg.TxManager)(nil)
 func Run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+	if err := profile.Check(); err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
 
