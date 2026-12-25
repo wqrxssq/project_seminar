@@ -340,7 +340,6 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 - R10: N+1 landlord board, sweep календаря, лимит частоты, накопление e2e;
 - M1–M19: клиент от каркаса данных до Maestro и EAS;
 - P: боевые store, push и SMS после секретов владельца;
-- H: k6, security review, бэкапы, NATS auth/TLS, Kubernetes, коллектор OTEL;
-- трейсы NATS JetStream.
+- H: k6, security review, бэкапы, NATS auth/TLS, Kubernetes, коллектор OTEL, трейсы NATS JetStream.
 
 Каждый пункт сначала появляется в `platform/`, потом в сервисе.

@@ -110,3 +110,4 @@
 - [ ] H4 NATS auth/TLS
 - [ ] H5 Манифесты Kubernetes: снаружи только gateway
 - [ ] H6 Коллектор OpenTelemetry в compose или на стенде
+- [ ] H7 Трейсы NATS JetStream на publish и consume
