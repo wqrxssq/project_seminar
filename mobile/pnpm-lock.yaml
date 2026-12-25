@@ -11,6 +11,9 @@ importers:
 
   .:
     dependencies:
+      '@tanstack/react-query':
+        specifier: 5.108.9
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.0)
       expo:
         specifier: ~58.1.5
         version: 58.1.5(@babel/core@7.29.20(supports-color@8.1.1))(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
@@ -23,6 +26,9 @@ importers:
       expo-router:
         specifier: ~58.1.2
         version: 58.1.2(194833a6ba6410ce8291ba4d2559de6e)
+      expo-secure-store:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.5)
       expo-splash-screen:
         specifier: ~58.0.16
         version: 58.0.16(expo@58.1.5)(supports-color@8.1.1)(typescript@6.0.3)
@@ -59,6 +65,9 @@ importers:
       react-native-web:
         specifier: ~0.21.4
         version: 0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      zustand:
+        specifier: 5.1.1
+        version: 5.1.1(@types/react@19.3.4)(react@19.3.0)
     devDependencies:
       '@testing-library/react-native':
         specifier: ^14.1.1
@@ -89,7 +98,7 @@ importers:
         version: 58.0.18(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/jest-preset@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(@types/react@19.3.4)(expo@58.1.5)(jest@30.5.2(@types/node@26.6.12)(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)
       orval:
         specifier: 8.55.0
-        version: 8.55.0(prettier@3.10.3)(zod@4.6.7)
+        version: 8.55.0(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(prettier@3.10.3)(zod@4.6.7)
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -1880,6 +1889,18 @@ packages:
   '@sinonjs/fake-timers@15.5.0':
     resolution: {integrity: sha512-i7HpIYIsUmdSTQbtBjs2b3VqMgDsVDWfzVPV3MuUrXVqJNZmzFB8YJeM9SPms2bGg5zg7HvKH31sPS1WoLLRFg==}
 
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+
+  '@tanstack/react-query@5.108.9':
+    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+    peerDependencies:
+      '@types/react': ^18 || ^19
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   '@testing-library/react-native@14.1.1':
     resolution: {integrity: sha512-93qSPzqiZhSttjmLNYo8kl/2eSNGvue+/l9ovox981DzdvRbu9FhnikZb2mcwHFlzGaD2VDjTgpjsLWcZAYS+A==}
     engines: {node: ^22.13.0 || >=24}
@@ -3085,6 +3106,11 @@ packages:
         optional: true
       react-server-dom-webpack:
         optional: true
+
+  expo-secure-store@58.0.4:
+    resolution: {integrity: sha512-NOsccElIP6A/uVli0qLKgM4LJfvJgrz7fFgV72F1dAPgKnYDpiG5ppNK88k1MZxwb1DCDSKYKA+qMI4kxPPzMg==}
+    peerDependencies:
+      expo: '*'
 
   expo-server@58.1.2:
     resolution: {integrity: sha512-scpiqNAaRtWYfLIgRPECPg5qsclbLZrdGyVCZH7yFZPZBA1jEwxswyOqo6cNUlr0kfjL/4RpENldrvxYqvrJIg==}
@@ -5474,6 +5500,24 @@ packages:
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
+  zustand@5.1.1:
+    resolution: {integrity: sha512-gFaQOZA92bF7cdh3zdiL66Xu3tXPqiSTzCmQBUYqGwwOaEUX+khKyJfY4mSauIOuZ2fJ7f02roWTGBFwa5a0cg==}
+    engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      immer: '>=9.0.6'
+      react: '>=18.0.0'
+      use-sync-external-store: '>=1.2.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      immer:
+        optional: true
+      react:
+        optional: true
+      use-sync-external-store:
+        optional: true
+
 snapshots:
 
   2g@1.0.1(typescript@6.0.3):
@@ -6984,10 +7028,12 @@ snapshots:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/query@8.55.0':
+  '@orval/query@8.55.0(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))':
     dependencies:
       '@orval/core': 8.55.0
       '@orval/fetch': 8.55.0
+    optionalDependencies:
+      '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
@@ -7515,6 +7561,15 @@ snapshots:
   '@sinonjs/fake-timers@15.5.0':
     dependencies:
       '@sinonjs/commons': 3.0.1
+
+  '@tanstack/query-core@5.108.9': {}
+
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0)':
+    dependencies:
+      '@tanstack/query-core': 5.108.9
+      react: 19.3.0
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   '@testing-library/react-native@14.1.1(jest@30.5.2(@types/node@26.6.12)(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(test-renderer@1.3.0(@types/react@19.3.4)(react@19.3.0))':
     dependencies:
@@ -8972,6 +9027,10 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  expo-secure-store@58.0.4(expo@58.1.5):
+    dependencies:
+      expo: 58.1.5(@babel/core@7.29.20(supports-color@8.1.1))(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
 
   expo-server@58.1.2: {}
 
@@ -10765,7 +10824,7 @@ snapshots:
       strip-ansi: 5.2.0
       wcwidth: 1.0.1
 
-  orval@8.55.0(prettier@3.10.3)(zod@4.6.7):
+  orval@8.55.0(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(prettier@3.10.3)(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
       '@orval/angular': 8.55.0
@@ -10777,7 +10836,7 @@ snapshots:
       '@orval/mcp': 8.55.0(zod@4.6.7)
       '@orval/mock': 8.55.0
       '@orval/pinia-colada': 8.55.0
-      '@orval/query': 8.55.0
+      '@orval/query': 8.55.0(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))
       '@orval/solid-start': 8.55.0
       '@orval/swr': 8.55.0
       '@orval/valibot': 8.55.0
@@ -11938,3 +11997,8 @@ snapshots:
       zod: 4.6.7
 
   zod@4.6.7: {}
+
+  zustand@5.1.1(@types/react@19.3.4)(react@19.3.0):
+    optionalDependencies:
+      '@types/react': 19.3.4
+      react: 19.3.0
