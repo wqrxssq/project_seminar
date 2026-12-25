@@ -28,10 +28,10 @@
 Каждый шаг — один коммит, у каждого есть проверка.
 
 - [x] 1. ExecPlan этого пункта — проверка: файл на месте, шаги проверяемые.
-- [ ] 2. ADR 0015: orval 8.55.0 + fetch, без хуков Query. Проверка: генерация `pnpm gen:api` и `pnpm typecheck`.
-- [ ] 3. `gen:api`, pin orval, generated в `src/api/generated/`. Проверка: `pnpm typecheck`, повторный `gen:api` без diff.
-- [ ] 4. Query, secure-store + web fallback, mutator: bearer, Idempotency-Key, refresh один раз. Проверка: `pnpm check`, unit-тесты refresh на mock fetch.
-- [ ] 5. CI: `pnpm gen:api && git diff --exit-code` по generated. CORS localhost на gateway. Проверка: actionlint; `make -C backend check`.
+- [x] 2. ADR 0015: orval 8.55.0 + fetch, без хуков Query. Проверка: генерация `pnpm gen:api` и `pnpm typecheck`.
+- [x] 3. `gen:api`, pin orval, generated в `src/api/generated/`. Проверка: `pnpm typecheck`, повторный `gen:api` без diff.
+- [x] 4. Query, secure-store + web fallback, mutator: bearer, Idempotency-Key, refresh один раз. Проверка: `pnpm check`, unit-тесты refresh на mock fetch.
+- [x] 5. CI: `pnpm gen:api && git diff --exit-code` по generated. CORS localhost на gateway. Проверка: actionlint; `make -C backend check`.
 - [ ] 6. Документация: `architecture.md`, `notes.md`, при необходимости `30-mobile.mdc`. Roadmap M1 не отмечать.
 - [ ] 7. `pnpm -C mobile check`, `doctor:expo`, `export:web`; `make -C backend check-all` если трогали gateway/CI. Скриншот только если UI изменился.
 
@@ -47,11 +47,18 @@
 
 - [x] 2026-12-25 15:20 — ресёрч: orval 8.55.0 сгенерировал клиент из `openapi.yaml`, `pnpm typecheck` зелёный на TypeScript 6.0.3. Ветка `feat/mobile-data-scaffold` от `docs/plans-roadmap-detail` @ 99dbd54.
 - [x] 2026-12-25 15:25 — шаг 1, коммит `docs(plans): add m1 data scaffold execplan`.
+- [x] 2026-12-25 15:30 — шаг 2, ADR 0015, коммит `docs(adr): choose orval fetch client from openapi`.
+- [x] 2026-12-25 15:40 — шаг 3, `pnpm gen:api`, generated в `src/api/generated/`, коммит `feat(mobile): generate fetch client from openapi`.
+- [x] 2026-12-25 16:10 — шаг 4, Query, SecureStore + web fallback, refresh, коммит `feat(mobile): add query client and session refresh`.
+- [x] 2026-12-25 16:40 — шаг 5, CORS localhost на gateway (`feat(gateway): allow localhost origins for expo web`) и CI drift (`ci(mobile): fail when generated api client drifts`).
 
 ## Surprises & Discoveries
 
 - pnpm 12 после добавления orval падает с `ERR_PNPM_IGNORED_BUILDS`: у esbuild есть postinstall. Нужно `allowBuilds.esbuild: true`.
 - orval по умолчанию ставит axios; без явного `client: 'fetch'` клиент потянет лишнюю зависимость.
+- lefthook `mobile-lint` гоняет ESLint по staged generated: ignore даёт warning, `--max-warnings 0` валит хук. Нужен exclude `generated/*` и `generated/**`.
+- Повтор после refresh должен заново читать access из хранилища, иначе уходит старый bearer.
+- `POST /v1/auth/sessions/refresh` в OpenAPI без обязательного `Idempotency-Key`; `POST /v1/auth/sessions` ключ требует.
 
 ## Decision Log
 
@@ -59,6 +66,8 @@
 - 2026-12-25 — не брать `openapi-typescript`: maintenance и peer `^5.x`. Не брать `@hey-api/openapi-ts` 0.99: ещё pre-1.0. kubb и swagger-typescript-api запасные, если orval не соберётся — собрался.
 - 2026-12-25 — TanStack Query оборачивает сгенерированные fetch-функции; хуки orval не генерируем.
 - 2026-12-25 — CORS на gateway для origin `http://localhost:*` и `http://127.0.0.1:*`: иначе Expo web не вызовет API. Metro proxy не нужен.
+- 2026-12-25 — web fallback токенов: `localStorage`, иначе память процесса (jest). SecureStore только когда `Platform.OS` не web и `isAvailableAsync()`.
+- 2026-12-25 — refresh в mutator идёт сырым `fetch`, чтобы 401 на refresh не запускал второй refresh.
 
 ## Outcomes & Retrospective
 

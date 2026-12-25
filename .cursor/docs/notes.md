@@ -2,6 +2,11 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **После refresh retry обязан заново читать access из хранилища**. Если `Authorization` ставить только когда заголовка нет, повтор уходит со старым `Bearer expired-access`.
+- 2026-12-25 — **`POST /v1/auth/sessions/refresh` не требует `Idempotency-Key`**. Mutator refresh зовёт сырой `fetch`. `POST /v1/auth/sessions` ключ требует: bind иначе 400.
+- 2026-12-25 — **Jest без `localStorage`**. Web-fallback токенов тогда пишет в память процесса. Фабрика `jest.mock('expo-secure-store')` видит только переменные с префиксом `mock`.
+- 2026-12-25 — **lefthook `mobile-lint` передаёт staged generated в ESLint**. Ignore в `eslint.config.js` даёт warning «File ignored», а `--max-warnings 0` валит хук. В `lefthook.yml` исключи `mobile/src/api/generated/*` и `generated/**`: у lefthook `**` не матчит файлы прямо в каталоге.
+- 2026-12-25 — **orval тянет esbuild**. pnpm 12 падает с `ERR_PNPM_IGNORED_BUILDS`, пока в `allowBuilds` нет `esbuild: true`.
 - 2026-12-25 — **`openapi-typescript` с 2026-09-19 в maintenance**. Последняя версия 7.13.0, peer TypeScript `^5.x`, в `mobile/` стоит `~6.0.3`. M1 выбирает генератор новым ADR, пакет из ADR 0004 не ставить.
 - 2026-12-25 — **Wrap-up #36 не закрывает R6**. Срез конца R8 описывает открытые #37, #38, #40 и #41; #36 остаётся открытым и не мержится как будто R6 готов. `gh stack link --open 40 41` снимал бы нижние PR: верх стека растят через номер стека (`gh stack link --open 39 41`).
 - 2026-12-25 — **После R8 продуктовых 501 нет**. `GET /v1/landlord/apartments` живой. Идемпотентность на GET не действует, поэтому replay/reuse по-прежнему проверяются на `POST .../payments/{month}/receipt`. Маппинг `errNotImplemented` в handler оставлен на случай будущей черновой операции.

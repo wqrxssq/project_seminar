@@ -1,6 +1,6 @@
 # Архитектура — как устроен код
 
-Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008, 0010, 0011, 0012, 0013 и 0014.
+Предметная архитектура (домены, события, синхронные вызовы) описана в `docs/c4.md`. Здесь — как это разложено в коде. Решения: ADR 0001, 0005, 0008, 0010, 0011, 0012, 0013, 0014 и 0015.
 
 ## Процессы
 
@@ -30,7 +30,7 @@
 - `payments` хранит отметку месяца, не перевод денег. Перед данными зовёт `membership.Authorize`. Нет строки месяца — синтетический `open`. Любой текущий участник прикрепляет чек JPEG/PNG/PDF: payments резервирует объект в media, пишет незакоммиченную загрузку; чек становится текущим после inbox `object.committed`. Две стороны: чек месяц не закрывает; `submitPayment` — `409`; закрывает только сторона арендодателя через `confirmPayment`, с чеком или без. Наниматель на confirm — `403` `cannot_confirm`. Одна сторона закрывает месяц через `submitPayment`. Закрытие пишет outbox `payment.settled` (`apartment_id`, `month`).
 - `documents` хранит метаданные архива; байты живут в media. Create резервирует объект purpose `document` и прячет строку до inbox `object.committed`, затем пишет outbox `document.dated` с полями calendar: `document_id`, `apartment_id`, `expires_on`, `visibility`, `author_user_id`, `author_role`, `tenant_generation`, `deleted`. Список и скачивание считают `Visible`: `both_sides` арендодатель видит всегда; наниматель видит документ арендодателя или своё поколение; `own_side` — только своя сторона и, для нанимателя, то же поколение. После close старый `both_sides` нанимателя остаётся у арендодателя и скрыт от следующего нанимателя; старый `own_side` ушедшего поколения не виден никому. Удаляет автор или сторона арендодателя. `AuthorizeDownload` решает видимость для media.
 - `history` пишет ленту всегда: inbox `appliance.replaced`, `maintenance.completed`, `payment.settled`. `source_key` — id события, повтор — no-op. Текст хранится на момент факта: «Замена техники: {name}», «Обслуживание: {title}», «Платёж {month} подтверждён». `GET` истории открывается, если Premium есть у вызывающего или у арендодателя/жильца этой квартиры; иначе `403` `premium_required`. Close tenant side строки не удаляет.
-- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth`, операции `createApartment` / `listApartments` / `getApartment` / `createRoom` / `updateRoom` / `createAppliance` / `updateAppliance` / `replaceAppliance` ходят в passport, `createInvite` / `acceptInvite` / `transferOwnership` / `removeMember` / `closeTenantSide` — в membership, `getEntitlement` / `submitPurchase` — в billing, `listMeters` / `createMeter` / `listReadings` / `getReading` / `putReading` — в metering, `getObject` / `completeObject` — в media, `listTasks` / `createMaintenanceTask` / `completeMaintenanceTask` — в calendar, `getPayment` / `attachPaymentReceipt` / `submitPayment` / `confirmPayment` — в payments, `listDocuments` / `createDocument` / `deleteDocument` — в documents, `listHistory` — в history, `getNotificationPreferences` / `updateNotificationPreferences` — в notification. `listLandlordApartments` собирает экран месяца: membership `ListUserApartments`, затем по каждой квартире с ролью `landlord` или `resident` metering `ListMeters` + `GetReading` и payments `GetPayment`. Gateway для паспорта вызывает passport; для приглашений, owner и закрытия стороны — membership; для тарифа — billing; для счётчиков и показаний — metering; для completion и скачивания — media; для задач месяца — calendar; для платежей — payments; для документов — documents; для ленты — history; для выключателей пушей — notification; для списка квартир экрана арендодателя — membership. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`.
+- `api-gateway` — единственный HTTP API для телефона. Корень кода: `internal/gateway` (`Name = "api-gateway"`). Он поднимает strict-server по всему `openapi.yaml`: теги `content` и `auth`, операции `createApartment` / `listApartments` / `getApartment` / `createRoom` / `updateRoom` / `createAppliance` / `updateAppliance` / `replaceAppliance` ходят в passport, `createInvite` / `acceptInvite` / `transferOwnership` / `removeMember` / `closeTenantSide` — в membership, `getEntitlement` / `submitPurchase` — в billing, `listMeters` / `createMeter` / `listReadings` / `getReading` / `putReading` — в metering, `getObject` / `completeObject` — в media, `listTasks` / `createMaintenanceTask` / `completeMaintenanceTask` — в calendar, `getPayment` / `attachPaymentReceipt` / `submitPayment` / `confirmPayment` — в payments, `listDocuments` / `createDocument` / `deleteDocument` — в documents, `listHistory` — в history, `getNotificationPreferences` / `updateNotificationPreferences` — в notification. `listLandlordApartments` собирает экран месяца: membership `ListUserApartments`, затем по каждой квартире с ролью `landlord` или `resident` metering `ListMeters` + `GetReading` и payments `GetPayment`. Gateway для паспорта вызывает passport; для приглашений, owner и закрытия стороны — membership; для тарифа — billing; для счётчиков и показаний — metering; для completion и скачивания — media; для задач месяца — calendar; для платежей — payments; для документов — documents; для ленты — history; для выключателей пушей — notification; для списка квартир экрана арендодателя — membership. Защищённый маршрут без валидного bearer — `401` `unauthorized`, проверка до bind. После JWT middleware `idempotency` обрабатывает небезопасные методы с заголовком `Idempotency-Key`. Своей Postgres у gateway нет: ключи лежат в JetStream KV. Публичные: `GET /ping`, `POST /v1/auth/codes`, `POST /v1/auth/sessions`, `POST /v1/auth/sessions/refresh`. Ошибки — JSON схемы `Error`. Снаружи mux стоит `httpapi.Wrap`: CORS только для origin `http://localhost` и loopback (Expo web агента на `:8081`), затем JSON 404/405. Чужой browser origin заголовков CORS не получает.
 
 ## Слои сервиса (эталон — `internal/content`)
 
@@ -87,6 +87,7 @@ internal/gateway/gateway.go
 internal/gateway/internal/adapters/httpapi/       oapi-codegen, exclude-tags: [operational]
   handler.go / content.go / auth_ops.go / passport.go / membership.go / billing.go / metering.go / media.go / calendar.go / payments.go / documents.go / history.go / notification.go / landlord.go / unimplemented.go  живые операции, включая экран арендодателя
   auth.go                                         bearer JWT; публичные auth POST без токена
+  cors.go                                         CORS для localhost / loopback (Expo web)
   errors.go                                       JSON 404/405 вместо text/plain ServeMux
 platform/idempotency                              replay Idempotency-Key после JWT
 internal/gateway/internal/adapters/contentgrpc/   клиент ContentService, deadline 2s
@@ -292,7 +293,7 @@ migrations/notification/000003…000010           River 002–008 и табли�
    - SQL: допиши `queries/*.sql`, запусти `make generate`, реализуй метод в `Repository`, напиши интеграционный тест;
    - запись с событием: `TxManager.WithinTx`, внутри тот же ctx для репозитория и `outbox.Append`; handler в брокер не публикует;
    - gRPC домена: правь `proto/<svc>/v1/`, `make generate`, реализуй RPC в `grpcserver`;
-   - HTTP gateway: правь `api/openapi.yaml`, запусти `make generate`, реализуй метод `StrictServerInterface` и тест через `httptest`.
+   - HTTP gateway: правь `api/openapi.yaml`, запусти `make generate`, реализуй метод `StrictServerInterface` и тест через `httptest`. После смены контракта ещё `pnpm -C mobile gen:api` и коммит `mobile/src/api/generated/`.
 4. Подключи use case в корне сервиса (`<svc>.go`) и маршрут на gateway.
 5. Допиши e2e: `backend/tests/e2e/test_<tag>.py`, а в `IMPLEMENTED` в `test_contract.py` добавь новый `operationId` (цель — `api-gateway`). Защищённые вызовы идут с фикстурой `authed`.
 6. Прогони `make check`, `make test-integration`, `make up migrate e2e`.
@@ -309,11 +310,17 @@ migrations/notification/000003…000010           River 002–008 и табли�
 
 ## Мобильный клиент (`mobile/`)
 
-ADR 0004 и 0007, правила `30-mobile.mdc`. Отдельный pnpm-проект, с бэкендом связан только через `openapi.yaml`.
+ADR 0004, 0007 и 0015, правила `30-mobile.mdc`. Отдельный pnpm-проект, с бэкендом связан только через `openapi.yaml`.
 
 ```
-src/app/_layout.tsx                        корневой Stack; первым импортирует shared/i18n
+src/app/_layout.tsx                        QueryClientProvider, hydrateSession, корневой Stack
 src/app/index.tsx, +not-found.tsx          тонкие роуты: export default экрана из features
+src/api/generated/                         orval 8.55.0, client fetch; руками не править
+src/api/mutator.ts                         apiFetch: bearer, Idempotency-Key, один refresh после 401
+src/api/token-storage.ts                   SecureStore на iOS/Android; web — localStorage
+src/api/session.ts                         persist/clear/hydrate; zustand хранит только status
+src/api/query-client.ts, client.ts         QueryClient и queryKeys
+src/stores/session-store.ts                unknown | signedOut | signedIn
 src/features/<f>/screens/*-screen.tsx      экраны фичи
 src/features/<f>/__tests__/                RNTL: ищем по роли и подписи
 src/shared/theme/tokens.ts                 цвета, отступы, типографика, minTouchTarget
@@ -322,13 +329,18 @@ src/shared/ui/{screen,text,card}.tsx       примитивы поверх то�
 src/__tests__/navigation.test.tsx          renderRouter с настоящим _layout
 ```
 
+Клиент API: `pnpm gen:api` читает `backend/api/openapi.yaml` и пишет tags-split в `src/api/generated/`. Сгенерированные функции зовут mutator `apiFetch`. Base URL — `EXPO_PUBLIC_API_URL`, иначе `http://localhost:8080`. Экраны берут серверные данные через TanStack Query. Zustand хранит только клиентский status сессии. CI job `mobile` снова генерирует клиент и падает при diff.
+
+Сессия: access и refresh лежат в `expo-secure-store` (`SecureStore.isAvailableAsync()` истинно только на Android и iOS). На Expo web токены пишутся в `localStorage`; если его нет (jest), остаётся память процесса. Токены не логируются. `_layout` при старте вызывает `hydrateSession`. Защищённый вызов с 401 один раз бьёт `POST /v1/auth/sessions/refresh` (параллельные 401 ждут тот же promise), пишет новую пару и повторяет исходный запрос с новым bearer. Повтор небезопасного метода несёт тот же `Idempotency-Key`. Refresh идёт сырым `fetch`, чтобы не зациклить mutator: у `/v1/auth/sessions/refresh` в OpenAPI нет обязательного `Idempotency-Key`. Неудачный refresh чистит хранилище.
+
 Рецепт нового экрана:
 
 1. Строки добавь в `ru.json`; plural-формы — `_one`, `_few`, `_many`, `_other`.
 2. Экран положи в `features/<f>/screens/`, собирай его из `shared/ui` и токенов.
 3. Роут в `src/app/` — одна строка `export default`.
-4. Тест: render, затем `getByRole` и `getByText`. Для переходов — `renderRouter` в `src/__tests__/`.
-5. Прогони `pnpm check`, сними скриншот Expo web 390×844 (`40-ui-verification.mdc`).
+4. Серверный запрос — сгенерированная функция внутри `useQuery` / `useMutation`, ключ из `queryKeys`.
+5. Тест: render, затем `getByRole` и `getByText`. Для переходов — `renderRouter` в `src/__tests__/`.
+6. Прогони `pnpm check`, сними скриншот Expo web 390×844 (`40-ui-verification.mdc`).
 
 Порты: Metro и Expo web слушают 8081, gateway — 8080, доменные HTTP `/ping` — 18081–18092. gRPC домена слушает `:9090` только внутри compose-сети.
 
