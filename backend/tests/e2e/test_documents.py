@@ -91,6 +91,7 @@ def _wait_document(client: httpx.Client, apartment_id: str, document_id: str) ->
         if listed.status_code == 200:
             for row in listed.json()["documents"]:
                 if row["id"] == document_id and row.get("status") == "available":
+                    assert row.get("object_id"), row
                     return row
         time.sleep(0.3)
     raise AssertionError(f"document {document_id} did not become available: {last}")
@@ -122,7 +123,8 @@ def _upload_document(
     done = _complete(client, object_id)
     assert done.status_code == 200, done.text
     assert done.json()["status"] == "committed"
-    _wait_document(client, apartment_id, document_id)
+    listed = _wait_document(client, apartment_id, document_id)
+    assert listed["object_id"] == object_id
     return document_id, object_id
 
 

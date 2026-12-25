@@ -45,4 +45,9 @@ export interface Document {
   /** @nullable */
   expires_on?: string | null;
   status?: DocumentStatus;
+  /**
+     * Media object the caller downloads with GET /v1/objects/{objectId}.
+     * own_side stays forbidden for the other side, including by this id.
+     */
+  object_id: Uuid;
 }
