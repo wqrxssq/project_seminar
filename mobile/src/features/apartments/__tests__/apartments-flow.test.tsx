@@ -4,6 +4,7 @@ import { queryClient } from '@/api/query-client';
 import { persistSession } from '@/api/session';
 import Apartment from '@/app/apartments/[apartmentId]';
 import Calendar from '@/app/apartments/[apartmentId]/calendar';
+import Documents from '@/app/apartments/[apartmentId]/documents';
 import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
@@ -21,6 +22,7 @@ const routes = {
   index: Index,
   'apartments/[apartmentId]': Apartment,
   'apartments/[apartmentId]/calendar': Calendar,
+  'apartments/[apartmentId]/documents': Documents,
   'apartments/[apartmentId]/meters/[meterId]': MeterReading,
   'sign-in': SignIn,
   verify: Verify,
@@ -210,6 +212,14 @@ describe('apartments flow', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Календарь' })).not.toBeOnTheScreen();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends an unsigned user from a documents screen to sign-in', async () => {
+    await renderApp(`/apartments/${apartmentId}/documents`);
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Документы' })).not.toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
