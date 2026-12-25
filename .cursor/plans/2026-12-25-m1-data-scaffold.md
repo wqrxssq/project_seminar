@@ -1,7 +1,7 @@
 # ExecPlan: каркас данных мобильного клиента
 
 - Ветка: `feat/mobile-data-scaffold`
-- База: `docs/plans-roadmap-detail` (детальный roadmap, PR #43)
+- База: после merge #43 перебазирован на `origin/master` (`9c7f572`). Открытый PR [#44](https://github.com/wqrxssq/project_seminar/pull/44).
 - Шаг roadmap: M1
 - Статус: done
 - Требования: ADR 0004 (генератор устарел), `30-mobile.mdc`, OpenAPI `backend/api/openapi.yaml`
@@ -74,6 +74,4 @@
 
 ## Outcomes & Retrospective
 
-Сделано: ADR 0015 (orval 8.55.0, fetch), `pnpm gen:api`, generated в `src/api/generated/`, TanStack Query, SecureStore + web fallback, refresh после 401, CI drift, CORS localhost на gateway. Экраны входа и сторис не трогали. Roadmap M1 остаётся `[ ]` до merge.
-
-Дальше M2 использует тот же клиент и хранилище сессии. Push и PR — после verifier PASS.
+Сделано: ADR 0015 (orval 8.55.0, fetch), `pnpm gen:api`, generated в `src/api/generated/`, TanStack Query, SecureStore + web fallback, refresh после 401, CI drift, CORS localhost на gateway. Экраны входа и сторис не трогали. Roadmap M1 остаётся `[ ]` до merge. Открытый PR: https://github.com/wqrxssq/project_seminar/pull/44. Verifier PASS.
