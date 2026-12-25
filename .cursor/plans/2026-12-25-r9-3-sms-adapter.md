@@ -2,7 +2,7 @@
 
 - Ветка: `feat/identity-sms-adapter`
 - Шаг roadmap: R9.3
-- Статус: in progress
+- Статус: done
 - Требования: вход по телефону и OTP (черновик канала в `docs/c4.md`, ADR 0011); публичный контракт код не отдаёт
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -36,7 +36,7 @@ Identity умеет слать одноразовый код через боев
 - [x] 2. Live-адаптер SMS.ru на `net/http`: POST, разбор JSON, таймаут, без лога кода и телефона. Unit с `httptest`: успех, ошибка провайдера, таймаут, пустой `api_id` без сети. Проверка: `go test ./internal/identity/internal/adapters/sms/...`.
 - [x] 3. `identity.Run`: `SMS_ADAPTER=log|live`. Live без `SMSRU_API_ID` — ошибка старта. Compose остаётся `log`. Проверка: `go test ./internal/identity/...`, в `docker-compose.yml` по-прежнему `SMS_ADAPTER: "log"`.
 - [x] 4. ADR 0017, `architecture.md`, `notes.md`, `backend/README.md`. Roadmap не отмечать. Проверка: файлы на месте, `SMS_ADAPTER=log` в compose.
-- [ ] 5. `make -C backend check-all`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
+- [x] 5. `make -C backend check-all`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
 
@@ -54,6 +54,7 @@ Identity умеет слать одноразовый код через боев
 - [x] 2026-12-25 — шаг 2: live-адаптер SMS.ru и httptest.
 - [x] 2026-12-25 — шаг 3: `SMS_ADAPTER=live` в `identity.Run`, compose остаётся `log`.
 - [x] 2026-12-25 — шаг 4: ADR 0017 и документация.
+- [x] 2026-12-25 — шаг 5: `make -C backend check-all` зелёный, e2e 161 passed, стек остановлен.
 
 ## Surprises & Discoveries
 
@@ -67,4 +68,4 @@ Identity умеет слать одноразовый код через боев
 
 ## Outcomes & Retrospective
 
-Пока не закрыто.
+Сделано: live-адаптер SMS.ru за портом `SMSSender`, `SMS_ADAPTER=live` в `identity.Run`, отказ старта без `SMSRU_API_ID`, unit на httptest, compose остаётся `SMS_ADAPTER=log`. OpenAPI не менялся. P3 с ключами владельца не входил. Roadmap не отмечен до merge.
