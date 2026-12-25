@@ -58,6 +58,7 @@ IMPLEMENTED = [
     "listHistory",
     "getNotificationPreferences",
     "updateNotificationPreferences",
+    "listLandlordApartments",
 ]
 
 

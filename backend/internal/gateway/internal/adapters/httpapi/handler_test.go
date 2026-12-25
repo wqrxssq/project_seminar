@@ -295,15 +295,13 @@ func TestProtectedUnimplementedWithoutTokenIsUnauthorized(t *testing.T) {
 	assert.Equal(t, "unauthorized", body["error"].(map[string]any)["code"])
 }
 
-func TestUnimplementedOperationIs501(t *testing.T) {
+func TestLandlordApartmentsWithoutTokenIsUnauthorized(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	rec, body := do(t, api, http.MethodGet, "/v1/landlord/apartments", nil, true)
+	rec, body := do(t, api, http.MethodGet, "/v1/landlord/apartments", nil, false)
 
-	require.Equal(t, http.StatusNotImplemented, rec.Code)
-	assert.Equal(t, map[string]any{
-		"error": map[string]any{"code": "not_implemented", "message": "not implemented"},
-	}, body)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
+	assert.Equal(t, "unauthorized", body["error"].(map[string]any)["code"])
 }
 
 func TestPublicAuthRouteRequestsCodeWithoutToken(t *testing.T) {
@@ -482,6 +480,10 @@ func (stubMembership) TransferOwnership(context.Context, string, string, string)
 func (stubMembership) RemoveMember(context.Context, string, string, string) error { return nil }
 
 func (stubMembership) CloseTenantSide(context.Context, string, string) error { return nil }
+
+func (stubMembership) ListUserApartments(context.Context, string) ([]membershipgrpc.UserApartment, error) {
+	return nil, nil
+}
 
 type stubBilling struct{}
 

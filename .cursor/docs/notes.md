@@ -2,8 +2,11 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **После R8 продуктовых 501 нет**. `GET /v1/landlord/apartments` живой. Идемпотентность на GET не действует, поэтому replay/reuse по-прежнему проверяются на `POST .../payments/{month}/receipt`. Маппинг `errNotImplemented` в handler оставлен на случай будущей черновой операции.
+- 2026-12-25 — **Schemathesis на landlord GET шлёт `month=` и `?=false`**. Binder пустую строку и лишний ключ молча принимает. Пустой `month` и любой query кроме `month` — `400`. Проверка лишнего ключа идёт после JWT, иначе без токена получится 400 вместо 401.
+- 2026-12-25 — **Пустой список счётчиков даёт `readings_complete=true`**. Контракт: «every meter has a current reading». `GetReading` не отдаёт `awaiting_upload`: нет committed-строки — `NotFound`, флаг ложный. `payment_confirmed` только при `confirmed`; `receipt_attached` двусторонний месяц не закрывает.
 - 2026-12-25 — **Wrap-up #36 не закрывает R6**. Срез конца R6 остановился без PR пункта. Этот wrap-up конца R7 описывает открытые #37 и #38; #36 остаётся открытым и не мержится как будто R6 готов.
-- 2026-12-25 — **После R7 единственная 501 — `GET /v1/landlord/apartments`**. Идемпотентность на GET не действует, поэтому replay/reuse проверяются на живом `POST .../payments/{month}/receipt`. 501 остаётся на landlord GET.
+- 2026-12-25 — **После R7 единственная 501 была `GET /v1/landlord/apartments`**. Идемпотентность на GET не действует, поэтому replay/reuse проверялись на живом `POST .../payments/{month}/receipt`. После R8 этот GET живой.
 - 2026-12-25 — **Compose: documents ждёт media, media documents не ждёт**. Иначе `up --wait` встаёт в цикл, как billing ↔ membership. Media на скачивании документа зовёт `AuthorizeDownload`; без `DOCUMENTS_GRPC_ADDR` процесс не стартует.
 - 2026-12-25 — **PDF только у чека и документа**. Purpose `reading_photo` по-прежнему отвергает PDF. Скрытый `own_side` на скачивании даёт documents `PermissionDenied`, media мапит это в `403` `not_a_member`.
 - 2026-12-25 — **`compose down` не чистит тома**. После нескольких e2e в passport остаются тысячи квартир, calendar на конце месяца пишет тысячи `task.due`, River не успевает за 60 с, и `test_document_reminder_fourteen_days_before_expiry` не видит пуш. Перед `check-all` нужен чистый стек: `docker compose -p kvartirnik down -v`.
