@@ -15,6 +15,7 @@ describe('HomeScreen', () => {
 
     expect(screen.getByRole('header', { name: 'Квартирник' })).toBeOnTheScreen();
     expect(screen.getByText('Цифровой паспорт квартиры')).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Сторис' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeOnTheScreen();
   });
 });

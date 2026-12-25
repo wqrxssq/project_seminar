@@ -4,6 +4,8 @@ import RootLayout from '@/app/_layout';
 import Index from '@/app/index';
 import NotFound from '@/app/+not-found';
 import SignIn from '@/app/sign-in';
+import Stories from '@/app/stories/index';
+import Story from '@/app/stories/[storyId]';
 import Verify from '@/app/verify';
 import { persistSession } from '@/api/session';
 import { queryClient } from '@/api/query-client';
@@ -15,6 +17,8 @@ const routes = {
   index: Index,
   'sign-in': SignIn,
   verify: Verify,
+  'stories/index': Stories,
+  'stories/[storyId]': Story,
   '+not-found': NotFound,
 };
 
@@ -45,6 +49,13 @@ describe('navigation', () => {
 
     expect(screen).toHavePathname('/');
     expect(screen.getByRole('header', { name: 'Квартирник' })).toBeOnTheScreen();
+  });
+
+  it('keeps unsigned users off the stories list', async () => {
+    await renderApp('/stories');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Сторис' })).not.toBeOnTheScreen();
   });
 
   it('leads from an unknown path back home', async () => {

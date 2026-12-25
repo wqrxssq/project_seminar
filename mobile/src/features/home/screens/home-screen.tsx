@@ -1,7 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
+import { Link } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { signOut } from '@/features/auth/api';
+import { colors, minTouchTarget, radius, spacing } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { Screen } from '@/shared/ui/screen';
@@ -23,6 +26,17 @@ export function HomeScreen() {
       <Card>
         <Text>{t('app.summary')}</Text>
       </Card>
+      <Link href="/stories" asChild>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('stories.open')}
+          style={styles.stories}
+        >
+          <Text variant="button" style={styles.storiesLabel}>
+            {t('stories.open')}
+          </Text>
+        </Pressable>
+      </Link>
       <Button
         label={t('auth.logout')}
         onPress={() => {
@@ -33,3 +47,18 @@ export function HomeScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  stories: {
+    minHeight: minTouchTarget,
+    minWidth: minTouchTarget,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.text,
+  },
+  storiesLabel: {
+    color: colors.onAccent,
+  },
+});
