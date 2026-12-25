@@ -35,26 +35,30 @@ func (r *Repository) queries(ctx context.Context) *sqlcgen.Queries {
 	return sqlcgen.New(platformpg.DB(ctx, r.db))
 }
 
-func (r *Repository) GetPlan(ctx context.Context, userID domain.UserID) (domain.Plan, error) {
+func (r *Repository) GetRecord(ctx context.Context, userID domain.UserID) (domain.Record, error) {
 	uid, err := uuid.Parse(string(userID))
 	if err != nil {
-		return "", domain.ErrInvalidUserID
+		return domain.Record{}, domain.ErrInvalidUserID
 	}
 	row, err := r.queries(ctx).GetEntitlement(ctx, uid)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", app.ErrNotFound
+		return domain.Record{}, app.ErrNotFound
 	}
 	if err != nil {
-		return "", fmt.Errorf("get entitlement: %w", err)
+		return domain.Record{}, fmt.Errorf("get entitlement: %w", err)
 	}
 	plan, err := domain.ParsePlan(row.Plan)
 	if err != nil {
-		return "", err
+		return domain.Record{}, err
 	}
-	return plan, nil
+	rec := domain.Record{Plan: plan}
+	if row.ExpiresAt.Valid {
+		rec.ExpiresAt = row.ExpiresAt.Time.UTC()
+	}
+	return rec, nil
 }
 
-func (r *Repository) GrantPremium(ctx context.Context, userID domain.UserID, store domain.Store, receipt string) error {
+func (r *Repository) GrantPremium(ctx context.Context, userID domain.UserID, store domain.Store, receipt string, expiresAt time.Time) error {
 	uid, err := uuid.Parse(string(userID))
 	if err != nil {
 		return domain.ErrInvalidUserID
@@ -71,10 +75,82 @@ func (r *Repository) GrantPremium(ctx context.Context, userID domain.UserID, sto
 		}
 		return fmt.Errorf("insert receipt: %w", err)
 	}
-	// Temporary until the use case owns the monthly clock: schema now requires expires_at.
-	expires := pgtype.Timestamptz{Time: time.Now().UTC().AddDate(0, 1, 0), Valid: true}
-	if err := q.UpsertPremium(ctx, sqlcgen.UpsertPremiumParams{UserID: uid, ExpiresAt: expires}); err != nil {
+	if err := q.UpsertPremium(ctx, sqlcgen.UpsertPremiumParams{
+		UserID:    uid,
+		ExpiresAt: timestamptz(expiresAt),
+	}); err != nil {
 		return fmt.Errorf("upsert premium: %w", err)
 	}
 	return nil
+}
+
+func (r *Repository) SetPremiumUntil(ctx context.Context, userID domain.UserID, expiresAt time.Time) error {
+	uid, err := uuid.Parse(string(userID))
+	if err != nil {
+		return domain.ErrInvalidUserID
+	}
+	if err := r.queries(ctx).UpsertPremium(ctx, sqlcgen.UpsertPremiumParams{
+		UserID:    uid,
+		ExpiresAt: timestamptz(expiresAt),
+	}); err != nil {
+		return fmt.Errorf("renew premium: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) RevokePremium(ctx context.Context, userID domain.UserID) error {
+	uid, err := uuid.Parse(string(userID))
+	if err != nil {
+		return domain.ErrInvalidUserID
+	}
+	if err := r.queries(ctx).RevokePremium(ctx, uid); err != nil {
+		return fmt.Errorf("revoke premium: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) UserByReceipt(ctx context.Context, store domain.Store, receipt string) (domain.UserID, error) {
+	uid, err := r.queries(ctx).GetReceiptUser(ctx, sqlcgen.GetReceiptUserParams{
+		Store:   string(store),
+		Receipt: receipt,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", app.ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("get receipt user: %w", err)
+	}
+	return domain.UserID(uid.String()), nil
+}
+
+func (r *Repository) RememberNotification(ctx context.Context, store domain.Store, notificationID string) error {
+	if err := r.queries(ctx).InsertNotification(ctx, sqlcgen.InsertNotificationParams{
+		Store:          string(store),
+		NotificationID: notificationID,
+	}); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
+			return app.ErrNotificationSeen
+		}
+		return fmt.Errorf("insert notification: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) ExpirePremium(ctx context.Context, userID domain.UserID, expiresAt time.Time) error {
+	uid, err := uuid.Parse(string(userID))
+	if err != nil {
+		return domain.ErrInvalidUserID
+	}
+	if err := r.queries(ctx).ExpireEntitlement(ctx, sqlcgen.ExpireEntitlementParams{
+		UserID:    uid,
+		ExpiresAt: timestamptz(expiresAt),
+	}); err != nil {
+		return fmt.Errorf("expire premium: %w", err)
+	}
+	return nil
+}
+
+func timestamptz(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
 }

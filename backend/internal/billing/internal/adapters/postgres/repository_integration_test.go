@@ -5,6 +5,7 @@ package postgres_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,7 @@ func TestMissingEntitlementIsNotFound(t *testing.T) {
 	userID, err := domain.ParseUserID(userA)
 	require.NoError(t, err)
 
-	_, err = repo.GetPlan(t.Context(), userID)
+	_, err = repo.GetRecord(t.Context(), userID)
 	require.ErrorIs(t, err, app.ErrNotFound)
 }
 
@@ -44,20 +45,21 @@ func TestGrantPremiumAndUniqueReceipt(t *testing.T) {
 	require.NoError(t, err)
 
 	err = tx.WithinTx(t.Context(), func(ctx context.Context) error {
-		return repo.GrantPremium(ctx, first, domain.StoreAppStore, "ok:unique")
+		return repo.GrantPremium(ctx, first, domain.StoreAppStore, "ok:unique", time.Now().UTC().AddDate(0, 1, 0))
 	})
 	require.NoError(t, err)
 
-	plan, err := repo.GetPlan(t.Context(), first)
+	rec, err := repo.GetRecord(t.Context(), first)
 	require.NoError(t, err)
-	assert.Equal(t, domain.PlanPremium, plan)
+	assert.Equal(t, domain.PlanPremium, rec.Plan)
+	assert.False(t, rec.ExpiresAt.IsZero())
 
 	err = tx.WithinTx(t.Context(), func(ctx context.Context) error {
-		return repo.GrantPremium(ctx, second, domain.StoreAppStore, "ok:unique")
+		return repo.GrantPremium(ctx, second, domain.StoreAppStore, "ok:unique", time.Now().UTC().AddDate(0, 1, 0))
 	})
 	require.ErrorIs(t, err, domain.ErrReceiptUsed)
 
-	_, err = repo.GetPlan(t.Context(), second)
+	_, err = repo.GetRecord(t.Context(), second)
 	require.ErrorIs(t, err, app.ErrNotFound)
 }
 

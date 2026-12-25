@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/domain"
@@ -13,10 +14,11 @@ type SubmitPurchase struct {
 	tx         TxManager
 	verifier   StoreVerifier
 	membership Membership
+	clock      Clock
 }
 
-func NewSubmitPurchase(store Store, tx TxManager, verifier StoreVerifier, membership Membership) *SubmitPurchase {
-	return &SubmitPurchase{store: store, tx: tx, verifier: verifier, membership: membership}
+func NewSubmitPurchase(store Store, tx TxManager, verifier StoreVerifier, membership Membership, clock Clock) *SubmitPurchase {
+	return &SubmitPurchase{store: store, tx: tx, verifier: verifier, membership: membership, clock: clock}
 }
 
 func (uc *SubmitPurchase) Handle(ctx context.Context, rawUserID, rawStore, rawReceipt string) (domain.Entitlement, error) {
@@ -42,16 +44,26 @@ func (uc *SubmitPurchase) Handle(ctx context.Context, rawUserID, rawStore, rawRe
 		return domain.Entitlement{}, fmt.Errorf("verify receipt: %w", err)
 	}
 	if !accepted {
-		return loadEntitlement(ctx, uc.store, userID)
+		return loadEntitlement(ctx, uc.store, uc.clock, userID)
+	}
+
+	now := uc.clock.Now()
+	expires := domain.NextExpiry(now)
+	current, err := uc.store.GetRecord(ctx, userID)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return domain.Entitlement{}, fmt.Errorf("load entitlement: %w", err)
+	}
+	if err == nil && current.Active(now) {
+		expires = domain.RenewFrom(now, current.ExpiresAt)
 	}
 
 	err = uc.tx.WithinTx(ctx, func(ctx context.Context) error {
-		return uc.store.GrantPremium(ctx, userID, store, receipt)
+		return uc.store.GrantPremium(ctx, userID, store, receipt, expires)
 	})
 	if err != nil {
 		return domain.Entitlement{}, err
 	}
-	return domain.Premium(), nil
+	return domain.PremiumUntil(expires), nil
 }
 
 func (uc *SubmitPurchase) refuseTenantWithLandlord(ctx context.Context, userID domain.UserID) error {

@@ -10,6 +10,7 @@ import (
 	"github.com/caarlos0/env/v11"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/appstore"
+	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/clock"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/googleplay"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/grpcserver"
 	"github.com/wqrxssq/project_seminar/backend/internal/billing/internal/adapters/membershipgrpc"
@@ -64,11 +65,12 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	store := postgres.NewRepository(pool)
 	tx := pg.NewTxManager(pool)
 	members := membershipgrpc.New(membershipConn)
+	now := clock.System{}
 	grpcAPI := grpcserver.NewServer(
-		app.NewGetEntitlement(store),
-		app.NewSubmitPurchase(store, tx, verifier, members),
-		app.NewApartmentLimit(store),
-		app.NewHasPremium(store),
+		app.NewGetEntitlement(store, now),
+		app.NewSubmitPurchase(store, tx, verifier, members, now),
+		app.NewApartmentLimit(store, now),
+		app.NewHasPremium(store, now),
 		logger,
 	)
 

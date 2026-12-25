@@ -11,8 +11,8 @@ type ApartmentLimit struct {
 	get *GetEntitlement
 }
 
-func NewApartmentLimit(store Store) *ApartmentLimit {
-	return &ApartmentLimit{get: NewGetEntitlement(store)}
+func NewApartmentLimit(store Store, clock Clock) *ApartmentLimit {
+	return &ApartmentLimit{get: NewGetEntitlement(store, clock)}
 }
 
 func (uc *ApartmentLimit) Handle(ctx context.Context, rawUserID string) (int, error) {
@@ -28,8 +28,8 @@ type HasPremium struct {
 	get *GetEntitlement
 }
 
-func NewHasPremium(store Store) *HasPremium {
-	return &HasPremium{get: NewGetEntitlement(store)}
+func NewHasPremium(store Store, clock Clock) *HasPremium {
+	return &HasPremium{get: NewGetEntitlement(store, clock)}
 }
 
 func (uc *HasPremium) Handle(ctx context.Context, rawUserID string) (bool, error) {
