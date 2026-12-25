@@ -314,7 +314,7 @@ ADR 0004, 0007 и 0015, правила `30-mobile.mdc`. Отдельный pnpm-
 
 ```
 src/app/_layout.tsx                        QueryClientProvider, hydrateSession, Stack.Protected
-src/app/index.tsx, sign-in.tsx, verify.tsx, +not-found.tsx  тонкие роуты: export default экрана из features
+src/app/index.tsx, sign-in.tsx, verify.tsx, stories/index.tsx, stories/[storyId].tsx, +not-found.tsx  тонкие роуты: export default экрана из features
 src/api/generated/                         orval 8.55.0, client fetch; руками не править
 src/api/mutator.ts                         apiFetch: bearer, Idempotency-Key, один refresh после 401
 src/api/token-storage.ts                   SecureStore на iOS/Android; web — localStorage
@@ -322,6 +322,7 @@ src/api/session.ts                         persist/clear/hydrate; zustand хра
 src/api/query-client.ts, client.ts         QueryClient и queryKeys
 src/stores/session-store.ts                unknown | signedOut | signedIn
 src/features/auth/                         вход: schemas, api, device, pending-phone, экраны
+src/features/stories/                      список и карточка: api.ts бросает при статусе не 200, экраны читают Query
 src/features/<f>/screens/*-screen.tsx      экраны фичи
 src/features/<f>/__tests__/                RNTL: ищем по роли и подписи
 src/shared/theme/tokens.ts                 цвета, отступы, типографика, minTouchTarget
@@ -332,9 +333,11 @@ src/__tests__/navigation.test.tsx          renderRouter с настоящим _l
 
 Клиент API: `pnpm gen:api` читает `backend/api/openapi.yaml` и пишет tags-split в `src/api/generated/`. Сгенерированные функции зовут mutator `apiFetch`. Base URL — `EXPO_PUBLIC_API_URL`, иначе `http://localhost:8080`. Экраны берут серверные данные через TanStack Query. Zustand хранит только клиентский status сессии. CI job `mobile` снова генерирует клиент и падает при diff.
 
-Сессия: access и refresh лежат в `expo-secure-store` (`SecureStore.isAvailableAsync()` истинно только на Android и iOS). На Expo web токены пишутся в `localStorage`; если его нет (jest), остаётся память процесса. Токены не логируются. `_layout` при старте вызывает `hydrateSession`. Пока status `unknown`, стек не рисуется. `Stack.Protected`: `/` только для `signedIn`, `/sign-in` и `/verify` только для `signedOut`; у защиты есть `redirectTo`. Защищённый вызов с 401 один раз бьёт `POST /v1/auth/sessions/refresh` (параллельные 401 ждут тот же promise), пишет новую пару и повторяет исходный запрос с новым bearer. Повтор небезопасного метода несёт тот же `Idempotency-Key`. Refresh идёт сырым `fetch`, чтобы не зациклить mutator: у `/v1/auth/sessions/refresh` в OpenAPI нет обязательного `Idempotency-Key`. Неудачный refresh чистит хранилище. Публичные `POST /v1/auth/codes`, `/v1/auth/sessions` и `/v1/auth/sessions/refresh` при 401 refresh не запускают: неверный OTP иначе стёр бы чужую сессию.
+Сессия: access и refresh лежат в `expo-secure-store` (`SecureStore.isAvailableAsync()` истинно только на Android и iOS). На Expo web токены пишутся в `localStorage`; если его нет (jest), остаётся память процесса. Токены не логируются. `_layout` при старте вызывает `hydrateSession`. Пока status `unknown`, стек не рисуется. `Stack.Protected`: `/`, `/stories` и `/stories/[storyId]` только для `signedIn`, `/sign-in` и `/verify` только для `signedOut`; у защиты есть `redirectTo`. Защищённый вызов с 401 один раз бьёт `POST /v1/auth/sessions/refresh` (параллельные 401 ждут тот же promise), пишет новую пару и повторяет исходный запрос с новым bearer. Повтор небезопасного метода несёт тот же `Idempotency-Key`. Refresh идёт сырым `fetch`, чтобы не зациклить mutator: у `/v1/auth/sessions/refresh` в OpenAPI нет обязательного `Idempotency-Key`. Неудачный refresh чистит хранилище. Публичные `POST /v1/auth/codes`, `/v1/auth/sessions` и `/v1/auth/sessions/refresh` при 401 refresh не запускают: неверный OTP иначе стёр бы чужую сессию.
 
 Вход: телефон E.164 → `POST /v1/auth/codes` → код из 6 цифр → `POST /v1/auth/sessions` → `persistSession` → `PUT /v1/me/devices` с IANA timezone из `Intl`. Телефон между экранами живёт в памяти фичи, не в URL. Выход: `DELETE /v1/auth/sessions/current`, затем `clearSession`. OpenAPI `platform` только `ios|android`. На web UI-проверка шлёт `ios` и stub `web-ui-stub`; на native до M16 — настоящая платформа и stub `m2-native-stub`. `expo-notifications` в M2 нет. Код локально читается из лога identity `dev sms dispatched`.
+
+Сторис: после входа домашний экран открывает `/stories`. `useQuery` с `queryKeys.stories` зовёт `listStories`; карточка `/stories/[storyId]` зовёт `getStory`. Названия и тела приходят с API, клиент их не хранит. Текст карточки — `Text`, без поля ввода. `Stack.Protected` пускает `stories/index` и `stories/[storyId]` только при `signedIn`. Сгенерированный fetch не бросает на 401/404, поэтому `features/stories/api.ts` бросает `StoriesRequestError`.
 
 Рецепт нового экрана:
 
