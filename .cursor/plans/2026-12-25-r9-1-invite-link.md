@@ -2,7 +2,7 @@
 
 - Ветка: `feat/membership-invite-link`
 - Шаг roadmap: R9.1
-- Статус: in progress
+- Статус: done
 - Требования: FR-4, US-4, NFR-10; TC-04, TC-05
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -35,7 +35,7 @@
 - [x] 6. Integration: превью читает ту же строку invites, что accept. Проверка: `make -C backend test-integration`.
 - [x] 7. E2e: url в create, превью до accept без членства, 401/404/410, accept-семантика на месте. `IMPLEMENTED` + `getInvite`. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 8. Документация: `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать. Проверка: пути совпадают с репозиторием.
-- [ ] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора. Push и PR после PASS.
+- [x] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить: `docker compose -p kvartirnik down`. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
 
@@ -56,12 +56,14 @@
 - [x] 2026-12-25 — шаг 6: integration preview против Postgres.
 - [x] 2026-12-25 — шаг 7: e2e 153 passed.
 - [x] 2026-12-25 — шаг 8: architecture, notes, правило контракта, README.
+- [x] 2026-12-25 — шаг 9: `check-all` зелёный (e2e 153), `pnpm -C mobile check` и `doctor:expo` 20/20. Первый `doctor:expo` упал на React Native Directory («unexpected server response»); повтор прошёл. Стек остановлен. verifier и PR — у оркестратора.
 
 ## Surprises & Discoveries
 
 - У `Apartment` нет адреса: превью называет квартиру UUID, роль, kind и срок.
 - Create invite сейчас проверяет `"apartment_id" not in body`: это остаётся, квартиру открывает только превью после входа.
 - grpcserver `memStore` раньше не хранил invites: preview в unit gRPC потребовал карту кодов.
+- `pnpm -C mobile doctor:expo` один раз упал на проверке React Native Directory с «unexpected server response»; повтор сразу дал 20/20. Это внешний API, не пакеты проекта.
 
 ## Decision Log
 
@@ -73,4 +75,6 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: create invite отдаёт обязательный `url` (`kvartirnik://invites/{code}` или `INVITE_LINK_BASE`); вошедший `GET /v1/invites/{code}` показывает `apartment_id`, приглашённую роль, kind и срок без состава и документов. Accept, 7 суток, повтор и чужая сторона не менялись. Контракт аддитивный, generated mobile пересобран, экраны M12 не трогались. `roadmap.md` не отмечен.
+
+Не сделано в этом пункте: Universal Links (нужен домен M19/P), UI шаринга и превью (M12). HTTPS-базу можно включить через `INVITE_LINK_BASE` без смены схемы.
