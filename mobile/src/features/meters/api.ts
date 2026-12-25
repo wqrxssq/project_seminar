@@ -5,8 +5,9 @@ import type {
   PhotoIntentContentType,
   Reading,
 } from '@/api/generated/models';
+import { readingPhotoRefusal } from '@/features/meters/reading-photo';
 import { uploadAndComplete } from '@/services/object-upload';
-import { isPhotoContentType, type PickedFile } from '@/services/picked-file';
+import { type PickedFile } from '@/services/picked-file';
 
 export class MetersRequestError extends Error {
   readonly status: number;
@@ -88,11 +89,19 @@ async function waitForCommittedReading(
   apartmentId: string,
   meterId: string,
   month: string,
+  expectedPhotoObjectId: string,
+  expectedValue: number,
 ): Promise<Reading> {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     const reading = await fetchMonthReading(apartmentId, meterId, month);
-    if (reading?.status === 'committed') {
+    // A same-month replace stays committed on the previous photo until inbox
+    // writes object.committed. Status alone would return that old row.
+    if (
+      reading?.status === 'committed' &&
+      reading.photo_object_id === expectedPhotoObjectId &&
+      reading.value === expectedValue
+    ) {
       return reading;
     }
     await new Promise((resolve) => {
@@ -110,8 +119,17 @@ export async function submitMonthReading(
   readOn: string,
   photo?: PickedFile,
 ): Promise<Reading> {
-  if (photo && !isPhotoContentType(photo.contentType)) {
-    throw new MetersRequestError(400, 'unsupported_type');
+  if (photo) {
+    const refusal = readingPhotoRefusal(photo);
+    if (refusal === 'pdf') {
+      throw new MetersRequestError(400, 'photo_pdf');
+    }
+    if (refusal === 'too_large') {
+      throw new MetersRequestError(400, 'too_large');
+    }
+    if (refusal === 'unsupported_type') {
+      throw new MetersRequestError(400, 'unsupported_type');
+    }
   }
   const result = await putReading(apartmentId, meterId, month, {
     value,
@@ -141,5 +159,5 @@ export async function submitMonthReading(
   }
   // Bytes must land and completion must succeed before the reading is saved.
   await uploadAndComplete(upload, objectId, photo.blob);
-  return waitForCommittedReading(apartmentId, meterId, month);
+  return waitForCommittedReading(apartmentId, meterId, month, objectId, result.data.reading.value);
 }

@@ -1,5 +1,5 @@
 import { getFilePicker, setFilePickerForTests } from '@/services/file-picker';
-import { stubJpegFile, stubPdfFile } from '@/services/file-picker-stub';
+import { stubJpegFile, stubPdfFile, stubPngFile } from '@/services/file-picker-stub';
 import {
   blobFromBytes,
   FilePickError,
@@ -56,6 +56,12 @@ describe('file picker', () => {
   it('builds a picked JPEG from fixture bytes', async () => {
     const file = await stubJpegFile();
     expect(file.contentType).toBe('image/jpeg');
+    expect(file.blob.size).toBe(file.byteSize);
+  });
+
+  it('builds a picked PNG from fixture bytes', async () => {
+    const file = await stubPngFile();
+    expect(file.contentType).toBe('image/png');
     expect(file.blob.size).toBe(file.byteSize);
   });
 
