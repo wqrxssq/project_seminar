@@ -13,7 +13,7 @@ backend/
   api/openapi.yaml                  external HTTP contract (source for server and client codegen)
   proto/<service>/v1/               gRPC contract (buf)
   cmd/<service>/main.go             one line: process.Main(...)
-  internal/platform/                httpserver, grpcx, reqid, process, postgres, telemetry, natsx, idempotency, outbox, inbox, riverx, testkit
+  internal/platform/                httpserver, grpcx, reqid, process, profile, postgres, telemetry, natsx, idempotency, outbox, inbox, riverx, testkit
   internal/gen/                     generated gRPC stubs
   internal/gateway/                 api-gateway composition root
   internal/<service>/               composition root + internal/{domain,app,adapters}
@@ -76,11 +76,29 @@ NATS JetStream is three nodes (`nats-1..3`) on the compose network, without auth
 
 Each domain database is its own Postgres 16 container with user and database `<service>` and password `<service>-draft`. These are local draft credentials only.
 
+Compose sets `APP_ENV=local`. Empty `APP_ENV` is also treated as local. `APP_ENV=production` refuses to start if any `*_STUB_DEBUG` is true or if JWT keys, the Postgres password, `OTP_PEPPER`, or S3 keys are the compose draft values.
+
+## Stand (non-dev)
+
+Do not copy compose drafts onto a stand. Set `APP_ENV=production` and supply unique values. This repository does not contain production secrets. Kubernetes manifests are a later reliability item.
+
+| Variable | Who reads it |
+|---|---|
+| `APP_ENV=production` | every process |
+| `JWT_PRIVATE_KEY` | identity (PKCS#8 Ed25519 PEM, not the compose draft) |
+| `JWT_PUBLIC_KEY` | api-gateway (matching public PEM, not the compose draft) |
+| `OTP_PEPPER` | identity |
+| `DATABASE_URL` | every process except api-gateway (password must not be `<service>-draft`) |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | media (must not be `kvartirnik` / `kvartirnik-draft`) |
+| `BILLING_STUB_DEBUG`, `MEMBERSHIP_STUB_DEBUG`, `CALENDAR_STUB_DEBUG`, `NOTIFICATION_STUB_DEBUG` | leave unset or `false` |
+
+Live SMS, App Store, Google Play, APNs, and FCM credentials stay with the later adapter-on-a-stand items.
+
 ## Left for a later pass
 
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
-- invite URL and Premium lifetime (R9);
+- invite URL, Premium lifetime, SMS adapter, and production profile (R9);
 - landlord N+1, calendar sweep, gateway rate limit, e2e volume isolation (R10);
 - NATS auth;
 - live App Store and Google Play credentials;

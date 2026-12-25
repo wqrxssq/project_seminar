@@ -23,6 +23,7 @@ import (
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/natsx"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/outbox"
 	pg "github.com/wqrxssq/project_seminar/backend/internal/platform/postgres"
+	"github.com/wqrxssq/project_seminar/backend/internal/platform/profile"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/riverx"
 )
 
@@ -50,6 +51,9 @@ var _ app.TxManager = (*pg.TxManager)(nil)
 func Run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+	if err := profile.Check(); err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
 

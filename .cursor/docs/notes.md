@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **`DATABASE_URL` в production разбирай через `pgx.ParseConfig`**. `url.Parse` не видит пароль в keyword DSN (`host=... password=content-draft`) и в query (`postgres://user@host/db?password=content-draft`). Connect уже ходит через pgx, поэтому черновик иначе проходит проверку и процесс стартует. OTP/S3/`POSTGRES_PASSWORD` сравнивай после `TrimSpace`. `*_STUB_DEBUG=1` — тоже истина.
+- 2026-12-25 — **`APP_ENV=production` отвергает draft compose**. Пустой `APP_ENV` считается `local`, иначе e2e без переменной не встанет. Проверка сравнивает JWT по разобранному ключу, не по сырому PEM: в compose ключ приходит с переводами строк. Текст ошибки называет переменную и не печатает секрет. `healthcheck` профиль не гоняет. Неизвестное имя (`prod`, `staging`) — отказ старта.
 - 2026-12-25 — **JSON SMS.ru кладёт статусы в map с ключом-номером**. Сырое тело ответа в лог и в текст ошибки не писать: иначе утечёт телефон. Live-адаптер возвращает только `status_code`. `SMS_ADAPTER=live` без `SMSRU_API_ID` падает на старте и на `log` не откатывается. Compose по-прежнему `SMS_ADAPTER=log`.
 
 - 2026-12-25 — **Повтор `store_notifications` внутри `WithinTx` нельзя ловить как unique violation 23505**: Postgres уже aborted транзакцию, commit становится rollback и e2e видит 500. Идемпотентный insert — `ON CONFLICT DO NOTHING`.
