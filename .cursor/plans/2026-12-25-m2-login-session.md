@@ -3,7 +3,7 @@
 - Ветка: `feat/mobile-login-session`
 - База: `feat/mobile-data-scaffold` @ `a6fab63` (открытый PR #44). Не от `master`: M1 ещё не влит.
 - Шаг roadmap: M2
-- Статус: in progress
+- Статус: done
 - Требования: ADR 0011 (OTP, сессии, устройства), `30-mobile.mdc`, OpenAPI тег `auth`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -36,7 +36,7 @@
 - [x] 4. Экраны входа, кода, заглушка после входа, выход, `PUT /v1/me/devices` с timezone. Строки в `ru.json`. Проверка: `pnpm -C mobile check`.
 - [x] 5. Тесты RNTL: запрос кода, неверный код, успех пишет сессию, выход чистит сессию, PUT устройства с timezone. Навигация: без сессии виден вход. Проверка: `pnpm -C mobile check`.
 - [x] 6. Документация: `architecture.md`, `notes.md`. Roadmap M2 не отмечать.
-- [ ] 7. Стек, Expo web, скриншот сценария вход → код из лога → выход. `pnpm -C mobile doctor:expo`, `export:web`. `make -C backend check`. После проверки `docker compose -p kvartirnik down`.
+- [x] 7. Стек, Expo web, скриншот сценария вход → код из лога → выход. `pnpm -C mobile doctor:expo`, `export:web`. `make -C backend check`. После проверки `docker compose -p kvartirnik down`.
 
 ## Приёмка
 
@@ -54,6 +54,7 @@
 - [x] 2026-12-25 15:55 — шаг 3, `react-hook-form@7.94.0`, `zod@4.6.7`, `@hookform/resolvers@7.0.26`.
 - [x] 2026-12-25 16:10 — шаги 4–5, экраны, устройство, тесты: `pnpm -C mobile check` 26 тестов.
 - [x] 2026-12-25 16:15 — шаг 6, `architecture.md` и `notes.md`.
+- [x] 2026-12-25 15:47 — шаг 7, Expo web 390×844: вход, код из лога identity, заглушка, выход, повторный вход, reload сохраняет сессию. `pnpm -C mobile check` 26 тестов, `doctor:expo` 20/20, `export:web`, `make -C backend check`.
 
 ## Surprises & Discoveries
 
@@ -67,11 +68,11 @@
 
 - 2026-12-25 — timezone через `Intl`, без `expo-localization`: ADR 0007 уже отказался от пакета для языка, Intl даёт IANA-имя.
 - 2026-12-25 — web: `platform=ios`, `push_token=web-ui-stub`. Native до M16: настоящая платформа и stub `m2-native-stub`. Не APNs/FCM.
-- 2026-12-25 — формы: react-hook-form 7.94.0 + zod 4.6.7 + `@hookform/resolvers` 7.0.29. Отдельный ADR не нужен: стек уже в `30-mobile.mdc`.
+- 2026-12-25 — формы: react-hook-form 7.94.0 + zod 4.6.7 + `@hookform/resolvers` 7.0.26. Отдельный ADR не нужен: стек уже в `30-mobile.mdc`.
 - 2026-12-25 — маршруты: `/sign-in`, `/verify`, `/` только для signedIn. Телефон не в query.
 - 2026-12-25 — `@hookform/resolvers` 7.0.26, не 7.0.29: свежий патч не проходит pnpm minimumReleaseAge.
 - 2026-12-25 — `Stack.Protected` с `redirectTo`: без него signed-out `/` не открывает вход.
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: вход по телефону и OTP, сессия переживает reload, выход, `PUT /v1/me/devices` с timezone. Публичный 401 на неверном коде больше не запускает refresh. Живая проверка на Expo web: код читали из `docker compose -p kvartirnik logs identity` (`msg=dev sms dispatched`). На web устройство записалось как `platform=ios`, `timezone=Europe/Moscow`, stub `web-ui-stub`. Сторис и квартиры не трогали: это M3 и M4. Настоящий push-токен — M16. Roadmap M2 остаётся `[ ]` до merge.
