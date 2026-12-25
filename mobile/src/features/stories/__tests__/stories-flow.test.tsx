@@ -2,6 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 
 import { queryClient } from '@/api/query-client';
 import { persistSession } from '@/api/session';
+import Apartment from '@/app/apartments/[apartmentId]';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
 import SignIn from '@/app/sign-in';
@@ -16,6 +17,7 @@ import '@/shared/i18n';
 const routes = {
   _layout: RootLayout,
   index: Index,
+  'apartments/[apartmentId]': Apartment,
   'sign-in': SignIn,
   verify: Verify,
   'stories/index': Stories,
@@ -78,7 +80,13 @@ describe('stories flow', () => {
 
   it('lists exactly four story titles from the api', async () => {
     await persistSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
-    fetchMock.mockImplementation(async () => jsonResponse(200, { stories }));
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/v1/stories')) {
+        return jsonResponse(200, { stories });
+      }
+      return jsonResponse(200, { apartments: [] });
+    });
 
     await renderApp();
     await fireEvent.press(screen.getByRole('link', { name: 'Сторис' }));
@@ -91,7 +99,7 @@ describe('stories flow', () => {
     expect(screen.getByRole('button', { name: 'Страховка' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Регистрация в квартире' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Налоги' })).not.toBeOnTheScreen();
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/stories');
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/v1/stories'))).toBe(true);
   });
 
   it('opens a card and shows read-only api text', async () => {

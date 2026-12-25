@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { queryClient } from '@/api/query-client';
 import { persistSession } from '@/api/session';
 import { getAccessToken, getRefreshToken } from '@/api/token-storage';
+import Apartment from '@/app/apartments/[apartmentId]';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
 import SignIn from '@/app/sign-in';
@@ -18,6 +19,7 @@ import '@/shared/i18n';
 const routes = {
   _layout: RootLayout,
   index: Index,
+  'apartments/[apartmentId]': Apartment,
   'sign-in': SignIn,
   verify: Verify,
   'stories/index': Stories,
@@ -91,15 +93,23 @@ describe('login flow', () => {
 
   it('persists the session and registers the device timezone after a valid code', async () => {
     setPendingPhone('+79991234567');
-    fetchMock
-      .mockResolvedValueOnce(
-        jsonResponse(200, {
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/v1/auth/sessions') && !url.includes('/refresh')) {
+        return jsonResponse(200, {
           access_token: 'access-1',
           refresh_token: 'refresh-1',
           expires_in: 900,
-        }),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+        });
+      }
+      if (url.includes('/v1/me/devices')) {
+        return new Response(null, { status: 204 });
+      }
+      if (url.includes('/v1/apartments')) {
+        return jsonResponse(200, { apartments: [] });
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
 
     await renderApp('/verify');
     await fireEvent.changeText(screen.getByLabelText('Код'), '123456');
@@ -128,7 +138,16 @@ describe('login flow', () => {
 
   it('clears the session on logout', async () => {
     await persistSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/v1/auth/sessions/current')) {
+        return new Response(null, { status: 204 });
+      }
+      if (url.includes('/v1/apartments')) {
+        return jsonResponse(200, { apartments: [] });
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
 
     await renderApp();
     expect(screen.getByRole('header', { name: 'Квартирник' })).toBeOnTheScreen();
@@ -141,6 +160,8 @@ describe('login flow', () => {
     await expect(getAccessToken()).resolves.toBeNull();
     await expect(getRefreshToken()).resolves.toBeNull();
     expect(useSessionStore.getState().status).toBe('signedOut');
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/auth/sessions/current');
+    expect(
+      fetchMock.mock.calls.some((call) => String(call[0]).includes('/v1/auth/sessions/current')),
+    ).toBe(true);
   });
 });

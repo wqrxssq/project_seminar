@@ -1,3 +1,3 @@
-import { HomeScreen } from '@/features/home/screens/home-screen';
+import { ApartmentsScreen } from '@/features/apartments/screens/apartments-screen';
 
-export default HomeScreen;
+export default ApartmentsScreen;
