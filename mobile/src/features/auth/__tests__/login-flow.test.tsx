@@ -13,6 +13,7 @@ import Verify from '@/app/verify';
 import NotFound from '@/app/+not-found';
 import { deviceTimezone } from '@/features/auth/device';
 import { clearPendingPhone, setPendingPhone } from '@/features/auth/pending-phone';
+import { clearPendingInvite } from '@/features/invites/pending-invite';
 import { useSessionStore } from '@/stores/session-store';
 import '@/shared/i18n';
 
@@ -49,6 +50,7 @@ describe('login flow', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     queryClient.clear();
     clearPendingPhone();
+    clearPendingInvite();
     useSessionStore.getState().setStatus('unknown');
   });
 

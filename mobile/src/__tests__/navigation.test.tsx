@@ -5,7 +5,9 @@ import Apartment from '@/app/apartments/[apartmentId]';
 import Calendar from '@/app/apartments/[apartmentId]/calendar';
 import Payment from '@/app/apartments/[apartmentId]/payments';
 import Documents from '@/app/apartments/[apartmentId]/documents';
+import Members from '@/app/apartments/[apartmentId]/members';
 import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
+import Invite from '@/app/invites/[code]';
 import Index from '@/app/index';
 import NotFound from '@/app/+not-found';
 import SignIn from '@/app/sign-in';
@@ -15,6 +17,7 @@ import Verify from '@/app/verify';
 import { persistSession } from '@/api/session';
 import { queryClient } from '@/api/query-client';
 import { clearPendingPhone } from '@/features/auth/pending-phone';
+import { clearPendingInvite } from '@/features/invites/pending-invite';
 import { useSessionStore } from '@/stores/session-store';
 
 const routes = {
@@ -24,7 +27,9 @@ const routes = {
   'apartments/[apartmentId]/calendar': Calendar,
   'apartments/[apartmentId]/payments': Payment,
   'apartments/[apartmentId]/documents': Documents,
+  'apartments/[apartmentId]/members': Members,
   'apartments/[apartmentId]/meters/[meterId]': MeterReading,
+  'invites/[code]': Invite,
   'sign-in': SignIn,
   verify: Verify,
   'stories/index': Stories,
@@ -43,6 +48,7 @@ describe('navigation', () => {
   beforeEach(() => {
     queryClient.clear();
     clearPendingPhone();
+    clearPendingInvite();
     useSessionStore.getState().setStatus('unknown');
   });
 
@@ -101,6 +107,20 @@ describe('navigation', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Документы' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps unsigned users off a members screen', async () => {
+    await renderApp('/apartments/11111111-1111-4111-8111-111111111111/members');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Участники и приглашения' })).not.toBeOnTheScreen();
+  });
+
+  it('sends unsigned users from an invite link to sign-in', async () => {
+    await renderApp('/invites/invite-code-1');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Приглашение' })).not.toBeOnTheScreen();
   });
 
   it('keeps unsigned users off a meter reading screen', async () => {

@@ -8,7 +8,7 @@
  *
  * Status of this repository: operations marked x-implemented are served
  * (GET /ping everywhere, stories, phone login, apartment
- * create/list/get, rooms, appliances, invites, owner transfer,
+ * create/list/get, rooms, appliances, invites and invite preview, owner transfer,
  * co-member removal, tenant-side closure, entitlement, Premium
  * purchase, meters, readings, object download, calendar tasks,
  * notification preferences, payments, documents, history, and
@@ -40,6 +40,7 @@ import type {
   ForbiddenResponse,
   GoneResponse,
   Invite,
+  InvitePreview,
   NotFoundResponse,
   TransferOwnershipBody,
   UnauthorizedResponse,
@@ -144,6 +145,9 @@ export const getCreateInviteUrl = (apartmentId: string,) => {
  * same actions and is not owner.
  *
  * membership asks billing before a second person joins a side.
+ *
+ * The response includes a shareable url. The default is a deep link
+ * into the phone app. The code does not name the apartment.
  * @summary Create an invite link
  */
 export const createInvite = async (apartmentId: string,
@@ -153,6 +157,74 @@ export const createInvite = async (apartmentId: string,
   {
     ...options,
     ...jsonRequestOptions('POST', createInviteBody, options?.headers)
+  }
+);}
+
+
+export type getInviteResponse200 = {
+  data: InvitePreview
+  status: 200
+}
+
+export type getInviteResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type getInviteResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getInviteResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getInviteResponse410 = {
+  data: GoneResponse
+  status: 410
+}
+
+export type getInviteResponse503 = {
+  data: UnavailableResponse
+  status: 503
+}
+
+export type getInviteResponseSuccess = (getInviteResponse200) & {
+  headers: Headers;
+};
+export type getInviteResponseError = (getInviteResponse400 | getInviteResponse401 | getInviteResponse404 | getInviteResponse410 | getInviteResponse503) & {
+  headers: Headers;
+};
+
+export type getInviteResponse = (getInviteResponseSuccess | getInviteResponseError)
+
+export const getGetInviteUrl = (code: string,) => {
+
+
+
+
+  return `${getApiBaseUrl()}/v1/invites/${code}`
+}
+
+/**
+ * The caller is already signed in. A live code returns the apartment
+ * identity, invited role, kind, and expiry so the person can decide
+ * whether to accept. Preview does not grant a role and does not
+ * change membership. The response does not include members, rooms,
+ * appliances, or documents. An unknown code is 404. A link older
+ * than 7 days is 410 invite_expired.
+ * @summary Preview an invite
+ */
+export const getInvite = async (code: string, options?: Parameters<typeof apiFetch>[1]): Promise<getInviteResponse> => {
+
+  return apiFetch<getInviteResponse>(getGetInviteUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

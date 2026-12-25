@@ -20,6 +20,8 @@ import { ApplianceForm } from '@/features/apartments/components/appliance-form';
 import { NameForm } from '@/features/apartments/components/name-form';
 import { apartmentOwnerKey, apartmentRoleKey } from '@/features/apartments/role-label';
 import type { ApplianceFormValues } from '@/features/apartments/schemas';
+import { callerIsOwner } from '@/features/invites/membership';
+import { currentUserId } from '@/features/invites/user-id';
 import { MetersSection } from '@/features/meters/components/meters-section';
 import { minTouchTarget } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/button';
@@ -53,6 +55,10 @@ export function ApartmentScreen() {
       return fetchApartment(apartmentId);
     },
     enabled: apartmentId !== null,
+  });
+  const userQuery = useQuery({
+    queryKey: queryKeys.sessionUser,
+    queryFn: currentUserId,
   });
 
   const refreshPassport = async () => {
@@ -114,9 +120,7 @@ export function ApartmentScreen() {
       (query.error.status === 404 || query.error.status === 403));
   const rooms = query.data?.rooms ?? [];
   const appliances = query.data?.appliances ?? [];
-  const isOwner =
-    query.data?.members?.some((member) => member.owner && member.role === query.data?.role) ??
-    false;
+  const isOwner = query.data ? callerIsOwner(query.data, userQuery.data ?? null) : false;
   const busy =
     createRoom.isPending ||
     updateRoomName.isPending ||
@@ -191,6 +195,17 @@ export function ApartmentScreen() {
                 style={styles.link}
               >
                 <Text variant="link">{t('apartments.openDocuments')}</Text>
+              </Pressable>
+            </Link>
+          ) : null}
+          {apartmentId ? (
+            <Link href={`/apartments/${apartmentId}/members`} asChild>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t('apartments.openMembers')}
+                style={styles.link}
+              >
+                <Text variant="link">{t('apartments.openMembers')}</Text>
               </Pressable>
             </Link>
           ) : null}

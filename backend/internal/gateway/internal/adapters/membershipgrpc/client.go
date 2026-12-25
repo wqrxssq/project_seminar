@@ -42,6 +42,14 @@ type Invite struct {
 	ExpiresAt time.Time
 }
 
+// InvitePreview is the apartment identity shown before accept.
+type InvitePreview struct {
+	ApartmentID string
+	Role        string
+	Kind        string
+	ExpiresAt   time.Time
+}
+
 // AcceptResult is the membership written by AcceptInvite.
 type AcceptResult struct {
 	ApartmentID string
@@ -76,14 +84,41 @@ func (c *Client) CreateInvite(ctx context.Context, apartmentID, userID, kind str
 	if err != nil {
 		return Invite{}, mapErr(err)
 	}
-	expires, err := time.Parse(time.RFC3339Nano, resp.GetExpiresAt())
+	expires, err := parseInviteExpiry(resp.GetExpiresAt())
 	if err != nil {
-		expires, err = time.Parse(time.RFC3339, resp.GetExpiresAt())
-		if err != nil {
-			return Invite{}, fmt.Errorf("invite expires_at: %w", err)
-		}
+		return Invite{}, err
 	}
 	return Invite{Code: resp.GetCode(), Kind: resp.GetKind(), ExpiresAt: expires}, nil
+}
+
+func parseInviteExpiry(raw string) (time.Time, error) {
+	expires, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		expires, err = time.Parse(time.RFC3339, raw)
+		if err != nil {
+			return time.Time{}, fmt.Errorf("invite expires_at: %w", err)
+		}
+	}
+	return expires, nil
+}
+
+func (c *Client) PreviewInvite(ctx context.Context, code, userID string) (InvitePreview, error) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	resp, err := c.api.PreviewInvite(ctx, &membershipv1.PreviewInviteRequest{Code: code, UserId: userID})
+	if err != nil {
+		return InvitePreview{}, mapErr(err)
+	}
+	expires, err := parseInviteExpiry(resp.GetExpiresAt())
+	if err != nil {
+		return InvitePreview{}, err
+	}
+	return InvitePreview{
+		ApartmentID: resp.GetApartmentId(),
+		Role:        resp.GetRole(),
+		Kind:        resp.GetKind(),
+		ExpiresAt:   expires,
+	}, nil
 }
 
 func (c *Client) AcceptInvite(ctx context.Context, code, userID string) (AcceptResult, error) {
