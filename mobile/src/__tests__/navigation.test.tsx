@@ -1,6 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
+import Apartment from '@/app/apartments/[apartmentId]';
 import Index from '@/app/index';
 import NotFound from '@/app/+not-found';
 import SignIn from '@/app/sign-in';
@@ -15,6 +16,7 @@ import { useSessionStore } from '@/stores/session-store';
 const routes = {
   _layout: RootLayout,
   index: Index,
+  'apartments/[apartmentId]': Apartment,
   'sign-in': SignIn,
   verify: Verify,
   'stories/index': Stories,
@@ -44,11 +46,18 @@ describe('navigation', () => {
 
   it('opens the signed-in home when a session exists', async () => {
     await persistSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    globalThis.fetch = jest.fn(async () => {
+      return new Response(JSON.stringify({ apartments: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
 
     await renderApp('/');
 
     expect(screen).toHavePathname('/');
     expect(screen.getByRole('header', { name: 'Квартирник' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Квартиры' })).toBeOnTheScreen();
   });
 
   it('keeps unsigned users off the stories list', async () => {
@@ -56,6 +65,13 @@ describe('navigation', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Сторис' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps unsigned users off an apartment passport', async () => {
+    await renderApp('/apartments/11111111-1111-4111-8111-111111111111');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Паспорт квартиры' })).not.toBeOnTheScreen();
   });
 
   it('leads from an unknown path back home', async () => {
