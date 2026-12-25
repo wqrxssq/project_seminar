@@ -15,5 +15,7 @@ export const queryKeys = {
     ['apartments', apartmentId, 'meters', meterId, 'readings', month] as const,
   tasks: (apartmentId: string, month: string) =>
     ['apartments', apartmentId, 'tasks', month] as const,
+  payment: (apartmentId: string, month: string) =>
+    ['apartments', apartmentId, 'payments', month] as const,
   object: (objectId: string) => ['objects', objectId] as const,
 };
