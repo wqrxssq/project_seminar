@@ -8,7 +8,7 @@
  *
  * Status of this repository: operations marked x-implemented are served
  * (GET /ping everywhere, stories, phone login, apartment
- * create/list/get, rooms, appliances, invites, owner transfer,
+ * create/list/get, rooms, appliances, invites and invite preview, owner transfer,
  * co-member removal, tenant-side closure, entitlement, Premium
  * purchase, meters, readings, object download, calendar tasks,
  * notification preferences, payments, documents, history, and

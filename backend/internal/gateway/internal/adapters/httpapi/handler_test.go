@@ -464,6 +464,22 @@ func (stubMembership) CreateInvite(_ context.Context, _, _, kind string) (member
 	return membershipgrpc.Invite{Code: "invite-1", Kind: kind, ExpiresAt: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}, nil
 }
 
+func (stubMembership) PreviewInvite(_ context.Context, code, _ string) (membershipgrpc.InvitePreview, error) {
+	switch code {
+	case "expired":
+		return membershipgrpc.InvitePreview{}, membershipgrpc.ErrInviteExpired
+	case "missing":
+		return membershipgrpc.InvitePreview{}, membershipgrpc.ErrInviteNotFound
+	default:
+		return membershipgrpc.InvitePreview{
+			ApartmentID: testApartmentID,
+			Role:        "tenant",
+			Kind:        "counterparty",
+			ExpiresAt:   time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC),
+		}, nil
+	}
+}
+
 func (stubMembership) AcceptInvite(_ context.Context, code, _ string) (membershipgrpc.AcceptResult, error) {
 	switch code {
 	case "expired":
@@ -517,10 +533,37 @@ func TestCreateInviteAndPremiumRequired(t *testing.T) {
 	require.Equal(t, http.StatusCreated, created.Code)
 	assert.Equal(t, "invite-1", body["code"])
 	assert.Equal(t, "counterparty", body["kind"])
+	assert.Equal(t, "kvartirnik://invites/invite-1", body["url"])
+	assert.NotContains(t, body, "apartment_id")
 
 	denied, deniedBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/invites", []byte(`{"kind":"same_side"}`), true, "inv-2")
 	require.Equal(t, http.StatusForbidden, denied.Code)
 	assert.Equal(t, "premium_required", deniedBody["error"].(map[string]any)["code"])
+}
+
+func TestGetInvitePreviewMapsExpiryAndMissing(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	preview, body := do(t, api, http.MethodGet, "/v1/invites/invite-1", nil, true)
+	require.Equal(t, http.StatusOK, preview.Code)
+	assert.Equal(t, testApartmentID, body["apartment_id"])
+	assert.Equal(t, "tenant", body["role"])
+	assert.Equal(t, "counterparty", body["kind"])
+	assert.NotContains(t, body, "members")
+	assert.NotContains(t, body, "rooms")
+
+	expired, expiredBody := do(t, api, http.MethodGet, "/v1/invites/expired", nil, true)
+	require.Equal(t, http.StatusGone, expired.Code)
+	assert.Equal(t, "invite_expired", expiredBody["error"].(map[string]any)["code"])
+	assert.NotContains(t, expiredBody, "apartment_id")
+
+	missing, missingBody := do(t, api, http.MethodGet, "/v1/invites/missing", nil, true)
+	require.Equal(t, http.StatusNotFound, missing.Code)
+	assert.Equal(t, "not_found", missingBody["error"].(map[string]any)["code"])
+
+	anon, anonBody := do(t, api, http.MethodGet, "/v1/invites/invite-1", nil, false)
+	require.Equal(t, http.StatusUnauthorized, anon.Code)
+	assert.Equal(t, "unauthorized", anonBody["error"].(map[string]any)["code"])
 }
 
 func TestAcceptInviteMapsExpiryAndMissing(t *testing.T) {

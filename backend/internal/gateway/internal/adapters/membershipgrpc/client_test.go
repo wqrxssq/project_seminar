@@ -33,6 +33,21 @@ func (stubMembership) CreateInvite(_ context.Context, req *membershipv1.CreateIn
 	}, nil
 }
 
+func (stubMembership) PreviewInvite(_ context.Context, req *membershipv1.PreviewInviteRequest) (*membershipv1.PreviewInviteResponse, error) {
+	if req.GetCode() == "expired" {
+		return nil, status.Error(codes.FailedPrecondition, "invite_expired")
+	}
+	if req.GetCode() == "missing" {
+		return nil, status.Error(codes.NotFound, "invite not found")
+	}
+	return &membershipv1.PreviewInviteResponse{
+		ApartmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+		Role:        "tenant",
+		Kind:        "counterparty",
+		ExpiresAt:   time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC).Format(time.RFC3339Nano),
+	}, nil
+}
+
 func (stubMembership) AcceptInvite(_ context.Context, req *membershipv1.AcceptInviteRequest) (*membershipv1.AcceptInviteResponse, error) {
 	if req.GetCode() == "expired" {
 		return nil, status.Error(codes.FailedPrecondition, "invite_expired")
@@ -69,6 +84,18 @@ func TestClientMapsInviteErrors(t *testing.T) {
 
 	_, err = client.AcceptInvite(rpcCtx(t), "expired", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 	require.ErrorIs(t, err, membershipgrpc.ErrInviteExpired)
+
+	preview, err := client.PreviewInvite(rpcCtx(t), "invite-1", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+	require.NoError(t, err)
+	assert.Equal(t, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", preview.ApartmentID)
+	assert.Equal(t, "tenant", preview.Role)
+	assert.Equal(t, "counterparty", preview.Kind)
+
+	_, err = client.PreviewInvite(rpcCtx(t), "expired", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+	require.ErrorIs(t, err, membershipgrpc.ErrInviteExpired)
+
+	_, err = client.PreviewInvite(rpcCtx(t), "missing", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+	require.ErrorIs(t, err, membershipgrpc.ErrInviteNotFound)
 }
 
 func TestClientListsUserApartments(t *testing.T) {
