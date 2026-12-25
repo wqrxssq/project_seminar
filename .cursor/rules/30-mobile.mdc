@@ -13,8 +13,8 @@ ADR: `.cursor/docs/adr/0004-mobile-expo.md`. Стек: Expo SDK (последн�
 ```
 src/app/            # Expo Router: только маршруты, тонкие файлы, импортируют экран из features
 src/features/<f>/   # screens/ components/ api.ts schemas.ts __tests__/ (файлы в kebab-case)
-src/api/generated/  # openapi-typescript из backend/api/openapi.yaml — НЕ РЕДАКТИРОВАТЬ
-src/api/client.ts   # openapi-fetch + query-keys
+src/api/generated/  # клиент из backend/api/openapi.yaml — НЕ РЕДАКТИРОВАТЬ (генератор выбирает ADR пункта M1)
+src/api/client.ts   # fetch-клиент + query-keys
 src/services/       # push, purchases (RevenueCat), media: за интерфейсом, со stub для web/jest
 src/stores/         # zustand: только клиентское состояние (сессия, настройки)
 src/shared/         # ui/, theme/tokens.ts, i18n/ru.json, lib/

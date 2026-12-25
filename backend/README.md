@@ -80,7 +80,8 @@ Each domain database is its own Postgres 16 container with user and database `<s
 
 See [`../.cursor/plans/roadmap.md`](../.cursor/plans/roadmap.md):
 
-- the remaining domain tables;
+- invite URL and Premium lifetime (R9);
+- landlord N+1, calendar sweep, gateway rate limit, e2e volume isolation (R10);
 - NATS auth;
 - live App Store and Google Play credentials;
 - a real SMS client and live APNs/FCM credentials.
