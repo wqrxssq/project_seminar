@@ -81,4 +81,33 @@ describe('apiFetch session refresh', () => {
     expect(firstKey).toBeTruthy();
     expect(retryKey).toBe(firstKey);
   });
+
+  it('shares one refresh across concurrent 401 responses', async () => {
+    let refreshCalls = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/v1/auth/sessions/refresh')) {
+        refreshCalls += 1;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
+        return jsonResponse(200, {
+          access_token: 'fresh-access',
+          refresh_token: 'refresh-2',
+          expires_in: 900,
+        });
+      }
+      const authorization = new Headers(init?.headers).get('Authorization');
+      if (authorization === 'Bearer fresh-access') {
+        return jsonResponse(200, { stories: [] });
+      }
+      return jsonResponse(401, { error: { code: 'unauthorized', message: 'no' } });
+    });
+
+    const [first, second] = await Promise.all([listStories(), listStories()]);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(refreshCalls).toBe(1);
+  });
 });
