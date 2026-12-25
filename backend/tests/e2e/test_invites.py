@@ -49,6 +49,10 @@ def _accept(client: httpx.Client, code: str) -> httpx.Response:
     )
 
 
+def _preview(client: httpx.Client, code: str) -> httpx.Response:
+    return client.get(f"/v1/invites/{code}")
+
+
 def _expire(code: str) -> None:
     expired = httpx.post(
         f"{base_url('membership')}/debug/invites/expire",
@@ -65,6 +69,7 @@ def test_invite_routes_without_token_are_401(gateway: httpx.Client) -> None:
         json={"kind": "counterparty"},
         headers={"Idempotency-Key": str(uuid.uuid4())},
     )
+    previewed = gateway.get("/v1/invites/some-code")
     accepted = gateway.post(
         "/v1/invites/some-code/acceptance",
         headers={"Idempotency-Key": str(uuid.uuid4())},
@@ -80,6 +85,7 @@ def test_invite_routes_without_token_are_401(gateway: httpx.Client) -> None:
     )
 
     assert created.status_code == 401
+    assert previewed.status_code == 401
     assert accepted.status_code == 401
     assert transferred.status_code == 401
     assert removed.status_code == 401
@@ -100,6 +106,21 @@ def test_counterparty_invite_accept_replay_and_cross_side(gateway: httpx.Client)
         assert body["kind"] == "counterparty"
         assert "apartment_id" not in body
         code = str(body["code"])
+        assert body["url"] == f"kvartirnik://invites/{code}"
+
+        preview = _preview(guest, code)
+        assert preview.status_code == 200, preview.text
+        preview_body = preview.json()
+        assert preview_body["apartment_id"] == apartment_id
+        assert preview_body["role"] == "tenant"
+        assert preview_body["kind"] == "counterparty"
+        assert "members" not in preview_body
+        assert "rooms" not in preview_body
+        still_out = guest.get(f"/v1/apartments/{apartment_id}")
+        assert still_out.status_code == 403
+
+        missing = _preview(guest, "missing-invite-code")
+        assert missing.status_code == 404, missing.text
 
         accepted = _accept(guest, code)
         assert accepted.status_code == 200, accepted.text
@@ -137,6 +158,11 @@ def test_expired_invite_does_not_change_membership(gateway: httpx.Client) -> Non
         assert invited.status_code == 201, invited.text
         code = str(invited.json()["code"])
         _expire(code)
+
+        preview = _preview(guest, code)
+        assert preview.status_code == 410, preview.text
+        assert preview.json()["error"]["code"] == "invite_expired"
+        assert "apartment_id" not in preview.json()
 
         accepted = _accept(guest, code)
         assert accepted.status_code == 410, accepted.text

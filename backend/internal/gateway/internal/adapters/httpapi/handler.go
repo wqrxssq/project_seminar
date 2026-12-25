@@ -56,6 +56,7 @@ type Passport interface {
 // Membership is the invite and owner backend the HTTP adapter needs.
 type Membership interface {
 	CreateInvite(ctx context.Context, apartmentID, userID, kind string) (membershipgrpc.Invite, error)
+	PreviewInvite(ctx context.Context, code, userID string) (membershipgrpc.InvitePreview, error)
 	AcceptInvite(ctx context.Context, code, userID string) (membershipgrpc.AcceptResult, error)
 	TransferOwnership(ctx context.Context, apartmentID, userID, newOwnerID string) error
 	RemoveMember(ctx context.Context, apartmentID, userID, memberID string) error
@@ -134,20 +135,25 @@ var _ StrictServerInterface = (*Server)(nil)
 // download, calendar tasks, notification preferences, payments, documents,
 // history, and the landlord month board are live.
 type Server struct {
-	stories      Stories
-	identity     Identity
-	passport     Passport
-	membership   Membership
-	billing      Billing
-	metering     Metering
-	media        Media
-	calendar     Calendar
-	notification Notification
-	payments     Payments
-	documents    Documents
-	history      History
-	clock        Clock
+	stories        Stories
+	identity       Identity
+	passport       Passport
+	membership     Membership
+	billing        Billing
+	metering       Metering
+	media          Media
+	calendar       Calendar
+	notification   Notification
+	payments       Payments
+	documents      Documents
+	history        History
+	clock          Clock
+	inviteLinkBase string
 }
+
+// DefaultInviteLinkBase is the share URL prefix when INVITE_LINK_BASE is unset.
+// The phone app registers the kvartirnik scheme in mobile/app.json.
+const DefaultInviteLinkBase = "kvartirnik://invites"
 
 func NewServer(
 	stories Stories,
@@ -192,6 +198,14 @@ func NewServerWithClock(
 		stories: stories, identity: identity, passport: passport, membership: membership,
 		billing: billing, metering: metering, media: media, calendar: calendar, notification: notification,
 		payments: payments, documents: documents, history: history, clock: clock,
+		inviteLinkBase: DefaultInviteLinkBase,
+	}
+}
+
+// UseInviteLinkBase sets the prefix used to build Invite.url. Empty keeps the default.
+func (s *Server) UseInviteLinkBase(base string) {
+	if base != "" {
+		s.inviteLinkBase = base
 	}
 }
 

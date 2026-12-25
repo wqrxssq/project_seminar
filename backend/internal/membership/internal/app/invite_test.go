@@ -216,6 +216,46 @@ func TestRemoveMemberClosesCoMember(t *testing.T) {
 	assert.True(t, owner.Owner)
 }
 
+func TestPreviewInviteShowsApartmentWithoutJoining(t *testing.T) {
+	t.Parallel()
+	store := newFakeStore()
+	clock := fakeClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}
+	require.NoError(t, app.NewClaimOwner(store, immediateTx{}).Handle(t.Context(), apartmentA, userA, "landlord", 5))
+	invite, err := app.NewCreateInvite(store, immediateTx{}, fakePremium{}, clock, &seqCodes{}).
+		Handle(t.Context(), apartmentA, userA, "counterparty")
+	require.NoError(t, err)
+
+	got, err := app.NewPreviewInvite(store, clock).Handle(t.Context(), invite.Code, userB)
+	require.NoError(t, err)
+	assert.Equal(t, invite.ApartmentID, got.ApartmentID)
+	assert.Equal(t, domain.RoleTenant, got.InvitedRole)
+	assert.Equal(t, domain.InviteCounterparty, got.Kind)
+	assert.Equal(t, invite.ExpiresAt, got.ExpiresAt)
+
+	_, err = app.NewAuthorize(store).Handle(t.Context(), apartmentA, userB)
+	require.ErrorIs(t, err, domain.ErrNotMember)
+}
+
+func TestPreviewInviteRejectsExpiredAndMissing(t *testing.T) {
+	t.Parallel()
+	store := newFakeStore()
+	created := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	require.NoError(t, app.NewClaimOwner(store, immediateTx{}).Handle(t.Context(), apartmentA, userA, "landlord", 5))
+	invite, err := app.NewCreateInvite(store, immediateTx{}, fakePremium{}, fakeClock{now: created}, &seqCodes{}).
+		Handle(t.Context(), apartmentA, userA, "counterparty")
+	require.NoError(t, err)
+
+	late := fakeClock{now: created.Add(domain.InviteTTL + time.Hour)}
+	_, err = app.NewPreviewInvite(store, late).Handle(t.Context(), invite.Code, userB)
+	require.ErrorIs(t, err, domain.ErrInviteExpired)
+
+	_, err = app.NewPreviewInvite(store, fakeClock{now: created}).Handle(t.Context(), "missing-code", userB)
+	require.ErrorIs(t, err, domain.ErrInviteNotFound)
+
+	_, err = app.NewAuthorize(store).Handle(t.Context(), apartmentA, userB)
+	require.ErrorIs(t, err, domain.ErrNotMember)
+}
+
 func TestCreateInviteRejectsStranger(t *testing.T) {
 	t.Parallel()
 	store := newFakeStore()

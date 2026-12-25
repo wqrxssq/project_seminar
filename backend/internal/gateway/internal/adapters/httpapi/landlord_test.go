@@ -44,6 +44,10 @@ func (m boardMembership) CreateInvite(context.Context, string, string, string) (
 	return membershipgrpc.Invite{}, nil
 }
 
+func (boardMembership) PreviewInvite(context.Context, string, string) (membershipgrpc.InvitePreview, error) {
+	return membershipgrpc.InvitePreview{}, nil
+}
+
 func (boardMembership) AcceptInvite(context.Context, string, string) (membershipgrpc.AcceptResult, error) {
 	return membershipgrpc.AcceptResult{}, nil
 }

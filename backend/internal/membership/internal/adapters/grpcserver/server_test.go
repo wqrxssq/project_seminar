@@ -81,6 +81,30 @@ func TestCreateInviteAndPremiumRequired(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+
+	preview, err := client.PreviewInvite(rpcCtx(t), &membershipv1.PreviewInviteRequest{
+		Code:   created.GetCode(),
+		UserId: otherUser,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, apartmentID, preview.GetApartmentId())
+	assert.Equal(t, "tenant", preview.GetRole())
+	assert.Equal(t, "counterparty", preview.GetKind())
+	assert.NotEmpty(t, preview.GetExpiresAt())
+
+	_, err = client.Authorize(rpcCtx(t), &membershipv1.AuthorizeRequest{
+		ApartmentId: apartmentID,
+		UserId:      otherUser,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+
+	_, err = client.PreviewInvite(rpcCtx(t), &membershipv1.PreviewInviteRequest{
+		Code:   "missing-code",
+		UserId: otherUser,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.NotFound, status.Code(err))
 }
 
 func TestCloseTenantSideAndAuthorizeGeneration(t *testing.T) {
@@ -146,6 +170,7 @@ func start(t *testing.T) membershipv1.MembershipServiceClient {
 		app.NewListMembers(store),
 		app.NewCreateInvite(store, passthroughTx{}, denyPremium{}, systemClock{}, seqCode{}),
 		app.NewAcceptInvite(store, passthroughTx{}, denyPremium{}, systemClock{}),
+		app.NewPreviewInvite(store, systemClock{}),
 		app.NewTransferOwnership(store, passthroughTx{}),
 		app.NewRemoveMember(store, passthroughTx{}),
 		app.NewCloseTenantSide(store, passthroughTx{}),
@@ -212,12 +237,14 @@ func (passthroughTx) WithinTx(ctx context.Context, fn func(context.Context) erro
 type memStore struct {
 	rows        map[string]domain.Membership
 	generations map[string]int
+	invites     map[string]domain.Invite
 }
 
 func newMemStore() *memStore {
 	return &memStore{
 		rows:        make(map[string]domain.Membership),
 		generations: make(map[string]int),
+		invites:     make(map[string]domain.Invite),
 	}
 }
 
@@ -365,14 +392,21 @@ func (s *memStore) DeleteMembership(_ context.Context, apartmentID domain.Apartm
 	return nil
 }
 
-func (s *memStore) InsertInvite(context.Context, domain.Invite) error { return nil }
-
-func (s *memStore) GetInvite(context.Context, string) (domain.Invite, error) {
-	return domain.Invite{}, app.ErrNotFound
+func (s *memStore) InsertInvite(_ context.Context, invite domain.Invite) error {
+	s.invites[invite.Code] = invite
+	return nil
 }
 
-func (s *memStore) GetInviteForUpdate(context.Context, string) (domain.Invite, error) {
-	return domain.Invite{}, app.ErrNotFound
+func (s *memStore) GetInvite(_ context.Context, code string) (domain.Invite, error) {
+	got, ok := s.invites[code]
+	if !ok {
+		return domain.Invite{}, app.ErrNotFound
+	}
+	return got, nil
+}
+
+func (s *memStore) GetInviteForUpdate(ctx context.Context, code string) (domain.Invite, error) {
+	return s.GetInvite(ctx, code)
 }
 
 func (s *memStore) ExpireInvite(context.Context, string, time.Time) error { return app.ErrNotFound }

@@ -2,6 +2,8 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **`pnpm -C mobile doctor:expo` может упасть на React Native Directory** с «unexpected server response». Это внешний API, не пакеты. Повтор сразу дал 20/20.
+- 2026-12-25 — **Invite `url` — deep link `kvartirnik://invites/{code}`**. Universal Links требуют домен и AASA, которых нет до M19. База задаётся `INVITE_LINK_BASE` на gateway. Create по-прежнему не отдаёт `apartment_id`: квартиру показывает `GET /v1/invites/{code}` после входа, без members и документов. У квартиры в схеме нет адреса, идентичность — UUID.
 - 2026-12-25 — **Wrap-up M7 оставил M1–M7 без `[x]`**, потому что PR #44, #45, #47–#51 ещё не влиты. После merge отметку ставит wrap-up следующего среза.
 - 2026-12-25 — **`browser_take_screenshot` на M3/M5/M7 зависал**. Сначала snapshot, один повтор, если PNG нет — один `Page.captureScreenshot`. Snapshot без файла UI не закрывает. Не крутить screenshot в цикле.
 - 2026-12-25 — **`DOM.setFileInputFiles` в браузере IDE запрещён**. Живой picker Expo web: клик по кнопке, затем File в скрытый `input[type=file]` через `DataTransfer` и событие `change`.
