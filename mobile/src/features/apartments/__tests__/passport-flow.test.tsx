@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { queryClient } from '@/api/query-client';
 import { persistSession } from '@/api/session';
 import Apartment from '@/app/apartments/[apartmentId]';
+import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
 import SignIn from '@/app/sign-in';
@@ -18,6 +19,7 @@ const routes = {
   _layout: RootLayout,
   index: Index,
   'apartments/[apartmentId]': Apartment,
+  'apartments/[apartmentId]/meters/[meterId]': MeterReading,
   'sign-in': SignIn,
   verify: Verify,
   'stories/index': Stories,
@@ -78,15 +80,19 @@ describe('passport rooms and appliances', () => {
   });
 
   it('renders rooms and a bound appliance from GET apartment', async () => {
-    fetchMock.mockImplementation(async () =>
-      jsonResponse(
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`)) {
+        return jsonResponse(200, { meters: [] });
+      }
+      return jsonResponse(
         200,
         apartmentBody(
           [{ id: kitchenId, name: 'Кухня' }],
           [{ id: fridgeId, name: 'Холодильник', room_id: kitchenId }],
         ),
-      ),
-    );
+      );
+    });
 
     await renderPassport();
 
@@ -106,6 +112,9 @@ describe('passport rooms and appliances', () => {
       const method = (init?.method ?? 'GET').toUpperCase();
       if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
         return jsonResponse(200, apartmentBody(rooms, appliances));
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [] });
       }
       if (url.endsWith(`/v1/apartments/${apartmentId}/rooms`) && method === 'POST') {
         expect(JSON.parse(String(init?.body))).toEqual({ name: 'Кухня' });
@@ -156,6 +165,9 @@ describe('passport rooms and appliances', () => {
       if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
         return jsonResponse(200, apartmentBody(rooms, appliances));
       }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [] });
+      }
       if (url.endsWith(`/v1/apartments/${apartmentId}/rooms/${kitchenId}`) && method === 'PATCH') {
         expect(JSON.parse(String(init?.body))).toEqual({ name: 'Кухня-гостиная' });
         rooms = [{ id: kitchenId, name: 'Кухня-гостиная' }];
@@ -190,6 +202,9 @@ describe('passport rooms and appliances', () => {
       const method = (init?.method ?? 'GET').toUpperCase();
       if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
         return jsonResponse(200, apartmentBody(rooms, appliances));
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [] });
       }
       if (
         url.endsWith(`/v1/apartments/${apartmentId}/appliances/${fridgeId}`) &&
@@ -242,6 +257,9 @@ describe('passport rooms and appliances', () => {
       const method = (init?.method ?? 'GET').toUpperCase();
       if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
         return jsonResponse(200, apartmentBody(rooms, appliances));
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [] });
       }
       if (
         url.endsWith(`/v1/apartments/${apartmentId}/appliances/${fridgeId}/replacement`) &&

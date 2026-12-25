@@ -20,6 +20,7 @@ import { ApplianceForm } from '@/features/apartments/components/appliance-form';
 import { NameForm } from '@/features/apartments/components/name-form';
 import { apartmentOwnerKey, apartmentRoleKey } from '@/features/apartments/role-label';
 import type { ApplianceFormValues } from '@/features/apartments/schemas';
+import { MetersSection } from '@/features/meters/components/meters-section';
 import { minTouchTarget } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -331,6 +332,7 @@ export function ApartmentScreen() {
               await runAction(() => createAppliance.mutateAsync(values), 'saveAppliance');
             }}
           />
+          {apartmentId ? <MetersSection apartmentId={apartmentId} /> : null}
           {actionError ? <Text accessibilityRole="alert">{actionError}</Text> : null}
         </>
       ) : null}

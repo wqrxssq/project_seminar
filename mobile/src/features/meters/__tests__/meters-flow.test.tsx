@@ -1,0 +1,406 @@
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { queryClient } from '@/api/query-client';
+import { persistSession } from '@/api/session';
+import Apartment from '@/app/apartments/[apartmentId]';
+import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
+import Index from '@/app/index';
+import RootLayout from '@/app/_layout';
+import SignIn from '@/app/sign-in';
+import Stories from '@/app/stories/index';
+import Story from '@/app/stories/[storyId]';
+import Verify from '@/app/verify';
+import NotFound from '@/app/+not-found';
+import { clearPendingPhone } from '@/features/auth/pending-phone';
+import { localIsoDate, monthOf } from '@/features/meters/calendar';
+import { useSessionStore } from '@/stores/session-store';
+import '@/shared/i18n';
+
+const routes = {
+  _layout: RootLayout,
+  index: Index,
+  'apartments/[apartmentId]': Apartment,
+  'apartments/[apartmentId]/meters/[meterId]': MeterReading,
+  'sign-in': SignIn,
+  verify: Verify,
+  'stories/index': Stories,
+  'stories/[storyId]': Story,
+  '+not-found': NotFound,
+};
+
+const apartmentId = '11111111-1111-4111-8111-111111111111';
+const userId = '22222222-2222-4222-8222-222222222222';
+const landlordId = '33333333-3333-4333-8333-333333333333';
+const electricityId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const coldId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const hotId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const gasId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const heatId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+
+type Meter = { id: string; kind: string; name?: string };
+type Reading = {
+  meter_id: string;
+  month: string;
+  value: number;
+  read_on: string;
+  status: 'committed';
+  photo_object_id: null;
+};
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function apartmentBody(
+  role: 'tenant' | 'landlord' | 'resident',
+  members: { user_id: string; role: 'tenant' | 'landlord' | 'resident'; owner: boolean }[],
+) {
+  return {
+    id: apartmentId,
+    role,
+    status: 'active',
+    rooms: [],
+    appliances: [],
+    members,
+  };
+}
+
+async function renderPassport() {
+  await persistSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+  await renderRouter(routes, { initialUrl: `/apartments/${apartmentId}` });
+  await waitFor(() => {
+    expect(screen.queryByText('Загрузка')).not.toBeOnTheScreen();
+  });
+}
+
+async function renderMeter(meterId: string) {
+  await persistSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+  await renderRouter(routes, {
+    initialUrl: `/apartments/${apartmentId}/meters/${meterId}`,
+  });
+  await waitFor(() => {
+    expect(screen.queryByText('Загрузка')).not.toBeOnTheScreen();
+  });
+}
+
+describe('meters and readings without photo', () => {
+  const fetchMock = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
+  const today = localIsoDate();
+  const month = monthOf(today);
+
+  beforeEach(async () => {
+    fetchMock.mockReset();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    queryClient.clear();
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    clearPendingPhone();
+    useSessionStore.getState().setStatus('unknown');
+  });
+
+  afterEach(() => {
+    queryClient.setDefaultOptions({ queries: { retry: 1 } });
+  });
+
+  it('renders five meters from GET meters', async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`)) {
+        return jsonResponse(200, {
+          meters: [
+            { id: electricityId, kind: 'electricity' },
+            { id: coldId, kind: 'cold_water' },
+            { id: hotId, kind: 'hot_water' },
+            { id: gasId, kind: 'gas' },
+            { id: heatId, kind: 'custom', name: 'отопление' },
+          ],
+        });
+      }
+      return jsonResponse(
+        200,
+        apartmentBody('tenant', [{ user_id: userId, role: 'tenant', owner: true }]),
+      );
+    });
+
+    await renderPassport();
+
+    await waitFor(() => {
+      expect(screen.getByRole('header', { name: 'Счётчики' })).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Электричество')).toBeOnTheScreen();
+    expect(screen.getByText('Холодная вода')).toBeOnTheScreen();
+    expect(screen.getByText('Горячая вода')).toBeOnTheScreen();
+    expect(screen.getByText('Газ')).toBeOnTheScreen();
+    expect(screen.getByText('отопление')).toBeOnTheScreen();
+  });
+
+  it('adds electricity, water, gas and custom heating, then shows five meters', async () => {
+    let meters: Meter[] = [];
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
+        return jsonResponse(
+          200,
+          apartmentBody('tenant', [{ user_id: userId, role: 'tenant', owner: true }]),
+        );
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters });
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as { kind: string; name?: string };
+        expect(new Headers(init?.headers).get('Idempotency-Key')).toBeTruthy();
+        const created: Meter =
+          body.kind === 'electricity'
+            ? { id: electricityId, kind: 'electricity' }
+            : body.kind === 'cold_water'
+              ? { id: coldId, kind: 'cold_water' }
+              : body.kind === 'hot_water'
+                ? { id: hotId, kind: 'hot_water' }
+                : body.kind === 'gas'
+                  ? { id: gasId, kind: 'gas' }
+                  : { id: heatId, kind: 'custom', name: body.name };
+        if (body.kind === 'custom') {
+          expect(body).toEqual({ kind: 'custom', name: 'отопление' });
+        } else {
+          expect(body).toEqual({ kind: body.kind });
+        }
+        meters = [...meters, created];
+        return jsonResponse(201, created);
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
+
+    await renderPassport();
+    await waitFor(() => {
+      expect(screen.getByText('Счётчиков пока нет.')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить: Электричество' }));
+    await waitFor(() => {
+      expect(screen.getByText('Электричество')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить: Холодная вода' }));
+    await waitFor(() => {
+      expect(screen.getByText('Холодная вода')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить: Горячая вода' }));
+    await waitFor(() => {
+      expect(screen.getByText('Горячая вода')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить: Газ' }));
+    await waitFor(() => {
+      expect(screen.getByText('Газ')).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Название своего счётчика'), 'отопление');
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить свой счётчик' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('отопление')).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Электричество')).toBeOnTheScreen();
+    expect(screen.getByText('Холодная вода')).toBeOnTheScreen();
+    expect(screen.getByText('Горячая вода')).toBeOnTheScreen();
+    expect(screen.getByText('Газ')).toBeOnTheScreen();
+  });
+
+  it('submits a reading without photo and replaces the same month with one current row', async () => {
+    let readings: Reading[] = [];
+    const putBodies: unknown[] = [];
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
+        return jsonResponse(
+          200,
+          apartmentBody('tenant', [{ user_id: userId, role: 'tenant', owner: true }]),
+        );
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [{ id: electricityId, kind: 'electricity' }] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(200, { readings });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'GET'
+      ) {
+        const current = readings.find((reading) => reading.month === month);
+        if (!current) {
+          return jsonResponse(404, { error: { code: 'not_found', message: 'reading not found' } });
+        }
+        return jsonResponse(200, current);
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'PUT'
+      ) {
+        const body = JSON.parse(String(init?.body)) as {
+          value: number;
+          read_on: string;
+          photo?: unknown;
+        };
+        expect(body.photo).toBeUndefined();
+        expect(new Headers(init?.headers).get('Idempotency-Key')).toBeTruthy();
+        putBodies.push(body);
+        const reading: Reading = {
+          meter_id: electricityId,
+          month,
+          value: body.value,
+          read_on: body.read_on,
+          status: 'committed',
+          photo_object_id: null,
+        };
+        readings = [reading];
+        return jsonResponse(200, { reading });
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
+
+    await renderMeter(electricityId);
+    await waitFor(() => {
+      expect(screen.getByRole('header', { name: 'Электричество' })).toBeOnTheScreen();
+    });
+    expect(screen.getByText('За этот месяц показания ещё нет.')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Показание'), '120.5');
+    await fireEvent.changeText(screen.getByLabelText('Дата снятия'), today);
+    await fireEvent.press(screen.getByRole('button', { name: 'Сдать показание' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Текущее показание: 120,5/)).toBeOnTheScreen();
+    });
+
+    await fireEvent.changeText(screen.getByLabelText('Показание'), '130');
+    await fireEvent.press(screen.getByRole('button', { name: 'Сдать показание' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Текущее показание: 130/)).toBeOnTheScreen();
+    });
+    expect(screen.queryByText(/Текущее показание: 120,5/)).not.toBeOnTheScreen();
+    expect(readings).toHaveLength(1);
+    expect(readings[0]?.value).toBe(130);
+    expect(putBodies).toHaveLength(2);
+  });
+
+  it('lets a resident submit a reading when there is no tenant', async () => {
+    let readings: Reading[] = [];
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
+        return jsonResponse(
+          200,
+          apartmentBody('resident', [{ user_id: userId, role: 'resident', owner: true }]),
+        );
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [{ id: electricityId, kind: 'electricity' }] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(200, { readings });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'GET'
+      ) {
+        const current = readings[0];
+        if (!current) {
+          return jsonResponse(404, { error: { code: 'not_found', message: 'reading not found' } });
+        }
+        return jsonResponse(200, current);
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'PUT'
+      ) {
+        const body = JSON.parse(String(init?.body)) as { value: number; read_on: string };
+        const reading: Reading = {
+          meter_id: electricityId,
+          month,
+          value: body.value,
+          read_on: body.read_on,
+          status: 'committed',
+          photo_object_id: null,
+        };
+        readings = [reading];
+        return jsonResponse(200, { reading });
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
+
+    await renderMeter(electricityId);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Сдать показание' })).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Показание'), '44');
+    await fireEvent.press(screen.getByRole('button', { name: 'Сдать показание' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Текущее показание: 44/)).toBeOnTheScreen();
+    });
+  });
+
+  it('hides submit for a landlord while a tenant exists and shows the committed reading', async () => {
+    const committed: Reading = {
+      meter_id: electricityId,
+      month,
+      value: 88,
+      read_on: today,
+      status: 'committed',
+      photo_object_id: null,
+    };
+    const putCalls: string[] = [];
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
+        return jsonResponse(
+          200,
+          apartmentBody('landlord', [
+            { user_id: landlordId, role: 'landlord', owner: true },
+            { user_id: userId, role: 'tenant', owner: true },
+          ]),
+        );
+      }
+      if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+        return jsonResponse(200, { meters: [{ id: electricityId, kind: 'electricity' }] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(200, { readings: [committed] });
+      }
+      if (
+        url.endsWith(`/v1/apartments/${apartmentId}/meters/${electricityId}/readings/${month}`) &&
+        method === 'GET'
+      ) {
+        return jsonResponse(200, committed);
+      }
+      if (method === 'PUT') {
+        putCalls.push(url);
+      }
+      return jsonResponse(404, { error: { code: 'not_found', message: 'missing' } });
+    });
+
+    await renderMeter(electricityId);
+    await waitFor(() => {
+      expect(screen.getByText(/Текущее показание: 88/)).toBeOnTheScreen();
+    });
+    expect(screen.queryByRole('button', { name: 'Сдать показание' })).not.toBeOnTheScreen();
+    expect(
+      screen.getByText('Сейчас показание сдаёт другая сторона. Здесь видно сохранённую запись.'),
+    ).toBeOnTheScreen();
+    expect(putCalls).toEqual([]);
+  });
+});

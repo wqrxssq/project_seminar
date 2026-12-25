@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { queryClient } from '@/api/query-client';
 import { persistSession } from '@/api/session';
 import Apartment from '@/app/apartments/[apartmentId]';
+import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Index from '@/app/index';
 import RootLayout from '@/app/_layout';
 import SignIn from '@/app/sign-in';
@@ -18,6 +19,7 @@ const routes = {
   _layout: RootLayout,
   index: Index,
   'apartments/[apartmentId]': Apartment,
+  'apartments/[apartmentId]/meters/[meterId]': MeterReading,
   'sign-in': SignIn,
   verify: Verify,
   'stories/index': Stories,
@@ -110,7 +112,10 @@ describe('apartments flow', () => {
           expect(new Headers(init?.headers).get('Idempotency-Key')).toBeTruthy();
           return jsonResponse(201, apartment(role));
         }
-        if (url.includes(`/v1/apartments/${apartmentId}`)) {
+        if (url.endsWith(`/v1/apartments/${apartmentId}/meters`) && method === 'GET') {
+          return jsonResponse(200, { meters: [] });
+        }
+        if (url.endsWith(`/v1/apartments/${apartmentId}`) && method === 'GET') {
           return jsonResponse(200, apartment(role));
         }
         if (url.endsWith('/v1/apartments')) {
@@ -133,6 +138,9 @@ describe('apartments flow', () => {
       expect(screen.getByText(ownerText)).toBeOnTheScreen();
       expect(screen.getByText('Комнат пока нет.')).toBeOnTheScreen();
       expect(screen.getByText('Техники пока нет.')).toBeOnTheScreen();
+      await waitFor(() => {
+        expect(screen.getByText('Счётчиков пока нет.')).toBeOnTheScreen();
+      });
       expect(screen.getByRole('button', { name: 'Добавить комнату' })).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('link', { name: 'К списку квартир' }));
@@ -192,6 +200,14 @@ describe('apartments flow', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Паспорт квартиры' })).not.toBeOnTheScreen();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends an unsigned user from a meter reading screen to sign-in', async () => {
+    await renderApp(`/apartments/${apartmentId}/meters/77777777-7777-4777-8777-777777777777`);
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Сдать показание' })).not.toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
