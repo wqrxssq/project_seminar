@@ -2,7 +2,7 @@
 
 - Ветка: `feat/billing-premium-lifecycle`
 - Шаг roadmap: R9.2
-- Статус: in progress
+- Статус: done
 - Требования: FR-19, FR-18, FR-5, FR-16, NFR-8, NFR-11; US-18, US-20
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -41,7 +41,7 @@
 - [x] 6. OpenAPI: `expires_at` у `Entitlement`; публичные `POST /v1/billing/notifications/app-store` и `.../google-play`. Gateway без bearer, billing проверяет секрет. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
 - [x] 7. E2e: срок после покупки, продление, отзыв, истечение (debug), отказ без секрета, квартиры сверх лимита читаются, новая не создаётся, `same_side` и история после истечения — `premium_required`. `IMPLEMENTED` + новые operationId. Проверка: `make -C backend up migrate ping e2e`.
 - [x] 8. Документация: ADR 0016, `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать.
-- [ ] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
+- [x] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
 
@@ -63,6 +63,7 @@
 - [x] 2026-12-25 — шаг 6: OpenAPI, gateway, generated mobile. `make -C backend check` и `pnpm -C mobile check` зелёные.
 - [x] 2026-12-25 — шаг 7: e2e lifecycle, 161 passed.
 - [x] 2026-12-25 — шаг 8: ADR 0016 и документация.
+- [x] 2026-12-25 — шаг 9: check-all, mobile check, doctor:expo.
 
 ## Surprises & Discoveries
 
@@ -82,4 +83,4 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Premium живёт один календарный месяц. Продление и отзыв приходят уведомлениями магазина через gateway; fake требует `X-Store-Notify-Secret`. Истечение возвращает базу, уже созданные квартиры остаются читаемыми. Live JWS/OIDC отложен до P1. `roadmap.md` не отмечался. Push и PR — после verifier PASS у оркестратора.
