@@ -3,7 +3,7 @@
 - Ветка: `feat/mobile-landlord-board`
 - База: `feat/mobile-invites` @ `65229f1` (открытый PR #65, стек с #60, #61, #63 и #64). Не от `master`.
 - Шаг roadmap: M13
-- Статус: in progress
+- Статус: done (ждёт verifier и PR; roadmap не отмечать до merge)
 - Требования: US-17, FR-17, WHAT-11, `30-mobile.mdc`, OpenAPI `listLandlordApartments`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -33,7 +33,7 @@
 - [x] 2. Обёртка `listLandlordApartments`, ключ Query, экран учёта, тонкий роут `/landlord`, защита сессии, ссылка с домашнего списка, строки `ru.json`, инвалидация доски после показания/счётчика/платежа. Проверка: `pnpm -C mobile check`.
 - [x] 3. Тесты RNTL: две квартиры арендодателя с разными флагами; tenant-only нет; жилец есть; запрос с локальным `month`; строка открывает паспорт; пустой список; без сессии `/landlord` ведёт на вход. Проверка: `pnpm -C mobile check`.
 - [x] 4. Документация: `architecture.md`, `notes.md`. Roadmap M13 не отмечать.
-- [ ] 5. Стек с этой ветки `make -C backend up migrate ping`, Expo web 390×844. Живой сценарий US-17: две квартиры арендодателя с разными флагами, tenant-only отсутствует, жилец есть, unsigned `/landlord` → вход. `pnpm -C mobile doctor:expo`, `export:web`, `make -C backend check`. После проверки стек и Expo остановить.
+- [x] 5. Стек с этой ветки `make -C backend up migrate ping`, Expo web 390×844. Живой сценарий US-17: две квартиры арендодателя с разными флагами, tenant-only отсутствует, жилец есть, unsigned `/landlord` → вход. `pnpm -C mobile doctor:expo`, `export:web`, `make -C backend check`. После проверки стек и Expo остановить.
 
 ## Приёмка
 
@@ -54,10 +54,12 @@
 - [x] 2026-12-26 00:10 — шаг 2, экран учёта. `pnpm -C mobile check` 130 тестов.
 - [x] 2026-12-26 00:14 — шаг 3, тесты US-17. `pnpm -C mobile check` 136 тестов.
 - [x] 2026-12-26 00:16 — шаг 4, `architecture.md` и `notes.md`. Roadmap M13 не отмечен.
+- [x] 2026-12-26 00:10 — шаг 5, живой UI Expo web 390×844. Без сессии `/landlord` → `/sign-in`. Арендодатель `+79998974919`: две квартиры с разными флагами месяца, жилец, tenant-only `eeaf7fdb-4d87-4bda-a08d-5abea87bb622` отсутствует. Запрос `GET /v1/landlord/apartments?month=2026-12`. Строка открыла паспорт. PNG в `/tmp/m13-landlord/`. `pnpm -C mobile check` 136 тестов, `doctor:expo` 20/20, `export:web`, `make -C backend check`. Стек и Expo остановлены.
 
 ## Surprises & Discoveries
 
-- …
+- После чужого `localStorage` `/landlord` открывается как вошедший. Перед проверкой unsigned очистить `kvartirnik.access_token` и `kvartirnik.refresh_token`.
+- `browser_click` по «Учёт квартир» только фокусирует ссылку. Живой заход на доску шёл по URL `/landlord` уже с сессией.
 
 ## Decision Log
 
@@ -67,4 +69,6 @@
 
 ## Outcomes & Retrospective
 
-<После завершения: что сделано, что нет, что улучшить.>
+Сделано: с домашнего списка ссылка «Учёт квартир» открывает `/landlord`. Клиент всегда передаёт локальный `month`. Две квартиры арендодателя показывают свои флаги показаний и платежа, жилец в списке, квартира только нанимателя нет. Строка открывает паспорт. Без сессии маршрут ведёт на вход. Тесты 136. Живой Expo web 390×844. Roadmap M13 не отмечен, PR не открыт до verifier PASS.
+
+Не сделано: M14 история и `premium_required`. Клик по ссылке на Expo web по-прежнему часто только фокусирует элемент.
