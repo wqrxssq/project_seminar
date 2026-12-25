@@ -72,12 +72,17 @@ func newAPI(t *testing.T, stories httpapi.Stories) testAPI {
 
 func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.Identity) testAPI {
 	t.Helper()
+	return newAPIWithBilling(t, stories, identity, stubBilling{})
+}
+
+func newAPIWithBilling(t *testing.T, stories httpapi.Stories, identity httpapi.Identity, billing httpapi.Billing) testAPI {
+	t.Helper()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}, stubMetering{}, stubMedia{}, stubCalendar{}, newStubNotification(), stubPayments{}, stubDocuments{}, stubHistory{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, billing, stubMetering{}, stubMedia{}, stubCalendar{}, newStubNotification(), stubPayments{}, stubDocuments{}, stubHistory{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -501,7 +506,9 @@ func (stubMembership) ListUserApartments(context.Context, string) ([]membershipg
 	return nil, nil
 }
 
-type stubBilling struct{}
+type stubBilling struct {
+	notify error
+}
 
 func (stubBilling) GetEntitlement(context.Context, string) (billinggrpc.Entitlement, error) {
 	return billinggrpc.Entitlement{Plan: "base", ApartmentLimit: 1, MonthlyPriceRUB: 299}, nil
@@ -523,7 +530,22 @@ func (stubBilling) SubmitPurchase(_ context.Context, _, store, receipt string) (
 	if receipt == "tenant:one" {
 		return billinggrpc.Entitlement{}, billinggrpc.ErrTenantCannotPurchase
 	}
-	return billinggrpc.Entitlement{Plan: "premium", ApartmentLimit: 5, MonthlyPriceRUB: 299}, nil
+	return billinggrpc.Entitlement{
+		Plan:            "premium",
+		ApartmentLimit:  5,
+		MonthlyPriceRUB: 299,
+		ExpiresAt:       "2027-01-25T16:00:00Z",
+	}, nil
+}
+
+func (s stubBilling) ApplyStoreNotification(_ context.Context, _ string, _ []byte, secret, _ string) error {
+	if s.notify != nil {
+		return s.notify
+	}
+	if secret != "billing-notify-draft" {
+		return billinggrpc.ErrNotifyUnauthorized
+	}
+	return nil
 }
 
 func TestCreateInviteAndPremiumRequired(t *testing.T) {
@@ -594,11 +616,13 @@ func TestGetEntitlementAndPurchase(t *testing.T) {
 	assert.Equal(t, "base", body["plan"])
 	assert.Equal(t, 1, int(body["apartment_limit"].(float64)))
 	assert.Equal(t, 299, int(body["monthly_price_rub"].(float64)))
+	assert.Nil(t, body["expires_at"])
 
 	bought, boughtBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"app_store","receipt":"ok:one"}`), true, "buy-1")
 	require.Equal(t, http.StatusOK, bought.Code)
 	assert.Equal(t, "premium", boughtBody["plan"])
 	assert.Equal(t, 5, int(boughtBody["apartment_limit"].(float64)))
+	assert.Equal(t, "2027-01-25T16:00:00Z", boughtBody["expires_at"])
 
 	refused, refusedBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"google_play","receipt":"refuse:one"}`), true, "buy-2")
 	require.Equal(t, http.StatusOK, refused.Code)
@@ -623,6 +647,57 @@ func TestBillingWithoutTokenIsUnauthorized(t *testing.T) {
 	bought, boughtBody := doKey(t, api, http.MethodPost, "/v1/billing/purchases", []byte(`{"store":"app_store","receipt":"ok:one"}`), false, "buy-anon")
 	require.Equal(t, http.StatusUnauthorized, bought.Code)
 	assert.Equal(t, "unauthorized", boughtBody["error"].(map[string]any)["code"])
+}
+
+func TestStoreNotificationsArePublicAndMapErrors(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+	apple := []byte(`{"signedPayload":"{\"notificationUUID\":\"n-1\",\"notificationType\":\"DID_RENEW\",\"receipt\":\"ok:one\"}"}`)
+	google := []byte(`{"message":{"data":"e30=","messageId":"m-1"}}`)
+
+	accepted, _ := doNotify(t, api, "/v1/billing/notifications/app-store", apple, "billing-notify-draft")
+	require.Equal(t, http.StatusNoContent, accepted.Code)
+
+	play, _ := doNotify(t, api, "/v1/billing/notifications/google-play", google, "billing-notify-draft")
+	require.Equal(t, http.StatusNoContent, play.Code)
+
+	missing, missingBody := doNotify(t, api, "/v1/billing/notifications/app-store", apple, "")
+	require.Equal(t, http.StatusUnauthorized, missing.Code)
+	assert.Equal(t, "unauthorized", missingBody["error"].(map[string]any)["code"])
+
+	wrong, wrongBody := doNotify(t, api, "/v1/billing/notifications/google-play", google, "other")
+	require.Equal(t, http.StatusUnauthorized, wrong.Code)
+	assert.Equal(t, "unauthorized", wrongBody["error"].(map[string]any)["code"])
+
+	bad, badBody := doNotify(t, api, "/v1/billing/notifications/app-store", []byte(`{}`), "billing-notify-draft")
+	require.Equal(t, http.StatusBadRequest, bad.Code)
+	assert.Equal(t, "bad_request", badBody["error"].(map[string]any)["code"])
+
+	invalidAPI := newAPIWithBilling(t, stubStories{}, stubIdentity{}, stubBilling{notify: billinggrpc.ErrInvalidArgument})
+	invalid, invalidBody := doNotify(t, invalidAPI, "/v1/billing/notifications/app-store", apple, "billing-notify-draft")
+	require.Equal(t, http.StatusBadRequest, invalid.Code)
+	assert.Equal(t, "bad_request", invalidBody["error"].(map[string]any)["code"])
+
+	downAPI := newAPIWithBilling(t, stubStories{}, stubIdentity{}, stubBilling{notify: billinggrpc.ErrStoreUnavailable})
+	down, downBody := doNotify(t, downAPI, "/v1/billing/notifications/google-play", google, "billing-notify-draft")
+	require.Equal(t, http.StatusServiceUnavailable, down.Code)
+	assert.Equal(t, "unavailable", downBody["error"].(map[string]any)["code"])
+}
+
+func doNotify(t *testing.T, api testAPI, path string, body []byte, secret string) (*httptest.ResponseRecorder, map[string]any) {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if secret != "" {
+		req.Header.Set("X-Store-Notify-Secret", secret)
+	}
+	rec := httptest.NewRecorder()
+	api.handler.ServeHTTP(rec, req)
+	var parsed map[string]any
+	if rec.Body.Len() > 0 {
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &parsed), rec.Body.String())
+	}
+	return rec, parsed
 }
 
 func TestCreateApartmentInvalidRoleIsBadRequest(t *testing.T) {

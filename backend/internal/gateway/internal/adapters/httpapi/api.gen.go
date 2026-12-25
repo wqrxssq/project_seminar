@@ -8,6 +8,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -777,6 +778,9 @@ type DocumentWriteResult struct {
 type Entitlement struct {
 	ApartmentLimit EntitlementApartmentLimit `json:"apartment_limit"`
 
+	// ExpiresAt When Premium ends. Null on base.
+	ExpiresAt *time.Time `json:"expires_at"`
+
 	// MonthlyPriceRub Monthly Premium price. This draft uses 299 RUB.
 	MonthlyPriceRub *int            `json:"monthly_price_rub"`
 	Plan            EntitlementPlan `json:"plan"`
@@ -1087,6 +1091,12 @@ type ObjectId = UUID
 // RoomId defines model for RoomId.
 type RoomId = UUID
 
+// StoreAuthorization defines model for StoreAuthorization.
+type StoreAuthorization = string
+
+// StoreNotifySecret defines model for StoreNotifySecret.
+type StoreNotifySecret = string
+
 // TaskId defines model for TaskId.
 type TaskId = UUID
 
@@ -1356,6 +1366,43 @@ type RefreshSessionJSONBody struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
+// ReceiveAppStoreNotificationJSONBody defines body for ReceiveAppStoreNotification for application/json ContentType.
+type ReceiveAppStoreNotificationJSONBody struct {
+	SignedPayload        string         `json:"signedPayload"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// ReceiveAppStoreNotificationParams defines parameters for ReceiveAppStoreNotification.
+type ReceiveAppStoreNotificationParams struct {
+	// XStoreNotifySecret Shared secret for STORE_ADAPTER=fake. Live verification does not use this header.
+	XStoreNotifySecret *StoreNotifySecret `json:"X-Store-Notify-Secret,omitempty"`
+
+	// Authorization Pub/Sub OIDC bearer for live Google Play push. Unused in fake mode.
+	Authorization *StoreAuthorization `json:"Authorization,omitempty"`
+}
+
+// ReceiveGooglePlayNotificationJSONBody defines body for ReceiveGooglePlayNotification for application/json ContentType.
+type ReceiveGooglePlayNotificationJSONBody struct {
+	Message              ReceiveGooglePlayNotificationJSONBody_Message `json:"message"`
+	AdditionalProperties map[string]any                                `json:"-"`
+}
+
+// ReceiveGooglePlayNotificationParams defines parameters for ReceiveGooglePlayNotification.
+type ReceiveGooglePlayNotificationParams struct {
+	// XStoreNotifySecret Shared secret for STORE_ADAPTER=fake. Live verification does not use this header.
+	XStoreNotifySecret *StoreNotifySecret `json:"X-Store-Notify-Secret,omitempty"`
+
+	// Authorization Pub/Sub OIDC bearer for live Google Play push. Unused in fake mode.
+	Authorization *StoreAuthorization `json:"Authorization,omitempty"`
+}
+
+// ReceiveGooglePlayNotificationJSONBody_Message defines model for ReceiveGooglePlayNotificationJSONBody.Message.
+type ReceiveGooglePlayNotificationJSONBody_Message struct {
+	Data                 string         `json:"data"`
+	MessageId            string         `json:"messageId"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // SubmitPurchaseJSONBody defines body for SubmitPurchase for application/json ContentType.
 type SubmitPurchaseJSONBody struct {
 	// Receipt Store payload. Opaque to this draft.
@@ -1471,6 +1518,28 @@ type CreateSessionJSONRequestBody CreateSessionJSONBody
 // RefreshSessionJSONRequestBody defines body for RefreshSession for application/json ContentType.
 type RefreshSessionJSONRequestBody RefreshSessionJSONBody
 
+// ReceiveAppStoreNotificationJSONRequestBody defines body for ReceiveAppStoreNotification for application/json ContentType.
+type ReceiveAppStoreNotificationJSONRequestBody ReceiveAppStoreNotificationJSONBody
+
+func (t ReceiveAppStoreNotificationJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return ReceiveAppStoreNotificationJSONBody(t).MarshalJSON()
+}
+
+func (t *ReceiveAppStoreNotificationJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*ReceiveAppStoreNotificationJSONBody)(t).UnmarshalJSON(b)
+}
+
+// ReceiveGooglePlayNotificationJSONRequestBody defines body for ReceiveGooglePlayNotification for application/json ContentType.
+type ReceiveGooglePlayNotificationJSONRequestBody ReceiveGooglePlayNotificationJSONBody
+
+func (t ReceiveGooglePlayNotificationJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return ReceiveGooglePlayNotificationJSONBody(t).MarshalJSON()
+}
+
+func (t *ReceiveGooglePlayNotificationJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*ReceiveGooglePlayNotificationJSONBody)(t).UnmarshalJSON(b)
+}
+
 // SubmitPurchaseJSONRequestBody defines body for SubmitPurchase for application/json ContentType.
 type SubmitPurchaseJSONRequestBody SubmitPurchaseJSONBody
 
@@ -1479,6 +1548,217 @@ type PutDeviceJSONRequestBody PutDeviceJSONBody
 
 // UpdateNotificationPreferencesJSONRequestBody defines body for UpdateNotificationPreferences for application/json ContentType.
 type UpdateNotificationPreferencesJSONRequestBody = NotificationPreferences
+
+// Getter for additional properties for ReceiveAppStoreNotificationJSONBody. Returns the specified
+// element and whether it was found
+func (a ReceiveAppStoreNotificationJSONBody) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for ReceiveAppStoreNotificationJSONBody
+func (a *ReceiveAppStoreNotificationJSONBody) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for ReceiveAppStoreNotificationJSONBody to handle AdditionalProperties
+func (a *ReceiveAppStoreNotificationJSONBody) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["signedPayload"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.SignedPayload)
+		if err != nil {
+			return fmt.Errorf("error reading 'signedPayload': %w", err)
+		}
+		delete(object, "signedPayload")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for ReceiveAppStoreNotificationJSONBody to handle AdditionalProperties
+func (a ReceiveAppStoreNotificationJSONBody) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["signedPayload"], err = runtime.JSONMarshal(a.SignedPayload)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'signedPayload': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for ReceiveGooglePlayNotificationJSONBody. Returns the specified
+// element and whether it was found
+func (a ReceiveGooglePlayNotificationJSONBody) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for ReceiveGooglePlayNotificationJSONBody
+func (a *ReceiveGooglePlayNotificationJSONBody) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for ReceiveGooglePlayNotificationJSONBody to handle AdditionalProperties
+func (a *ReceiveGooglePlayNotificationJSONBody) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["message"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Message)
+		if err != nil {
+			return fmt.Errorf("error reading 'message': %w", err)
+		}
+		delete(object, "message")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for ReceiveGooglePlayNotificationJSONBody to handle AdditionalProperties
+func (a ReceiveGooglePlayNotificationJSONBody) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["message"], err = runtime.JSONMarshal(a.Message)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'message': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for ReceiveGooglePlayNotificationJSONBody_Message. Returns the specified
+// element and whether it was found
+func (a ReceiveGooglePlayNotificationJSONBody_Message) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for ReceiveGooglePlayNotificationJSONBody_Message
+func (a *ReceiveGooglePlayNotificationJSONBody_Message) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for ReceiveGooglePlayNotificationJSONBody_Message to handle AdditionalProperties
+func (a *ReceiveGooglePlayNotificationJSONBody_Message) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["data"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Data)
+		if err != nil {
+			return fmt.Errorf("error reading 'data': %w", err)
+		}
+		delete(object, "data")
+	}
+
+	if raw, found := object["messageId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MessageId)
+		if err != nil {
+			return fmt.Errorf("error reading 'messageId': %w", err)
+		}
+		delete(object, "messageId")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for ReceiveGooglePlayNotificationJSONBody_Message to handle AdditionalProperties
+func (a ReceiveGooglePlayNotificationJSONBody_Message) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["data"], err = runtime.JSONMarshal(a.Data)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'data': %w", err)
+	}
+
+	object["messageId"], err = runtime.JSONMarshal(a.MessageId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'messageId': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -1578,6 +1858,12 @@ type ServerInterface interface {
 	// RefreshSession Refresh an access token
 	// (POST /v1/auth/sessions/refresh)
 	RefreshSession(w http.ResponseWriter, r *http.Request)
+	// ReceiveAppStoreNotification Accept an App Store Server Notification V2
+	// (POST /v1/billing/notifications/app-store)
+	ReceiveAppStoreNotification(w http.ResponseWriter, r *http.Request, params ReceiveAppStoreNotificationParams)
+	// ReceiveGooglePlayNotification Accept a Google Play Real-time Developer Notification
+	// (POST /v1/billing/notifications/google-play)
+	ReceiveGooglePlayNotification(w http.ResponseWriter, r *http.Request, params ReceiveGooglePlayNotificationParams)
 	// SubmitPurchase Submit a store receipt for Premium
 	// (POST /v1/billing/purchases)
 	SubmitPurchase(w http.ResponseWriter, r *http.Request, params SubmitPurchaseParams)
@@ -3046,6 +3332,126 @@ func (siw *ServerInterfaceWrapper) RefreshSession(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ReceiveAppStoreNotification operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveAppStoreNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReceiveAppStoreNotificationParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Store-Notify-Secret" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Store-Notify-Secret")]; found {
+		var XStoreNotifySecret StoreNotifySecret
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Store-Notify-Secret", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Store-Notify-Secret", valueList[0], &XStoreNotifySecret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Store-Notify-Secret", Err: err})
+			return
+		}
+
+		params.XStoreNotifySecret = &XStoreNotifySecret
+
+	}
+
+	// ------------- Optional header parameter "Authorization" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Authorization")]; found {
+		var Authorization StoreAuthorization
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Authorization", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Authorization", valueList[0], &Authorization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Authorization", Err: err})
+			return
+		}
+
+		params.Authorization = &Authorization
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveAppStoreNotification(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveGooglePlayNotification operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveGooglePlayNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReceiveGooglePlayNotificationParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Store-Notify-Secret" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Store-Notify-Secret")]; found {
+		var XStoreNotifySecret StoreNotifySecret
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Store-Notify-Secret", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Store-Notify-Secret", valueList[0], &XStoreNotifySecret, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Store-Notify-Secret", Err: err})
+			return
+		}
+
+		params.XStoreNotifySecret = &XStoreNotifySecret
+
+	}
+
+	// ------------- Optional header parameter "Authorization" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Authorization")]; found {
+		var Authorization StoreAuthorization
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Authorization", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Authorization", valueList[0], &Authorization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Authorization", Err: err})
+			return
+		}
+
+		params.Authorization = &Authorization
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveGooglePlayNotification(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SubmitPurchase operation middleware
 func (siw *ServerInterfaceWrapper) SubmitPurchase(w http.ResponseWriter, r *http.Request) {
 
@@ -3571,6 +3977,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/apartments/{apartmentId}/history", wrapper.ListHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/me/entitlement", wrapper.GetEntitlement)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/billing/purchases", wrapper.SubmitPurchase)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/billing/notifications/app-store", wrapper.ReceiveAppStoreNotification)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/billing/notifications/google-play", wrapper.ReceiveGooglePlayNotification)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/me/notification-preferences", wrapper.GetNotificationPreferences)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/v1/me/notification-preferences", wrapper.UpdateNotificationPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/stories", wrapper.ListStories)
@@ -6587,6 +6995,124 @@ func (response RefreshSession401JSONResponse) VisitRefreshSessionResponse(w http
 	return err
 }
 
+type ReceiveAppStoreNotificationRequestObject struct {
+	Params ReceiveAppStoreNotificationParams
+	Body   *ReceiveAppStoreNotificationJSONRequestBody
+}
+
+type ReceiveAppStoreNotificationResponseObject interface {
+	VisitReceiveAppStoreNotificationResponse(w http.ResponseWriter) error
+}
+
+type ReceiveAppStoreNotification204Response struct {
+}
+
+func (response ReceiveAppStoreNotification204Response) VisitReceiveAppStoreNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReceiveAppStoreNotification400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReceiveAppStoreNotification400JSONResponse) VisitReceiveAppStoreNotificationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveAppStoreNotification401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReceiveAppStoreNotification401JSONResponse) VisitReceiveAppStoreNotificationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveAppStoreNotification503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response ReceiveAppStoreNotification503JSONResponse) VisitReceiveAppStoreNotificationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveGooglePlayNotificationRequestObject struct {
+	Params ReceiveGooglePlayNotificationParams
+	Body   *ReceiveGooglePlayNotificationJSONRequestBody
+}
+
+type ReceiveGooglePlayNotificationResponseObject interface {
+	VisitReceiveGooglePlayNotificationResponse(w http.ResponseWriter) error
+}
+
+type ReceiveGooglePlayNotification204Response struct {
+}
+
+func (response ReceiveGooglePlayNotification204Response) VisitReceiveGooglePlayNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReceiveGooglePlayNotification400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReceiveGooglePlayNotification400JSONResponse) VisitReceiveGooglePlayNotificationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveGooglePlayNotification401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReceiveGooglePlayNotification401JSONResponse) VisitReceiveGooglePlayNotificationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveGooglePlayNotification503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response ReceiveGooglePlayNotification503JSONResponse) VisitReceiveGooglePlayNotificationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SubmitPurchaseRequestObject struct {
 	Params SubmitPurchaseParams
 	Body   *SubmitPurchaseJSONRequestBody
@@ -7610,6 +8136,12 @@ type StrictServerInterface interface {
 	// RefreshSession Refresh an access token
 	// (POST /v1/auth/sessions/refresh)
 	RefreshSession(ctx context.Context, request RefreshSessionRequestObject) (RefreshSessionResponseObject, error)
+	// ReceiveAppStoreNotification Accept an App Store Server Notification V2
+	// (POST /v1/billing/notifications/app-store)
+	ReceiveAppStoreNotification(ctx context.Context, request ReceiveAppStoreNotificationRequestObject) (ReceiveAppStoreNotificationResponseObject, error)
+	// ReceiveGooglePlayNotification Accept a Google Play Real-time Developer Notification
+	// (POST /v1/billing/notifications/google-play)
+	ReceiveGooglePlayNotification(ctx context.Context, request ReceiveGooglePlayNotificationRequestObject) (ReceiveGooglePlayNotificationResponseObject, error)
 	// SubmitPurchase Submit a store receipt for Premium
 	// (POST /v1/billing/purchases)
 	SubmitPurchase(ctx context.Context, request SubmitPurchaseRequestObject) (SubmitPurchaseResponseObject, error)
@@ -8651,6 +9183,72 @@ func (sh *strictHandler) RefreshSession(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RefreshSessionResponseObject); ok {
 		if err := validResponse.VisitRefreshSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReceiveAppStoreNotification operation middleware
+func (sh *strictHandler) ReceiveAppStoreNotification(w http.ResponseWriter, r *http.Request, params ReceiveAppStoreNotificationParams) {
+	var request ReceiveAppStoreNotificationRequestObject
+
+	request.Params = params
+
+	var body ReceiveAppStoreNotificationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReceiveAppStoreNotification(ctx, request.(ReceiveAppStoreNotificationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReceiveAppStoreNotification")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReceiveAppStoreNotificationResponseObject); ok {
+		if err := validResponse.VisitReceiveAppStoreNotificationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReceiveGooglePlayNotification operation middleware
+func (sh *strictHandler) ReceiveGooglePlayNotification(w http.ResponseWriter, r *http.Request, params ReceiveGooglePlayNotificationParams) {
+	var request ReceiveGooglePlayNotificationRequestObject
+
+	request.Params = params
+
+	var body ReceiveGooglePlayNotificationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReceiveGooglePlayNotification(ctx, request.(ReceiveGooglePlayNotificationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReceiveGooglePlayNotification")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReceiveGooglePlayNotificationResponseObject); ok {
+		if err := validResponse.VisitReceiveGooglePlayNotificationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

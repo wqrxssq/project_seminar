@@ -10,12 +10,13 @@
  * (GET /ping everywhere, stories, phone login, apartment
  * create/list/get, rooms, appliances, invites and invite preview, owner transfer,
  * co-member removal, tenant-side closure, entitlement, Premium
- * purchase, meters, readings, object download, calendar tasks,
+ * purchase, store renewal and revocation notices, meters, readings, object download, calendar tasks,
  * notification preferences, payments, documents, history, and
  * the landlord month board through api-gateway).
  * Protected operations need a bearer access JWT; a missing or
  * invalid token is 401 with error.code unauthorized. Public routes are
- * GET /ping and the three auth posts marked security: []. Field lists
+ * GET /ping, the three auth posts, and the store notification posts
+ * marked security: []. Field lists
  * name what the SRS and the domain note already require. They are not a
  * finished schema. Every gateway response carries X-Request-ID. Errors
  * use the Error schema.
@@ -114,10 +115,15 @@ export * from './putReadingRequest';
 export * from './reading';
 export * from './readingStatus';
 export * from './readingWriteResult';
+export * from './receiveAppStoreNotificationBody';
+export * from './receiveGooglePlayNotificationBody';
+export * from './receiveGooglePlayNotificationBodyMessage';
 export * from './refreshSessionBody';
 export * from './requestSignInCodeBody';
 export * from './room';
 export * from './session';
+export * from './storeAuthorizationParameter';
+export * from './storeNotifySecretParameter';
 export * from './story';
 export * from './storyId';
 export * from './submitPurchaseBody';

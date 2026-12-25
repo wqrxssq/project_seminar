@@ -33,12 +33,12 @@
 
 Каждый шаг — один коммит, у каждого есть проверка.
 
-- [ ] 1. ExecPlan — проверка: файл на месте.
-- [ ] 2. Миграция `000003_premium_lifecycle`: `expires_at`, таблица обработанных уведомлений. sqlc. Проверка: `make -C backend generate`, схема читается.
-- [ ] 3. Домен: месячный срок, действующий Premium только пока `expires_at` в будущем. Unit. Проверка: `go test ./internal/billing/internal/domain/...`.
-- [ ] 4. Use cases: покупка ставит срок, чтение гасит истёкший Premium, продление и отзыв по уведомлению, идемпотентность `notification_id`. Unit. Проверка: `go test ./internal/billing/internal/app/...`.
-- [ ] 5. Порт уведомлений: fake (секрет + JSON), live без секретов — unavailable. Postgres, gRPC, debug expire. Unit + integration. Проверка: `go test ./internal/billing/...`, `make -C backend test-integration`.
-- [ ] 6. OpenAPI: `expires_at` у `Entitlement`; публичные `POST /v1/billing/notifications/app-store` и `.../google-play`. Gateway без bearer, billing проверяет секрет. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
+- [x] 1. ExecPlan — проверка: файл на месте.
+- [x] 2. Миграция `000003_premium_lifecycle`: `expires_at`, таблица обработанных уведомлений. sqlc. Проверка: `make -C backend generate`, схема читается.
+- [x] 3. Домен: месячный срок, действующий Premium только пока `expires_at` в будущем. Unit. Проверка: `go test ./internal/billing/internal/domain/...`.
+- [x] 4. Use cases: покупка ставит срок, чтение гасит истёкший Premium, продление и отзыв по уведомлению, идемпотентность `notification_id`. Unit. Проверка: `go test ./internal/billing/internal/app/...`.
+- [x] 5. Порт уведомлений: fake (секрет + JSON), live без секретов — unavailable. Postgres, gRPC, debug expire. Unit + integration. Проверка: `go test ./internal/billing/...`, `make -C backend test-integration`.
+- [x] 6. OpenAPI: `expires_at` у `Entitlement`; публичные `POST /v1/billing/notifications/app-store` и `.../google-play`. Gateway без bearer, billing проверяет секрет. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
 - [ ] 7. E2e: срок после покупки, продление, отзыв, истечение (debug), отказ без секрета, квартиры сверх лимита читаются, новая не создаётся, `same_side` и история после истечения — `premium_required`. `IMPLEMENTED` + новые operationId. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 8. Документация: ADR 0016, `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать.
 - [ ] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
@@ -55,15 +55,21 @@
 ## Progress
 
 - [x] 2026-12-25 19:56 — ресёрч: billing без срока, ASSN V2 и RTDN 2026, gateway — единственный край, fake-чек `ok:…`, debug expire как у membership.
-- [ ] 2026-12-25 — шаг 1: ExecPlan.
+- [x] 2026-12-25 — шаг 1: ExecPlan.
+- [x] 2026-12-25 — шаг 2: миграция `000003`, sqlc.
+- [x] 2026-12-25 — шаг 3: домен, календарный месяц с клампом дня.
+- [x] 2026-12-25 — шаг 4: покупка, истечение, продление, отзыв.
+- [x] 2026-12-25 — шаг 5: fake/live уведомления, gRPC, debug expire.
+- [x] 2026-12-25 — шаг 6: OpenAPI, gateway, generated mobile. `make -C backend check` и `pnpm -C mobile check` зелёные.
 
 ## Surprises & Discoveries
 
-- …
+- 2026-12-25 — oapi-codegen не отвергает тело без обязательного `signedPayload`. Gateway сам отвечает 400, если `signedPayload` или `message.data`/`messageId` пустые.
+- 2026-12-25 — `time.AddDate(0, 1, 0)` на 31 января даёт 3 марта. `NextExpiry` клампит день к последнему дню следующего месяца.
 
 ## Decision Log
 
-- 2026-12-25 — срок Premium — один календарный месяц (`AddDate(0, 1, 0)` от момента выдачи или от текущего `expires_at` при продлении). Причина: FR-19 и PRD говорят «в месяц»; в fake магазин дату окончания не присылает.
+- 2026-12-25 — срок Premium — один календарный месяц от момента выдачи или от текущего `expires_at` при продлении; день клампится к последнему дню месяца. Причина: FR-19 и PRD говорят «в месяц»; в fake магазин дату окончания не присылает. `time.AddDate(0, 1, 0)` на 31 января даёт 3 марта.
 - 2026-12-25 — после истечения существующие квартиры остаются читаемыми, создание новой сверх текущего лимита — `apartment_limit`. Причина: SRS/TC-22 описывают отказ в сохранении новой квартиры, не удаление и не сокрытие уже сохранённых. Совместный доступ и история гаснут через `HasPremium`.
 - 2026-12-25 — уведомления принимает gateway (`security: []`), проверяет billing. В fake оба магазина требуют общий секрет `X-Store-Notify-Secret` (`STORE_NOTIFY_SECRET`). Live без проверки JWS Apple и OIDC Pub/Sub не принимает тело: без секретов адаптер отвечает unavailable. Не оставляем открытый endpoint, которым можно выдать Premium. ADR 0016.
 - 2026-12-25 — новую Go-библиотеку для JWS не добавляем: официального Apple SDK на Go нет, сторонние порты 2026 незрелые. P1 закроет live-проверку.

@@ -77,6 +77,7 @@ func (utcClock) Now() time.Time { return time.Now().UTC() }
 type Billing interface {
 	GetEntitlement(ctx context.Context, userID string) (billinggrpc.Entitlement, error)
 	SubmitPurchase(ctx context.Context, userID, store, receipt string) (billinggrpc.Entitlement, error)
+	ApplyStoreNotification(ctx context.Context, store string, payload []byte, secret, authorization string) error
 }
 
 // Metering is the meter and reading backend the HTTP adapter needs.
@@ -131,9 +132,9 @@ var _ StrictServerInterface = (*Server)(nil)
 
 // Server routes each OpenAPI tag. Content, auth, apartment create/list/get,
 // rooms, appliances, invites, owner transfer, co-member removal,
-// tenant-side closure, billing entitlement, meters, readings, object
-// download, calendar tasks, notification preferences, payments, documents,
-// history, and the landlord month board are live.
+// tenant-side closure, billing entitlement and store notifications, meters,
+// readings, object download, calendar tasks, notification preferences,
+// payments, documents, history, and the landlord month board are live.
 type Server struct {
 	stories        Stories
 	identity       Identity
