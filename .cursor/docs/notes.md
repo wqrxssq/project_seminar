@@ -2,6 +2,7 @@
 
 Новые пункты дописывай сверху. Формат: дата — факт — что делать.
 
+- 2026-12-25 — **`browser_take_screenshot` на длинном паспорте M6 дважды timeout**. Один `Page.captureScreenshot` в `/tmp/m6-meters/` закрывает кадр счётчиков. Повторный обычный screenshot показания прошёл. Справа от 390 px — чёрное поле IDE.
 - 2026-12-25 — **Паспорт после M6 зовёт ещё `GET /v1/apartments/{id}/meters`**. Мок, который на любой URL квартиры отдаёт тело `Apartment`, ломает список счётчиков. Отличай `/meters` от `GET` квартиры. Пустой паспорт ждёт «Счётчиков пока нет.» через `waitFor`: запрос счётчиков ещё в «Загрузка», когда комнаты уже на экране.
 - 2026-12-25 — **`GET .../readings/{month}` без committed-строки — 404**. Это пустой месяц, не ошибка экрана. `fetchMonthReading` возвращает `null`. PUT без `photo` должен вернуть `status=committed`; `awaiting_upload` в M6 не успех.
 - 2026-12-25 — **Expo Router держит `apartments/[apartmentId].tsx` рядом с каталогом `apartments/[apartmentId]/meters/`**. Вложенный экран показания — `meters/[meterId].tsx`. После новых файлов в `src/app/` снова `pnpm exec expo customize tsconfig.json`.
