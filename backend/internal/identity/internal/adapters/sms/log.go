@@ -1,4 +1,5 @@
-// Package sms delivers one-time codes. The log adapter is local-only.
+// Package sms delivers one-time codes. The log adapter is local-only;
+// the live adapter talks to SMS.ru (ADR 0017).
 package sms
 
 import (
