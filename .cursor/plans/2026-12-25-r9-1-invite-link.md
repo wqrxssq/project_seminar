@@ -75,6 +75,6 @@
 
 ## Outcomes & Retrospective
 
-Сделано: create invite отдаёт обязательный `url` (`kvartirnik://invites/{code}` или `INVITE_LINK_BASE`); вошедший `GET /v1/invites/{code}` показывает `apartment_id`, приглашённую роль, kind и срок без состава и документов. Accept, 7 суток, повтор и чужая сторона не менялись. Контракт аддитивный, generated mobile пересобран, экраны M12 не трогались. `roadmap.md` не отмечен.
+Сделано: create invite отдаёт обязательный `url` (`kvartirnik://invites/{code}` или `INVITE_LINK_BASE`); вошедший `GET /v1/invites/{code}` показывает `apartment_id`, приглашённую роль, kind и срок без состава и документов. Accept, 7 суток, повтор и чужая сторона не менялись. Контракт аддитивный, generated mobile пересобран. `roadmap.md` не отмечен до merge. PR: https://github.com/wqrxssq/project_seminar/pull/55. M12 позже влил эту ветку в мобильный стек.
 
 Не сделано в этом пункте: Universal Links (нужен домен M19/P), UI шаринга и превью (M12). HTTPS-базу можно включить через `INVITE_LINK_BASE` без смены схемы.
