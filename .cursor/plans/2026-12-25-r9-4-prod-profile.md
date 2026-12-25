@@ -35,9 +35,9 @@
 Каждый шаг — один коммит, у каждого есть проверка.
 
 - [x] 1. ExecPlan — проверка: файл на месте.
-- [ ] 2. `platform/profile`: `APP_ENV`, отказ production от draft-секретов и `*_STUB_DEBUG`. Unit: draft отвергается в production, те же значения принимаются в local/dev, stub debug true отвергается в production. Проверка: `go test ./internal/platform/profile/...`.
-- [ ] 3. `process.Main` и каждый `Run` вызывают проверку до работы с БД и ключами. Compose явно ставит `APP_ENV=local` и оставляет draft-секреты и stub debug. Проверка: `go test ./internal/platform/process/... ./internal/platform/profile/...`, в compose нет `APP_ENV=production`.
-- [ ] 4. ADR 0018, `architecture.md`, `notes.md`, `backend/README.md` (переменные стенда). Roadmap не отмечать. Проверка: файлы на месте, compose по-прежнему draft.
+- [x] 2. `platform/profile`: `APP_ENV`, отказ production от draft-секретов и `*_STUB_DEBUG`. Unit: draft отвергается в production, те же значения принимаются в local/dev, stub debug true отвергается в production. Проверка: `go test ./internal/platform/profile/...`.
+- [x] 3. `process.Main` и каждый `Run` вызывают проверку до работы с БД и ключами. Compose явно ставит `APP_ENV=local` и оставляет draft-секреты и stub debug. Проверка: `go test ./internal/platform/process/... ./internal/platform/profile/...`, в compose нет `APP_ENV=production`.
+- [x] 4. ADR 0018, `architecture.md`, `notes.md`, `backend/README.md` (переменные стенда). Roadmap не отмечать. Проверка: файлы на месте, compose по-прежнему draft.
 - [ ] 5. `make -C backend check-all`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
 ## Приёмка
@@ -53,6 +53,9 @@
 
 - [x] 2026-12-25 20:46 — ресёрч: draft-секреты и stub debug живут в compose; все процессы входят через `process.Main`; общей проверки профиля нет.
 - [x] 2026-12-25 — шаг 1: ExecPlan.
+- [x] 2026-12-25 — шаг 2: `platform/profile` и unit.
+- [x] 2026-12-25 — шаг 3: проверка в `process.Main` и `Run`, compose `APP_ENV=local`.
+- [x] 2026-12-25 — шаг 4: ADR 0018 и документация.
 
 ## Surprises & Discoveries
 
