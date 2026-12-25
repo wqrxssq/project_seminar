@@ -8,4 +8,9 @@ export const queryKeys = {
   story: (storyId: string) => ['stories', storyId] as const,
   apartments: ['apartments'] as const,
   apartment: (apartmentId: string) => ['apartments', apartmentId] as const,
+  meters: (apartmentId: string) => ['apartments', apartmentId, 'meters'] as const,
+  readings: (apartmentId: string, meterId: string) =>
+    ['apartments', apartmentId, 'meters', meterId, 'readings'] as const,
+  reading: (apartmentId: string, meterId: string, month: string) =>
+    ['apartments', apartmentId, 'meters', meterId, 'readings', month] as const,
 };

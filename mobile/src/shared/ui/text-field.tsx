@@ -10,7 +10,7 @@ type TextFieldProps = {
   onBlur?: () => void;
   error?: string;
   placeholder?: string;
-  keyboardType?: 'default' | 'phone-pad' | 'number-pad';
+  keyboardType?: 'default' | 'phone-pad' | 'number-pad' | 'decimal-pad';
   autoComplete?: 'tel' | 'one-time-code' | 'off';
   maxLength?: number;
   editable?: boolean;
