@@ -5,8 +5,9 @@ import type {
   PhotoIntentContentType,
   Reading,
 } from '@/api/generated/models';
+import { readingPhotoRefusal } from '@/features/meters/reading-photo';
 import { uploadAndComplete } from '@/services/object-upload';
-import { isPhotoContentType, type PickedFile } from '@/services/picked-file';
+import { type PickedFile } from '@/services/picked-file';
 
 export class MetersRequestError extends Error {
   readonly status: number;
@@ -110,8 +111,17 @@ export async function submitMonthReading(
   readOn: string,
   photo?: PickedFile,
 ): Promise<Reading> {
-  if (photo && !isPhotoContentType(photo.contentType)) {
-    throw new MetersRequestError(400, 'unsupported_type');
+  if (photo) {
+    const refusal = readingPhotoRefusal(photo);
+    if (refusal === 'pdf') {
+      throw new MetersRequestError(400, 'photo_pdf');
+    }
+    if (refusal === 'too_large') {
+      throw new MetersRequestError(400, 'too_large');
+    }
+    if (refusal === 'unsupported_type') {
+      throw new MetersRequestError(400, 'unsupported_type');
+    }
   }
   const result = await putReading(apartmentId, meterId, month, {
     value,
