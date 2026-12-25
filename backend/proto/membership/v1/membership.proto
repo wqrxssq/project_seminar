@@ -57,6 +57,8 @@ message ListMembersRequest {
 
 message ListMembersResponse {
   repeated Member members = 1;
+  // tenant_generation is the current tenant-side occupancy. Missing side is 1.
+  int32 tenant_generation = 2;
 }
 
 message Membership {

@@ -69,6 +69,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		app.NewRefreshSession(store, tx, gen, signer, now),
 		app.NewRevokeSession(store, now),
 		app.NewPutDevice(store, now),
+		app.NewListUserDevices(store),
 		logger,
 	)
 

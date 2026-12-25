@@ -843,12 +843,12 @@ type MeterKind string
 // Example: 2026-10
 type Month = string
 
-// NotificationPreferences Omitted fields on PATCH stay unchanged. A new user has all four enabled.
+// NotificationPreferences Omitted or null fields on PATCH stay unchanged. A new user has all four enabled.
 type NotificationPreferences struct {
-	DocumentDeadlines *bool `json:"document_deadlines,omitempty"`
-	Maintenance       *bool `json:"maintenance,omitempty"`
-	Payments          *bool `json:"payments,omitempty"`
-	Readings          *bool `json:"readings,omitempty"`
+	DocumentDeadlines *bool `json:"document_deadlines"`
+	Maintenance       *bool `json:"maintenance"`
+	Payments          *bool `json:"payments"`
+	Readings          *bool `json:"readings"`
 }
 
 // ObjectCompletion defines model for ObjectCompletion.
@@ -1311,6 +1311,9 @@ type ListLandlordApartmentsParams struct {
 type PutDeviceJSONBody struct {
 	Platform  PutDeviceJSONBodyPlatform `json:"platform"`
 	PushToken string                    `json:"push_token"`
+
+	// Timezone IANA time zone of the device calendar date.
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 // PutDeviceParams defines parameters for PutDevice.
@@ -5425,6 +5428,20 @@ func (response ListTasks200JSONResponse) VisitListTasksResponse(w http.ResponseW
 	return err
 }
 
+type ListTasks400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListTasks400JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTasks401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response ListTasks401JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
@@ -5453,6 +5470,20 @@ func (response ListTasks403JSONResponse) VisitListTasksResponse(w http.ResponseW
 	return err
 }
 
+type ListTasks404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListTasks404JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateMaintenanceTaskRequestObject struct {
 	ApartmentId ApartmentId `json:"apartmentId"`
 	Params      CreateMaintenanceTaskParams
@@ -5473,6 +5504,20 @@ func (response CreateMaintenanceTask201JSONResponse) VisitCreateMaintenanceTaskR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTask400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateMaintenanceTask400JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5501,6 +5546,20 @@ func (response CreateMaintenanceTask403JSONResponse) VisitCreateMaintenanceTaskR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceTask404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateMaintenanceTask404JSONResponse) VisitCreateMaintenanceTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -6305,6 +6364,20 @@ func (response UpdateNotificationPreferences200JSONResponse) VisitUpdateNotifica
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNotificationPreferences400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateNotificationPreferences400JSONResponse) VisitUpdateNotificationPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }

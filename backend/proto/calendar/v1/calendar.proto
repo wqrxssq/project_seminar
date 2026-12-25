@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package calendar.v1;
+
+// CalendarService owns apartment tasks: readings, payment, and maintenance.
+service CalendarService {
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  // CreateMaintenanceTask adds a dated maintenance task visible to both sides.
+  rpc CreateMaintenanceTask(CreateMaintenanceTaskRequest) returns (CreateMaintenanceTaskResponse);
+}
+
+message ListTasksRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  // month is YYYY-MM. Empty means the current calendar month.
+  string month = 3;
+}
+
+message ListTasksResponse {
+  repeated Task tasks = 1;
+}
+
+message CreateMaintenanceTaskRequest {
+  string user_id = 1;
+  string apartment_id = 2;
+  string title = 3;
+  string due_on = 4;
+}
+
+message CreateMaintenanceTaskResponse {
+  Task task = 1;
+}
+
+message Task {
+  string id = 1;
+  string kind = 2;
+  string status = 3;
+  string month = 4;
+  string due_on = 5;
+  string meter_id = 6;
+  string title = 7;
+}

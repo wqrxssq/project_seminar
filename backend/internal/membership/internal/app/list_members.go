@@ -27,3 +27,16 @@ func (uc *ListMembers) Handle(ctx context.Context, rawApartmentID string) ([]dom
 	}
 	return rows, nil
 }
+
+// TenantGeneration returns the current tenant-side occupancy for calendar.
+func (uc *ListMembers) TenantGeneration(ctx context.Context, rawApartmentID string) (int, error) {
+	apartmentID, err := domain.ParseApartmentID(rawApartmentID)
+	if err != nil {
+		return 0, err
+	}
+	generation, err := uc.store.GetTenantGeneration(ctx, apartmentID)
+	if err != nil {
+		return 0, fmt.Errorf("tenant generation: %w", err)
+	}
+	return generation, nil
+}

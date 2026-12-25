@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,12 +18,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/notificationgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/idempotency"
@@ -71,7 +74,7 @@ func newAPIWithIdentity(t *testing.T, stories httpapi.Stories, identity httpapi.
 	token, _, err := accesstoken.NewSigner(priv).IssueSession(testUserID, "22222222-2222-4222-8222-222222222222")
 	require.NoError(t, err)
 	return testAPI{
-		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}, stubMetering{}, stubMedia{}), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
+		handler: httpapi.NewHandler(httpapi.NewServer(stories, identity, stubPassport{}, stubMembership{}, stubBilling{}, stubMetering{}, stubMedia{}, stubCalendar{}, newStubNotification()), accesstoken.NewParser(pub), idempotency.NewMemory(), slog.New(slog.DiscardHandler)),
 		token:   token,
 	}
 }
@@ -100,7 +103,7 @@ func (s stubIdentity) RefreshSession(context.Context, string) (identitygrpc.Sess
 
 func (stubIdentity) RevokeSession(context.Context, string, string) error { return nil }
 
-func (stubIdentity) PutDevice(context.Context, string, string, string) error { return nil }
+func (stubIdentity) PutDevice(context.Context, string, string, string, string) error { return nil }
 
 const testApartmentID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
@@ -329,6 +332,9 @@ func TestLogoutAndDeviceNeedBearer(t *testing.T) {
 
 	rec, _ = doKey(t, api, http.MethodPut, "/v1/me/devices", []byte(`{"platform":"ios","push_token":"abc"}`), true, "dev-1")
 	require.Equal(t, http.StatusNoContent, rec.Code)
+
+	rec, _ = doKey(t, api, http.MethodPut, "/v1/me/devices", []byte(`{"platform":"ios","push_token":"abc","timezone":"Europe/Moscow"}`), true, "dev-2")
+	require.Equal(t, http.StatusNoContent, rec.Code)
 }
 
 func TestUnknownPathIsJSONNotFound(t *testing.T) {
@@ -376,17 +382,17 @@ func TestMissingIdempotencyKeyIsBadRequest(t *testing.T) {
 func TestIdempotencyReplayAndConflict(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
-	taskPath := "/v1/apartments/" + testApartmentID + "/tasks"
-	taskBody := []byte(`{"title":"boiler","due_on":"2026-12-01"}`)
-	first, firstBody := doKey(t, api, http.MethodPost, taskPath, taskBody, true, "apt-1")
+	receiptPath := "/v1/apartments/" + testApartmentID + "/payments/2026-12/receipt"
+	receiptBody := []byte(`{"content_type":"image/jpeg","byte_size":4}`)
+	first, firstBody := doKey(t, api, http.MethodPost, receiptPath, receiptBody, true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, first.Code)
 	assert.Equal(t, "not_implemented", firstBody["error"].(map[string]any)["code"])
 
-	replay, replayBody := doKey(t, api, http.MethodPost, taskPath, taskBody, true, "apt-1")
+	replay, replayBody := doKey(t, api, http.MethodPost, receiptPath, receiptBody, true, "apt-1")
 	require.Equal(t, http.StatusNotImplemented, replay.Code)
 	assert.Equal(t, firstBody, replayBody)
 
-	conflict, conflictBody := doKey(t, api, http.MethodPost, taskPath, []byte(`{"title":"pump","due_on":"2026-12-01"}`), true, "apt-1")
+	conflict, conflictBody := doKey(t, api, http.MethodPost, receiptPath, []byte(`{"content_type":"image/jpeg","byte_size":5}`), true, "apt-1")
 	require.Equal(t, http.StatusUnprocessableEntity, conflict.Code)
 	assert.Equal(t, "idempotency_key_reused", conflictBody["error"].(map[string]any)["code"])
 }
@@ -678,6 +684,79 @@ func (stubMedia) DownloadObject(_ context.Context, _, objectID string) (mediagrp
 	return mediagrpc.Download{ContentType: "image/jpeg", Body: []byte{0xff, 0xd8, 0xff, 0x01}}, nil
 }
 
+const testTaskID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+
+type stubCalendar struct{}
+
+func calendarAccess(apartmentID string) error {
+	if apartmentID == "cccccccc-cccc-4ccc-8ccc-cccccccccccc" {
+		return calendargrpc.ErrNotMember
+	}
+	if apartmentID != testApartmentID {
+		return calendargrpc.ErrApartmentNotFound
+	}
+	return nil
+}
+
+func (stubCalendar) ListTasks(_ context.Context, _, apartmentID, month string) ([]calendargrpc.Task, error) {
+	if err := calendarAccess(apartmentID); err != nil {
+		return nil, err
+	}
+	if month != "" && month != "2026-12" {
+		return nil, calendargrpc.ErrInvalidArgument
+	}
+	return []calendargrpc.Task{{
+		ID: testTaskID, Kind: "payment", Status: "open", Month: "2026-12", DueOn: "2026-12-31",
+	}}, nil
+}
+
+func (stubCalendar) CreateMaintenanceTask(_ context.Context, _, apartmentID, title, dueOn string) (calendargrpc.Task, error) {
+	if err := calendarAccess(apartmentID); err != nil {
+		return calendargrpc.Task{}, err
+	}
+	if title == "" || dueOn == "" {
+		return calendargrpc.Task{}, calendargrpc.ErrInvalidArgument
+	}
+	return calendargrpc.Task{
+		ID: testTaskID, Kind: "maintenance", Status: "open", Month: "2026-12", DueOn: dueOn, Title: title,
+	}, nil
+}
+
+type stubNotification struct {
+	mu    sync.Mutex
+	prefs notificationgrpc.Preferences
+}
+
+func newStubNotification() *stubNotification {
+	return &stubNotification{prefs: notificationgrpc.Preferences{
+		Readings: true, Payments: true, Maintenance: true, DocumentDeadlines: true,
+	}}
+}
+
+func (s *stubNotification) GetPreferences(context.Context, string) (notificationgrpc.Preferences, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.prefs, nil
+}
+
+func (s *stubNotification) UpdatePreferences(_ context.Context, _ string, patch notificationgrpc.Patch) (notificationgrpc.Preferences, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if patch.Readings != nil {
+		s.prefs.Readings = *patch.Readings
+	}
+	if patch.Payments != nil {
+		s.prefs.Payments = *patch.Payments
+	}
+	if patch.Maintenance != nil {
+		s.prefs.Maintenance = *patch.Maintenance
+	}
+	if patch.DocumentDeadlines != nil {
+		s.prefs.DocumentDeadlines = *patch.DocumentDeadlines
+	}
+	return s.prefs, nil
+}
+
 func TestMetersAndReadings(t *testing.T) {
 	t.Parallel()
 	api := newAPI(t, stubStories{})
@@ -733,6 +812,71 @@ func TestObjectDownloadAndCompletion(t *testing.T) {
 	done, doneBody := doKey(t, api, http.MethodPost, "/v1/objects/"+testObjectID+"/completion", nil, true, "obj-1")
 	require.Equal(t, http.StatusOK, done.Code)
 	assert.Equal(t, "committed", doneBody["status"])
+}
+
+func TestCalendarTasks(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	listed, listedBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/tasks?month=2026-12", nil, true)
+	require.Equal(t, http.StatusOK, listed.Code)
+	tasks, ok := listedBody["tasks"].([]any)
+	require.True(t, ok)
+	require.Len(t, tasks, 1)
+	assert.Equal(t, "payment", tasks[0].(map[string]any)["kind"])
+	assert.Equal(t, "2026-12-31", tasks[0].(map[string]any)["due_on"])
+
+	created, createdBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/tasks", []byte(`{"title":"boiler","due_on":"2026-12-15"}`), true, "task-1")
+	require.Equal(t, http.StatusCreated, created.Code)
+	assert.Equal(t, "maintenance", createdBody["kind"])
+	assert.Equal(t, "boiler", createdBody["title"])
+	assert.Equal(t, "2026-12-15", createdBody["due_on"])
+
+	denied, deniedBody := do(t, api, http.MethodGet, "/v1/apartments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/tasks", nil, true)
+	require.Equal(t, http.StatusForbidden, denied.Code)
+	assert.Equal(t, "not_a_member", deniedBody["error"].(map[string]any)["code"])
+
+	missing, missingBody := do(t, api, http.MethodGet, "/v1/apartments/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/tasks", nil, true)
+	require.Equal(t, http.StatusNotFound, missing.Code)
+	assert.Equal(t, "not_found", missingBody["error"].(map[string]any)["code"])
+
+	badMonth, badMonthBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/tasks?month=2026-13", nil, true)
+	require.Equal(t, http.StatusBadRequest, badMonth.Code)
+	assert.Equal(t, "bad_request", badMonthBody["error"].(map[string]any)["code"])
+
+	noToken, noTokenBody := do(t, api, http.MethodGet, "/v1/apartments/"+testApartmentID+"/tasks", nil, false)
+	require.Equal(t, http.StatusUnauthorized, noToken.Code)
+	assert.Equal(t, "unauthorized", noTokenBody["error"].(map[string]any)["code"])
+}
+
+func TestNotificationPreferences(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t, stubStories{})
+
+	got, gotBody := do(t, api, http.MethodGet, "/v1/me/notification-preferences", nil, true)
+	require.Equal(t, http.StatusOK, got.Code)
+	assert.Equal(t, true, gotBody["readings"])
+	assert.Equal(t, true, gotBody["payments"])
+	assert.Equal(t, true, gotBody["maintenance"])
+	assert.Equal(t, true, gotBody["document_deadlines"])
+
+	patched, patchedBody := do(t, api, http.MethodPatch, "/v1/me/notification-preferences", []byte(`{"readings":false}`), true)
+	require.Equal(t, http.StatusOK, patched.Code)
+	assert.Equal(t, false, patchedBody["readings"])
+	assert.Equal(t, true, patchedBody["payments"])
+
+	again, againBody := do(t, api, http.MethodGet, "/v1/me/notification-preferences", nil, true)
+	require.Equal(t, http.StatusOK, again.Code)
+	assert.Equal(t, false, againBody["readings"])
+	assert.Equal(t, true, againBody["payments"])
+
+	noToken, noTokenBody := do(t, api, http.MethodGet, "/v1/me/notification-preferences", nil, false)
+	require.Equal(t, http.StatusUnauthorized, noToken.Code)
+	assert.Equal(t, "unauthorized", noTokenBody["error"].(map[string]any)["code"])
+
+	empty, emptyBody := do(t, api, http.MethodPatch, "/v1/me/notification-preferences", []byte(`null`), true)
+	require.Equal(t, http.StatusBadRequest, empty.Code)
+	assert.Equal(t, "bad_request", emptyBody["error"].(map[string]any)["code"])
 }
 
 func TestInternalErrorDoesNotLeak(t *testing.T) {

@@ -20,3 +20,9 @@ WHERE id = $1 AND status = 'provisioning';
 SELECT id, status
 FROM apartments
 WHERE id = ANY($1::uuid[]) AND status = 'active';
+
+-- name: ListActiveApartmentIDs :many
+SELECT id
+FROM apartments
+WHERE status = 'active'
+ORDER BY id;

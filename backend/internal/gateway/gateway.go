@@ -10,12 +10,14 @@ import (
 	"github.com/caarlos0/env/v11"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/billinggrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/calendargrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/contentgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/httpapi"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/identitygrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/mediagrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/membershipgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/meteringgrpc"
+	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/notificationgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/gateway/internal/adapters/passportgrpc"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/grpcx"
@@ -27,17 +29,19 @@ import (
 const Name = "api-gateway"
 
 type Config struct {
-	ListenAddr         string `env:"LISTEN_ADDR"        envDefault:":8080"`
-	ContentGRPCAddr    string `env:"CONTENT_GRPC_ADDR,required"`
-	IdentityGRPCAddr   string `env:"IDENTITY_GRPC_ADDR,required"`
-	PassportGRPCAddr   string `env:"PASSPORT_GRPC_ADDR,required"`
-	MembershipGRPCAddr string `env:"MEMBERSHIP_GRPC_ADDR,required"`
-	BillingGRPCAddr    string `env:"BILLING_GRPC_ADDR,required"`
-	MeteringGRPCAddr   string `env:"METERING_GRPC_ADDR,required"`
-	MediaGRPCAddr      string `env:"MEDIA_GRPC_ADDR,required"`
-	JWTPublicKey       string `env:"JWT_PUBLIC_KEY,required"`
-	NATSURL            string `env:"NATS_URL,required"`
-	NATSStreamReplicas int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
+	ListenAddr           string `env:"LISTEN_ADDR"        envDefault:":8080"`
+	ContentGRPCAddr      string `env:"CONTENT_GRPC_ADDR,required"`
+	IdentityGRPCAddr     string `env:"IDENTITY_GRPC_ADDR,required"`
+	PassportGRPCAddr     string `env:"PASSPORT_GRPC_ADDR,required"`
+	MembershipGRPCAddr   string `env:"MEMBERSHIP_GRPC_ADDR,required"`
+	BillingGRPCAddr      string `env:"BILLING_GRPC_ADDR,required"`
+	MeteringGRPCAddr     string `env:"METERING_GRPC_ADDR,required"`
+	MediaGRPCAddr        string `env:"MEDIA_GRPC_ADDR,required"`
+	CalendarGRPCAddr     string `env:"CALENDAR_GRPC_ADDR,required"`
+	NotificationGRPCAddr string `env:"NOTIFICATION_GRPC_ADDR,required"`
+	JWTPublicKey         string `env:"JWT_PUBLIC_KEY,required"`
+	NATSURL              string `env:"NATS_URL,required"`
+	NATSStreamReplicas   int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
 }
 
 func Run(ctx context.Context, logger *slog.Logger) error {
@@ -88,6 +92,18 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer func() { _ = mediaConn.Close() }()
 
+	calendarConn, err := grpcx.Dial(cfg.CalendarGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = calendarConn.Close() }()
+
+	notificationConn, err := grpcx.Dial(cfg.NotificationGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = notificationConn.Close() }()
+
 	pub, err := accesstoken.ParsePublicKey([]byte(cfg.JWTPublicKey))
 	if err != nil {
 		return err
@@ -112,6 +128,8 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		billinggrpc.New(billingConn),
 		meteringgrpc.New(meteringConn),
 		mediagrpc.New(mediaConn),
+		calendargrpc.New(calendarConn),
+		notificationgrpc.New(notificationConn),
 	)
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,

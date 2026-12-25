@@ -12,7 +12,8 @@ info:
     (GET /ping everywhere, stories, phone login, apartment
     create/list/get, rooms, appliances, invites, owner transfer,
     co-member removal, tenant-side closure, entitlement, Premium
-    purchase, meters, readings, and object download through api-gateway).
+    purchase, meters, readings, object download, calendar tasks, and
+    notification preferences through api-gateway).
     Every other path below is a contract sketch: api-gateway registers it
     and answers 501 with error.code not_implemented until the domain is
     wired. Protected operations need a bearer access JWT; a missing or
@@ -211,7 +212,9 @@ paths:
       x-implemented: true
       description: |
         identity stores the device token. notification reads tokens at send
-        time. Delivery itself is APNs or FCM, outside this API.
+        time. Delivery itself is APNs or FCM, outside this API. Optional
+        timezone is an IANA name for the device calendar date; omitted keeps
+        the stored value or UTC.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -228,6 +231,11 @@ paths:
                 push_token:
                   type: string
                   minLength: 1
+                timezone:
+                  type: string
+                  minLength: 1
+                  pattern: "^(UTC|GMT|[A-Za-z_]+/[A-Za-z0-9_+\\-]+(/[A-Za-z0-9_+\\-]+)?)$"
+                  description: IANA time zone of the device calendar date.
       responses:
         "204":
           description: The push token is stored for this user and platform.
@@ -737,12 +745,14 @@ paths:
       tags: [calendar]
       operationId: listTasks
       summary: List calendar tasks
+      x-implemented: true
       description: |
-        Not implemented. A reading task stays open until that meter has a
-        current reading for the month. A payment task stays open until the
-        month is closed. Other meters are left alone. The task can still be
-        visible while reading.committed is in flight. A later month sweep
-        closes it.
+        A reading task stays open until that meter has a current reading for
+        the month. A payment task stays open until the month is closed. Other
+        meters are left alone. The task can still be visible while
+        reading.committed is in flight. A later month sweep closes it.
+        Monthly reading and payment tasks are due on the last calendar day
+        of that month.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - name: month
@@ -753,7 +763,7 @@ paths:
             $ref: "#/components/schemas/Month"
       responses:
         "200":
-          description: Not implemented.
+          description: Tasks of the requested month, including closed ones.
           content:
             application/json:
               schema:
@@ -764,18 +774,23 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
     post:
       tags: [calendar]
       operationId: createMaintenanceTask
       summary: Add a maintenance task
+      x-implemented: true
       description: |
-        Not implemented. Caller supplies a title and a due date. The task is
-        visible to both sides when a second side exists. Completing it is the
-        fact maintenance.completed.
+        Caller supplies a title and a due date. The task is visible to both
+        sides when a second side exists. Completing it is the fact
+        maintenance.completed and is not an operation of this draft.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -789,20 +804,25 @@ paths:
               properties:
                 title:
                   type: string
+                  minLength: 1
                 due_on:
                   type: string
                   format: date
       responses:
         "201":
-          description: Not implemented.
+          description: The maintenance task is stored.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -1367,14 +1387,14 @@ paths:
       tags: [notification]
       operationId: getNotificationPreferences
       summary: Read push type switches
+      x-implemented: true
       description: |
-        Not implemented. Types are readings, payments, maintenance, and
-        document deadlines. A new user has all four on. At most one push per
-        user, task, local due day, and type. Turning a type off leaves the
-        calendar task in place.
+        Types are readings, payments, maintenance, and document deadlines. A
+        new user has all four on. At most one push per user, task, local due
+        day, and type. Turning a type off leaves the calendar task in place.
       responses:
         "200":
-          description: Not implemented.
+          description: The four type switches of the caller.
           content:
             application/json:
               schema:
@@ -1385,7 +1405,8 @@ paths:
       tags: [notification]
       operationId: updateNotificationPreferences
       summary: Change push type switches
-      description: Not implemented. Each type is independent. Omitted fields stay as they are.
+      x-implemented: true
+      description: Each type is independent. Omitted fields stay as they are.
       requestBody:
         required: true
         content:
@@ -1394,11 +1415,13 @@ paths:
               $ref: "#/components/schemas/NotificationPreferences"
       responses:
         "200":
-          description: Not implemented.
+          description: The four type switches after the patch.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotificationPreferences"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -2009,16 +2032,20 @@ components:
           description: Monthly Premium price. This draft uses 299 RUB.
     NotificationPreferences:
       type: object
-      description: Omitted fields on PATCH stay unchanged. A new user has all four enabled.
+      description: Omitted or null fields on PATCH stay unchanged. A new user has all four enabled.
       properties:
         readings:
           type: boolean
+          nullable: true
         payments:
           type: boolean
+          nullable: true
         maintenance:
           type: boolean
+          nullable: true
         document_deadlines:
           type: boolean
+          nullable: true
     StoryId:
       type: string
       enum: [utilities, electricity_modes, insurance, registration]

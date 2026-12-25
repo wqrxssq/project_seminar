@@ -20,7 +20,7 @@ type fakeStore struct {
 	sessions map[domain.SessionID]app.SessionRecord
 	byHash   map[string]domain.SessionID
 	byPrev   map[string]domain.SessionID
-	devices  map[string]string
+	devices  map[string]app.DeviceRecord
 	nextUser int
 	nextSess int
 }
@@ -33,7 +33,7 @@ func newFakeStore() *fakeStore {
 		sessions: map[domain.SessionID]app.SessionRecord{},
 		byHash:   map[string]domain.SessionID{},
 		byPrev:   map[string]domain.SessionID{},
-		devices:  map[string]string{},
+		devices:  map[string]app.DeviceRecord{},
 	}
 }
 
@@ -204,11 +204,35 @@ func (s *fakeStore) RevokeSession(_ context.Context, id domain.SessionID, userID
 	return nil
 }
 
-func (s *fakeStore) UpsertDevice(_ context.Context, userID domain.UserID, platform domain.Platform, pushToken string, _ time.Time) error {
+func (s *fakeStore) UpsertDevice(_ context.Context, userID domain.UserID, platform domain.Platform, pushToken, timezone string, at time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.devices[string(userID)+"/"+string(platform)] = pushToken
+	s.devices[string(userID)+"/"+string(platform)] = app.DeviceRecord{
+		UserID: userID, Platform: platform, PushToken: pushToken, Timezone: timezone, UpdatedAt: at,
+	}
 	return nil
+}
+
+func (s *fakeStore) GetDevice(_ context.Context, userID domain.UserID, platform domain.Platform) (app.DeviceRecord, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	got, ok := s.devices[string(userID)+"/"+string(platform)]
+	if !ok {
+		return app.DeviceRecord{}, app.ErrNotFound
+	}
+	return got, nil
+}
+
+func (s *fakeStore) ListUserDevices(_ context.Context, userID domain.UserID) ([]app.DeviceRecord, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]app.DeviceRecord, 0)
+	for _, rec := range s.devices {
+		if rec.UserID == userID {
+			out = append(out, rec)
+		}
+	}
+	return out, nil
 }
 
 func (s *fakeStore) clone() *fakeStore {

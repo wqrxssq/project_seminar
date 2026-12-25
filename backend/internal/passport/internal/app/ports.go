@@ -15,6 +15,7 @@ type Store interface {
 	Activate(ctx context.Context, id domain.ApartmentID) error
 	DeleteProvisioning(ctx context.Context, id domain.ApartmentID) error
 	ListActiveByIDs(ctx context.Context, ids []domain.ApartmentID) ([]domain.Apartment, error)
+	ListActiveIDs(ctx context.Context) ([]domain.ApartmentID, error)
 	InsertRoom(ctx context.Context, room domain.Room) error
 	GetRoom(ctx context.Context, apartmentID domain.ApartmentID, roomID domain.RoomID) (domain.Room, error)
 	UpdateRoom(ctx context.Context, room domain.Room) error

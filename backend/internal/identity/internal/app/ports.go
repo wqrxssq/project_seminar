@@ -90,7 +90,18 @@ type LoginStore interface {
 	RotateSessionRefresh(ctx context.Context, id domain.SessionID, newHash, expectedHash string, expiresAt time.Time) error
 	RevokeSession(ctx context.Context, id domain.SessionID, userID domain.UserID, at time.Time) error
 
-	UpsertDevice(ctx context.Context, userID domain.UserID, platform domain.Platform, pushToken string, at time.Time) error
+	UpsertDevice(ctx context.Context, userID domain.UserID, platform domain.Platform, pushToken, timezone string, at time.Time) error
+	GetDevice(ctx context.Context, userID domain.UserID, platform domain.Platform) (DeviceRecord, error)
+	ListUserDevices(ctx context.Context, userID domain.UserID) ([]DeviceRecord, error)
+}
+
+// DeviceRecord is a stored push token and the device calendar zone.
+type DeviceRecord struct {
+	UserID    domain.UserID
+	Platform  domain.Platform
+	PushToken string
+	Timezone  string
+	UpdatedAt time.Time
 }
 
 // TxManager runs fn in one database transaction.

@@ -114,7 +114,14 @@ func (s *Server) ListMembers(ctx context.Context, req *membershipv1.ListMembersR
 			Owner:  row.Owner,
 		})
 	}
-	return &membershipv1.ListMembersResponse{Members: out}, nil
+	generation, err := s.listMem.TenantGeneration(ctx, req.GetApartmentId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "ListMembers", err)
+	}
+	return &membershipv1.ListMembersResponse{
+		Members:          out,
+		TenantGeneration: int32(generation), //nolint:gosec // generation starts at 1 and grows slowly
+	}, nil
 }
 
 func (s *Server) CreateInvite(ctx context.Context, req *membershipv1.CreateInviteRequest) (*membershipv1.CreateInviteResponse, error) {

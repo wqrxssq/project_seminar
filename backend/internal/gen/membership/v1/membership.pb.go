@@ -371,10 +371,12 @@ func (x *ListMembersRequest) GetApartmentId() string {
 }
 
 type ListMembersResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Members       []*Member              `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Members []*Member              `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	// tenant_generation is the current tenant-side occupancy. Missing side is 1.
+	TenantGeneration int32 `protobuf:"varint,2,opt,name=tenant_generation,json=tenantGeneration,proto3" json:"tenant_generation,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListMembersResponse) Reset() {
@@ -412,6 +414,13 @@ func (x *ListMembersResponse) GetMembers() []*Member {
 		return x.Members
 	}
 	return nil
+}
+
+func (x *ListMembersResponse) GetTenantGeneration() int32 {
+	if x != nil {
+		return x.TenantGeneration
+	}
+	return 0
 }
 
 type Membership struct {
@@ -1069,9 +1078,10 @@ const file_membership_v1_membership_proto_rawDesc = "" +
 	"\x1aListUserApartmentsResponse\x12;\n" +
 	"\vmemberships\x18\x01 \x03(\v2\x19.membership.v1.MembershipR\vmemberships\"7\n" +
 	"\x12ListMembersRequest\x12!\n" +
-	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\"F\n" +
+	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\"s\n" +
 	"\x13ListMembersResponse\x12/\n" +
-	"\amembers\x18\x01 \x03(\v2\x15.membership.v1.MemberR\amembers\"Y\n" +
+	"\amembers\x18\x01 \x03(\v2\x15.membership.v1.MemberR\amembers\x12+\n" +
+	"\x11tenant_generation\x18\x02 \x01(\x05R\x10tenantGeneration\"Y\n" +
 	"\n" +
 	"Membership\x12!\n" +
 	"\fapartment_id\x18\x01 \x01(\tR\vapartmentId\x12\x12\n" +

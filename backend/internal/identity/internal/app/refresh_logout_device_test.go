@@ -107,16 +107,48 @@ func TestPutDeviceUpsertsToken(t *testing.T) {
 	require.NoError(t, err)
 
 	uc := app.NewPutDevice(store, frozenClock{now: time.Now().UTC()})
-	require.NoError(t, uc.Handle(t.Context(), string(user.ID), "ios", "push-1"))
-	require.NoError(t, uc.Handle(t.Context(), string(user.ID), "ios", "push-2"))
-	assert.Equal(t, "push-2", store.devices[string(user.ID)+"/ios"])
+	require.NoError(t, uc.Handle(t.Context(), string(user.ID), "ios", "push-1", ""))
+	require.NoError(t, uc.Handle(t.Context(), string(user.ID), "ios", "push-2", "Europe/Moscow"))
+	got := store.devices[string(user.ID)+"/ios"]
+	assert.Equal(t, "push-2", got.PushToken)
+	assert.Equal(t, "Europe/Moscow", got.Timezone)
+
+	require.NoError(t, uc.Handle(t.Context(), string(user.ID), "ios", "push-3", ""))
+	kept := store.devices[string(user.ID)+"/ios"]
+	assert.Equal(t, "push-3", kept.PushToken)
+	assert.Equal(t, "Europe/Moscow", kept.Timezone)
 }
 
 func TestPutDeviceRejectsUnknownUser(t *testing.T) {
 	t.Parallel()
 	uc := app.NewPutDevice(newFakeStore(), frozenClock{now: time.Now().UTC()})
-	err := uc.Handle(t.Context(), "11111111-1111-4111-8111-111111111111", "ios", "push")
+	err := uc.Handle(t.Context(), "11111111-1111-4111-8111-111111111111", "ios", "push", "")
 	require.ErrorIs(t, err, app.ErrUserNotFound)
+}
+
+func TestPutDeviceRejectsBadTimezone(t *testing.T) {
+	t.Parallel()
+	store, _ := loginOnce(t)
+	user, err := store.GetUserByPhone(t.Context(), "+79991234567")
+	require.NoError(t, err)
+	uc := app.NewPutDevice(store, frozenClock{now: time.Now().UTC()})
+	err = uc.Handle(t.Context(), string(user.ID), "ios", "push", "Not/AZone")
+	require.ErrorIs(t, err, domain.ErrInvalidTimezone)
+}
+
+func TestListUserDevicesReturnsStoredTokens(t *testing.T) {
+	t.Parallel()
+	store, _ := loginOnce(t)
+	user, err := store.GetUserByPhone(t.Context(), "+79991234567")
+	require.NoError(t, err)
+	put := app.NewPutDevice(store, frozenClock{now: time.Now().UTC()})
+	require.NoError(t, put.Handle(t.Context(), string(user.ID), "android", "fcm-1", "UTC"))
+
+	got, err := app.NewListUserDevices(store).Handle(t.Context(), string(user.ID))
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "fcm-1", got[0].PushToken)
+	assert.Equal(t, domain.PlatformAndroid, got[0].Platform)
 }
 
 func loginOnce(t *testing.T) (*fakeStore, app.SessionTokens) {

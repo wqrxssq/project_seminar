@@ -12,6 +12,9 @@ service IdentityService {
   rpc RefreshSession(RefreshSessionRequest) returns (RefreshSessionResponse);
   rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
   rpc PutDevice(PutDeviceRequest) returns (PutDeviceResponse);
+  // ListUserDevices returns the stored devices of one user. Notification
+  // reads tokens at send time. The response is internal gRPC, not public HTTP.
+  rpc ListUserDevices(ListUserDevicesRequest) returns (ListUserDevicesResponse);
 }
 
 message IssueAccessTokenRequest {
@@ -61,6 +64,22 @@ message PutDeviceRequest {
   string user_id = 1;
   string platform = 2;
   string push_token = 3;
+  // timezone is an optional IANA name. Empty keeps the stored value or UTC.
+  string timezone = 4;
 }
 
 message PutDeviceResponse {}
+
+message ListUserDevicesRequest {
+  string user_id = 1;
+}
+
+message ListUserDevicesResponse {
+  repeated Device devices = 1;
+}
+
+message Device {
+  string platform = 1;
+  string push_token = 2;
+  string timezone = 3;
+}

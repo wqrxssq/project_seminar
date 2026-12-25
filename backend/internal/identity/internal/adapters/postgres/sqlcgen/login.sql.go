@@ -33,7 +33,7 @@ func (q *Queries) ConsumeSignInCode(ctx context.Context, arg ConsumeSignInCodePa
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT user_id, platform, push_token, updated_at
+SELECT user_id, platform, push_token, timezone, updated_at
 FROM devices
 WHERE user_id = $1 AND platform = $2
 `
@@ -43,13 +43,22 @@ type GetDeviceParams struct {
 	Platform string
 }
 
-func (q *Queries) GetDevice(ctx context.Context, arg GetDeviceParams) (Device, error) {
+type GetDeviceRow struct {
+	UserID    uuid.UUID
+	Platform  string
+	PushToken string
+	Timezone  string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) GetDevice(ctx context.Context, arg GetDeviceParams) (GetDeviceRow, error) {
 	row := q.db.QueryRow(ctx, getDevice, arg.UserID, arg.Platform)
-	var i Device
+	var i GetDeviceRow
 	err := row.Scan(
 		&i.UserID,
 		&i.Platform,
 		&i.PushToken,
+		&i.Timezone,
 		&i.UpdatedAt,
 	)
 	return i, err
@@ -266,6 +275,47 @@ func (q *Queries) InsertUser(ctx context.Context, phone string) (User, error) {
 	return i, err
 }
 
+const listUserDevices = `-- name: ListUserDevices :many
+SELECT user_id, platform, push_token, timezone, updated_at
+FROM devices
+WHERE user_id = $1
+ORDER BY updated_at DESC, platform
+`
+
+type ListUserDevicesRow struct {
+	UserID    uuid.UUID
+	Platform  string
+	PushToken string
+	Timezone  string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ListUserDevices(ctx context.Context, userID uuid.UUID) ([]ListUserDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listUserDevices, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUserDevicesRow
+	for rows.Next() {
+		var i ListUserDevicesRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Platform,
+			&i.PushToken,
+			&i.Timezone,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const revokeSession = `-- name: RevokeSession :execrows
 UPDATE sessions
 SET revoked_at = $2
@@ -315,10 +365,11 @@ func (q *Queries) RotateSessionRefresh(ctx context.Context, arg RotateSessionRef
 }
 
 const upsertDevice = `-- name: UpsertDevice :exec
-INSERT INTO devices (user_id, platform, push_token, updated_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO devices (user_id, platform, push_token, timezone, updated_at)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id, platform) DO UPDATE SET
     push_token = EXCLUDED.push_token,
+    timezone = EXCLUDED.timezone,
     updated_at = EXCLUDED.updated_at
 `
 
@@ -326,6 +377,7 @@ type UpsertDeviceParams struct {
 	UserID    uuid.UUID
 	Platform  string
 	PushToken string
+	Timezone  string
 	UpdatedAt time.Time
 }
 
@@ -334,6 +386,7 @@ func (q *Queries) UpsertDevice(ctx context.Context, arg UpsertDeviceParams) erro
 		arg.UserID,
 		arg.Platform,
 		arg.PushToken,
+		arg.Timezone,
 		arg.UpdatedAt,
 	)
 	return err

@@ -7,6 +7,8 @@ service PassportService {
   rpc CreateApartment(CreateApartmentRequest) returns (CreateApartmentResponse);
   rpc ListApartments(ListApartmentsRequest) returns (ListApartmentsResponse);
   rpc GetApartment(GetApartmentRequest) returns (GetApartmentResponse);
+  // ListActiveApartmentIDs is the internal catalog calendar sweeps. Gateway does not expose it.
+  rpc ListActiveApartmentIDs(ListActiveApartmentIDsRequest) returns (ListActiveApartmentIDsResponse);
   rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
   rpc UpdateRoom(UpdateRoomRequest) returns (UpdateRoomResponse);
   rpc CreateAppliance(CreateApplianceRequest) returns (CreateApplianceResponse);
@@ -37,6 +39,12 @@ message GetApartmentRequest {
 
 message GetApartmentResponse {
   Apartment apartment = 1;
+}
+
+message ListActiveApartmentIDsRequest {}
+
+message ListActiveApartmentIDsResponse {
+  repeated string apartment_ids = 1;
 }
 
 message Apartment {

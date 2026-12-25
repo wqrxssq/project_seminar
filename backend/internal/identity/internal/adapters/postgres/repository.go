@@ -234,7 +234,7 @@ func (r *Repository) RevokeSession(ctx context.Context, id domain.SessionID, use
 	return nil
 }
 
-func (r *Repository) UpsertDevice(ctx context.Context, userID domain.UserID, platform domain.Platform, pushToken string, at time.Time) error {
+func (r *Repository) UpsertDevice(ctx context.Context, userID domain.UserID, platform domain.Platform, pushToken, timezone string, at time.Time) error {
 	uid, err := uuid.Parse(string(userID))
 	if err != nil {
 		return fmt.Errorf("parse user id: %w", err)
@@ -243,12 +243,54 @@ func (r *Repository) UpsertDevice(ctx context.Context, userID domain.UserID, pla
 		UserID:    uid,
 		Platform:  string(platform),
 		PushToken: pushToken,
+		Timezone:  timezone,
 		UpdatedAt: at,
 	})
 	if err != nil {
 		return fmt.Errorf("upsert device: %w", err)
 	}
 	return nil
+}
+
+func (r *Repository) GetDevice(ctx context.Context, userID domain.UserID, platform domain.Platform) (app.DeviceRecord, error) {
+	uid, err := uuid.Parse(string(userID))
+	if err != nil {
+		return app.DeviceRecord{}, fmt.Errorf("parse user id: %w", err)
+	}
+	row, err := r.queries(ctx).GetDevice(ctx, sqlcgen.GetDeviceParams{UserID: uid, Platform: string(platform)})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return app.DeviceRecord{}, app.ErrNotFound
+	}
+	if err != nil {
+		return app.DeviceRecord{}, fmt.Errorf("get device: %w", err)
+	}
+	return deviceFromRow(row.UserID, row.Platform, row.PushToken, row.Timezone, row.UpdatedAt), nil
+}
+
+func (r *Repository) ListUserDevices(ctx context.Context, userID domain.UserID) ([]app.DeviceRecord, error) {
+	uid, err := uuid.Parse(string(userID))
+	if err != nil {
+		return nil, fmt.Errorf("parse user id: %w", err)
+	}
+	rows, err := r.queries(ctx).ListUserDevices(ctx, uid)
+	if err != nil {
+		return nil, fmt.Errorf("list devices: %w", err)
+	}
+	out := make([]app.DeviceRecord, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, deviceFromRow(row.UserID, row.Platform, row.PushToken, row.Timezone, row.UpdatedAt))
+	}
+	return out, nil
+}
+
+func deviceFromRow(userID uuid.UUID, platform, pushToken, timezone string, updatedAt time.Time) app.DeviceRecord {
+	return app.DeviceRecord{
+		UserID:    domain.UserID(userID.String()),
+		Platform:  domain.Platform(platform),
+		PushToken: pushToken,
+		Timezone:  timezone,
+		UpdatedAt: updatedAt,
+	}
 }
 
 func signInFromRow(

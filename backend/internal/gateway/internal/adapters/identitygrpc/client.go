@@ -80,13 +80,14 @@ func (c *Client) RevokeSession(ctx context.Context, userID, sessionID string) er
 	return mapErr(err)
 }
 
-func (c *Client) PutDevice(ctx context.Context, userID, platform, pushToken string) error {
+func (c *Client) PutDevice(ctx context.Context, userID, platform, pushToken, timezone string) error {
 	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
 	defer cancel()
 	_, err := c.api.PutDevice(ctx, &identityv1.PutDeviceRequest{
 		UserId:    userID,
 		Platform:  platform,
 		PushToken: pushToken,
+		Timezone:  timezone,
 	})
 	return mapErr(err)
 }

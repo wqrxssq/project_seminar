@@ -121,6 +121,21 @@ func (s *memStore) DeleteProvisioning(ctx context.Context, id domain.ApartmentID
 	return nil
 }
 
+func (s *memStore) ListActiveIDs(ctx context.Context) ([]domain.ApartmentID, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]domain.ApartmentID, 0, len(s.rows))
+	for id, apt := range s.rows {
+		if apt.Status == domain.StatusActive {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
 func (s *memStore) ListActiveByIDs(ctx context.Context, ids []domain.ApartmentID) ([]domain.Apartment, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

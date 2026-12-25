@@ -113,6 +113,18 @@ func (r *Repository) ListActiveByIDs(ctx context.Context, ids []domain.Apartment
 	return out, nil
 }
 
+func (r *Repository) ListActiveIDs(ctx context.Context) ([]domain.ApartmentID, error) {
+	rows, err := r.queries(ctx).ListActiveApartmentIDs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list active apartment ids: %w", err)
+	}
+	out := make([]domain.ApartmentID, 0, len(rows))
+	for _, id := range rows {
+		out = append(out, domain.ApartmentID(id.String()))
+	}
+	return out, nil
+}
+
 func apartmentFromRow(id uuid.UUID, status string) (domain.Apartment, error) {
 	st, err := domain.ParseStatus(status)
 	if err != nil {

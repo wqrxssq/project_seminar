@@ -62,8 +62,15 @@ func TestLoginStoreRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, session.ID, prev.ID)
 
-	require.NoError(t, repo.UpsertDevice(t.Context(), user.ID, domain.PlatformIOS, "token-1", now))
-	require.NoError(t, repo.UpsertDevice(t.Context(), user.ID, domain.PlatformIOS, "token-2", now))
+	require.NoError(t, repo.UpsertDevice(t.Context(), user.ID, domain.PlatformIOS, "token-1", "UTC", now))
+	require.NoError(t, repo.UpsertDevice(t.Context(), user.ID, domain.PlatformIOS, "token-2", "Europe/Moscow", now))
+	device, err := repo.GetDevice(t.Context(), user.ID, domain.PlatformIOS)
+	require.NoError(t, err)
+	assert.Equal(t, "token-2", device.PushToken)
+	assert.Equal(t, "Europe/Moscow", device.Timezone)
+	listed, err := repo.ListUserDevices(t.Context(), user.ID)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
 }
 
 func TestConsumeSignInCodeIsSingleUse(t *testing.T) {
