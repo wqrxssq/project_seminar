@@ -6,14 +6,14 @@ alwaysApply: false
 
 # Мобильный клиент (Expo)
 
-ADR: `.cursor/docs/adr/0004-mobile-expo.md`. Стек: Expo SDK (последний stable), Expo Router, TypeScript strict, pnpm, EAS.
+ADR: `.cursor/docs/adr/0004-mobile-expo.md`, генератор клиента — `0015-openapi-client-orval.md`. Стек: Expo SDK (последний stable), Expo Router, TypeScript strict, pnpm, EAS.
 
 ## Структура `mobile/`
 
 ```
 src/app/            # Expo Router: только маршруты, тонкие файлы, импортируют экран из features
 src/features/<f>/   # screens/ components/ api.ts schemas.ts __tests__/ (файлы в kebab-case)
-src/api/generated/  # клиент из backend/api/openapi.yaml — НЕ РЕДАКТИРОВАТЬ (генератор выбирает ADR пункта M1)
+src/api/generated/  # orval из backend/api/openapi.yaml (`pnpm gen:api`) — НЕ РЕДАКТИРОВАТЬ (ADR 0015)
 src/api/client.ts   # fetch-клиент + query-keys
 src/services/       # push, purchases (RevenueCat), media: за интерфейсом, со stub для web/jest
 src/stores/         # zustand: только клиентское состояние (сессия, настройки)
@@ -27,7 +27,7 @@ src/shared/         # ui/, theme/tokens.ts, i18n/ru.json, lib/
 - Для линта и формата: ESLint flat config (`eslint-config-expo`) и Prettier. `pnpm check` (typecheck, lint, format, jest) запускается перед коммитом, в lefthook и в CI.
 - Серверные данные берутся только через TanStack Query. Zustand не хранит копии ответов сервера.
 - Формы: react-hook-form и zod. Схема лежит рядом с фичей.
-- API-клиент генерируй через `pnpm gen:api`. CI падает, если сгенерированный клиент отличается от закоммиченного.
+- API-клиент генерируй через `pnpm gen:api` (orval 8.55.0, `client: 'fetch'`, ADR 0015). CI падает, если сгенерированный клиент отличается от закоммиченного.
 - Стили берутся только из `shared/theme/tokens.ts`: без «сырых» hex и магических чисел.
 - Строки интерфейса на русском, через i18next и `ru.json`, с русскими plural-формами. Даты и деньги форматируй через `Intl` с локалью `ru-RU`.
 - Доступность: у нажимаемых элементов есть `accessibilityRole` и `accessibilityLabel`, зона касания не меньше 44pt. Тесты ищут элементы по роли и подписи.

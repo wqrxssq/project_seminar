@@ -29,6 +29,7 @@ updates:
       - dependency-name: "expo-router"
       - dependency-name: "expo-splash-screen"
       - dependency-name: "expo-status-bar"
+      - dependency-name: "expo-secure-store"
       - dependency-name: "expo-system-ui"
       - dependency-name: "jest-expo"
       - dependency-name: "eslint-config-expo"

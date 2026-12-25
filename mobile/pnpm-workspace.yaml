@@ -6,6 +6,8 @@ pmOnFail: ignore
 allowBuilds:
   # Ships prebuilt binaries; the install script only rebuilds from source.
   '@parcel/watcher': false
+  # orval depends on esbuild; its postinstall unpacks the platform binary.
+  esbuild: true
 
 overrides:
   # react-native-worklets peers on '*', which resolves to a newer React Native

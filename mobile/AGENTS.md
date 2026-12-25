@@ -1,6 +1,6 @@
 # AGENTS.md — мобильный клиент
 
-Expo SDK 58, Expo Router, TypeScript strict, pnpm. Правила — `.cursor/rules/30-mobile.mdc`, решения — ADR 0004 и 0007, проверка UI — `40-ui-verification.mdc`.
+Expo SDK 58, Expo Router, TypeScript strict, pnpm. Правила — `.cursor/rules/30-mobile.mdc`, решения — ADR 0004, 0007 и 0015, проверка UI — `40-ui-verification.mdc`.
 
 ## Expo меняется каждый SDK — не верь памяти
 

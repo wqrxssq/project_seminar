@@ -109,6 +109,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: mobile/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: pnpm gen:api
+      - name: generated client matches openapi
+        run: git diff --exit-code -- src/api/generated
       - run: pnpm check
       - run: pnpm doctor:expo
       - name: web bundle builds

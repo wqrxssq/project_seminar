@@ -162,6 +162,6 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		Service: Name,
 		Addr:    cfg.ListenAddr,
 		Routes:  httpapi.NewHandler(api, accesstoken.NewParser(pub), store, logger),
-		Wrap:    httpapi.JSONErrors,
+		Wrap:    httpapi.Wrap,
 	})
 }
