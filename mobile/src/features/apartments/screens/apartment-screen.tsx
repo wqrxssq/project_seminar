@@ -183,6 +183,17 @@ export function ApartmentScreen() {
               </Pressable>
             </Link>
           ) : null}
+          {apartmentId ? (
+            <Link href={`/apartments/${apartmentId}/documents`} asChild>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t('apartments.openDocuments')}
+                style={styles.link}
+              >
+                <Text variant="link">{t('apartments.openDocuments')}</Text>
+              </Pressable>
+            </Link>
+          ) : null}
 
           <Text variant="title" accessibilityRole="header">
             {t('apartments.roomsTitle')}

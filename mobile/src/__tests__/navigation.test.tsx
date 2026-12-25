@@ -4,6 +4,7 @@ import RootLayout from '@/app/_layout';
 import Apartment from '@/app/apartments/[apartmentId]';
 import Calendar from '@/app/apartments/[apartmentId]/calendar';
 import Payment from '@/app/apartments/[apartmentId]/payments';
+import Documents from '@/app/apartments/[apartmentId]/documents';
 import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Index from '@/app/index';
 import NotFound from '@/app/+not-found';
@@ -22,6 +23,7 @@ const routes = {
   'apartments/[apartmentId]': Apartment,
   'apartments/[apartmentId]/calendar': Calendar,
   'apartments/[apartmentId]/payments': Payment,
+  'apartments/[apartmentId]/documents': Documents,
   'apartments/[apartmentId]/meters/[meterId]': MeterReading,
   'sign-in': SignIn,
   verify: Verify,
@@ -92,6 +94,13 @@ describe('navigation', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Платёж' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps unsigned users off a documents screen', async () => {
+    await renderApp('/apartments/11111111-1111-4111-8111-111111111111/documents');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Документы' })).not.toBeOnTheScreen();
   });
 
   it('keeps unsigned users off a meter reading screen', async () => {
