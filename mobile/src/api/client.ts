@@ -22,4 +22,5 @@ export const queryKeys = {
   invite: (code: string) => ['invites', code] as const,
   entitlement: ['entitlement'] as const,
   sessionUser: ['session', 'user'] as const,
+  landlordBoard: (month: string) => ['landlord', 'apartments', month] as const,
 };

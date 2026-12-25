@@ -164,6 +164,7 @@ export function MeterReadingScreen() {
           queryKey: queryKeys.reading(apartmentId, meterId, reading.month),
         }),
         queryClient.invalidateQueries({ queryKey: queryKeys.tasks(apartmentId, reading.month) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.landlordBoard(reading.month) }),
         reading.photo_object_id
           ? queryClient.invalidateQueries({ queryKey: queryKeys.object(reading.photo_object_id) })
           : Promise.resolve(),
