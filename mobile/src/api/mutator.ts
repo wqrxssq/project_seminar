@@ -23,8 +23,14 @@ function requestUrl(url: string): URL {
   return new URL(url, getApiBaseUrl());
 }
 
-function isRefreshRequest(url: string): boolean {
-  return requestUrl(url).pathname === '/v1/auth/sessions/refresh';
+// Public auth 401 means a bad OTP or refresh body, not an expired access JWT.
+function isPublicAuthRequest(url: string): boolean {
+  const path = requestUrl(url).pathname;
+  return (
+    path === '/v1/auth/codes' ||
+    path === '/v1/auth/sessions' ||
+    path === '/v1/auth/sessions/refresh'
+  );
 }
 
 function methodOf(options?: RequestInit): string {
@@ -113,7 +119,7 @@ async function refreshSessionOnce(): Promise<boolean> {
 export async function apiFetch<T>(url: string, options?: RequestInit): Promise<FetchEnvelope<T>> {
   const firstOptions = await authorizedOptions(options);
   const first = await fetch(url, firstOptions);
-  if (first.status !== 401 || isRefreshRequest(url)) {
+  if (first.status !== 401 || isPublicAuthRequest(url)) {
     return envelope<T>(first);
   }
   const refreshed = await refreshSessionOnce();
