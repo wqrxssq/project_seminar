@@ -2,7 +2,7 @@
 
 - Ветка: `feat/platform-prod-profile`
 - Шаг roadmap: R9.4
-- Статус: done
+- Статус: in progress
 - Требования: R9.4 roadmap; локальный compose и e2e остаются на draft-секретах и `*_STUB_DEBUG`
 
 План живой: обновляй его после каждого шага. Новый агент без истории чата должен продолжить работу только по этому файлу.
@@ -61,6 +61,7 @@
 ## Surprises & Discoveries
 
 - 2026-12-25 — JWT в compose приходит с переводами строк YAML `|`. Сравнение draft-ключа идёт по разобранным байтам Ed25519, не по сырому PEM.
+- 2026-12-25 — verifier: `url.Parse` пропускал draft-пароль в keyword и query DSN. Пароль теперь читается `pgx.ParseConfig`, как `postgres.Connect`.
 
 ## Decision Log
 
@@ -68,6 +69,7 @@
 - 2026-12-25 — общая проверка в `platform/profile`, вызов из `process.Main` и из каждого `Run`. Сервисы друг друга не импортируют. `healthcheck` проверку не гоняет: Docker HEALTHCHECK только бьёт `/ping`.
 - 2026-12-25 — в production отвергаются только пункты R9.4: `*_STUB_DEBUG`, draft JWT (private и public), пароли Postgres compose, `OTP_PEPPER`, ключи S3. Живые SMS/store/push остаются пунктами P.
 - 2026-12-25 — compose явно получает `APP_ENV=local`. Настоящие секреты не коммитятся. ADR 0018: переключатель профиля — архитектурное решение.
+- 2026-12-25 — `DATABASE_URL` разбирается `pgx.ParseConfig`, не `url.Parse`. Иначе keyword и query DSN с draft-паролем проходили production. OTP/S3 сравниваются после `TrimSpace`. ADR 0018 не переписывается.
 
 ## Outcomes & Retrospective
 

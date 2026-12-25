@@ -7,10 +7,11 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/wqrxssq/project_seminar/backend/internal/platform/accesstoken"
 )
@@ -90,13 +91,13 @@ func checkProduction() error {
 	if isDraftPublicKey(os.Getenv("JWT_PUBLIC_KEY")) {
 		errs = append(errs, errors.New("JWT_PUBLIC_KEY is a draft compose key"))
 	}
-	if os.Getenv("OTP_PEPPER") == draftOTPPepper {
+	if strings.TrimSpace(os.Getenv("OTP_PEPPER")) == draftOTPPepper {
 		errs = append(errs, errors.New("OTP_PEPPER is a draft compose value"))
 	}
-	if os.Getenv("S3_ACCESS_KEY") == draftS3AccessKey {
+	if strings.TrimSpace(os.Getenv("S3_ACCESS_KEY")) == draftS3AccessKey {
 		errs = append(errs, errors.New("S3_ACCESS_KEY is a draft compose value"))
 	}
-	if os.Getenv("S3_SECRET_KEY") == draftS3SecretKey {
+	if strings.TrimSpace(os.Getenv("S3_SECRET_KEY")) == draftS3SecretKey {
 		errs = append(errs, errors.New("S3_SECRET_KEY is a draft compose value"))
 	}
 	if isDraftPostgresPassword(os.Getenv("POSTGRES_PASSWORD")) {
@@ -115,7 +116,7 @@ func stubDebugErrors() []error {
 		if !ok || !strings.HasSuffix(key, "_STUB_DEBUG") {
 			continue
 		}
-		on, err := strconv.ParseBool(value)
+		on, err := strconv.ParseBool(strings.TrimSpace(value))
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s is not a boolean", key))
 			continue
@@ -128,20 +129,20 @@ func stubDebugErrors() []error {
 }
 
 func isDraftPostgresPassword(password string) bool {
-	_, ok := draftPostgresPasswords[password]
+	_, ok := draftPostgresPasswords[strings.TrimSpace(password)]
 	return ok
 }
 
 func databasePassword(dsn string) (string, bool) {
-	if dsn == "" {
+	if strings.TrimSpace(dsn) == "" {
 		return "", false
 	}
-	u, err := url.Parse(dsn)
-	if err != nil || u.User == nil {
+	// Same parser as postgres.Connect: URL, query password, and keyword DSNs.
+	cfg, err := pgx.ParseConfig(dsn)
+	if err != nil || cfg.Password == "" {
 		return "", false
 	}
-	password, ok := u.User.Password()
-	return password, ok
+	return cfg.Password, true
 }
 
 func isDraftPrivateKey(pem string) bool {

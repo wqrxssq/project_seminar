@@ -135,6 +135,63 @@ func TestCheckRejectsUnknownEnvEvenWithDrafts(t *testing.T) {
 	assert.Contains(t, err.Error(), "APP_ENV")
 }
 
+func TestCheckRejectsDraftPasswordInKeywordAndQueryDSN(t *testing.T) {
+	cases := []struct {
+		name string
+		dsn  string
+	}{
+		{
+			name: "keyword",
+			dsn:  "host=content-db port=5432 user=content password=content-draft dbname=content sslmode=disable",
+		},
+		{
+			name: "query",
+			dsn:  "postgres://content@content-db:5432/content?password=content-draft&sslmode=disable",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			isolate(t)
+			t.Setenv("APP_ENV", profile.Production)
+			t.Setenv("DATABASE_URL", tc.dsn)
+
+			err := profile.Check()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "DATABASE_URL")
+			assert.NotContains(t, err.Error(), "content-draft")
+		})
+	}
+}
+
+func TestCheckRejectsDraftSecretsWithSurroundingWhitespace(t *testing.T) {
+	isolate(t)
+	t.Setenv("APP_ENV", profile.Production)
+	t.Setenv("OTP_PEPPER", "  identity-otp-draft\n")
+	t.Setenv("S3_ACCESS_KEY", " kvartirnik ")
+	t.Setenv("S3_SECRET_KEY", "\tkvartirnik-draft ")
+	t.Setenv("POSTGRES_PASSWORD", " content-draft ")
+
+	err := profile.Check()
+	require.Error(t, err)
+	msg := err.Error()
+	assert.Contains(t, msg, "OTP_PEPPER")
+	assert.Contains(t, msg, "S3_ACCESS_KEY")
+	assert.Contains(t, msg, "S3_SECRET_KEY")
+	assert.Contains(t, msg, "POSTGRES_PASSWORD")
+	assert.NotContains(t, msg, "identity-otp-draft")
+	assert.NotContains(t, msg, "kvartirnik-draft")
+}
+
+func TestCheckRejectsStubDebugOneInProduction(t *testing.T) {
+	isolate(t)
+	t.Setenv("APP_ENV", profile.Production)
+	t.Setenv("CALENDAR_STUB_DEBUG", "1")
+
+	err := profile.Check()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "CALENDAR_STUB_DEBUG")
+}
+
 func uniqueJWT(t *testing.T) (string, string) {
 	t.Helper()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
