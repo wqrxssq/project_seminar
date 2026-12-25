@@ -122,6 +122,13 @@ func TestRenewRevokeAndNotificationIdempotency(t *testing.T) {
 	err = repo.RememberNotification(t.Context(), domain.StoreGooglePlay, "msg-1")
 	require.ErrorIs(t, err, app.ErrNotificationSeen)
 
+	err = tx.WithinTx(t.Context(), func(ctx context.Context) error {
+		seen := repo.RememberNotification(ctx, domain.StoreGooglePlay, "msg-1")
+		require.ErrorIs(t, seen, app.ErrNotificationSeen)
+		return nil
+	})
+	require.NoError(t, err)
+
 	require.NoError(t, repo.RevokePremium(t.Context(), userID))
 	rec, err = repo.GetRecord(t.Context(), userID)
 	require.NoError(t, err)

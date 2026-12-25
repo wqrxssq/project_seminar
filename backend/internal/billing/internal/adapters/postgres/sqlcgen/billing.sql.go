@@ -66,9 +66,10 @@ func (q *Queries) GetReceiptUser(ctx context.Context, arg GetReceiptUserParams) 
 	return user_id, err
 }
 
-const insertNotification = `-- name: InsertNotification :exec
+const insertNotification = `-- name: InsertNotification :execrows
 INSERT INTO store_notifications (store, notification_id)
 VALUES ($1, $2)
+ON CONFLICT (store, notification_id) DO NOTHING
 `
 
 type InsertNotificationParams struct {
@@ -76,9 +77,12 @@ type InsertNotificationParams struct {
 	NotificationID string
 }
 
-func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) error {
-	_, err := q.db.Exec(ctx, insertNotification, arg.Store, arg.NotificationID)
-	return err
+func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertNotification, arg.Store, arg.NotificationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const insertReceipt = `-- name: InsertReceipt :exec

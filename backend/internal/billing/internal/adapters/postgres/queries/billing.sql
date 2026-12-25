@@ -27,9 +27,10 @@ SELECT user_id
 FROM store_receipts
 WHERE store = $1 AND receipt = $2;
 
--- name: InsertNotification :exec
+-- name: InsertNotification :execrows
 INSERT INTO store_notifications (store, notification_id)
-VALUES ($1, $2);
+VALUES ($1, $2)
+ON CONFLICT (store, notification_id) DO NOTHING;
 
 -- name: ExpireEntitlement :exec
 UPDATE entitlements

@@ -124,15 +124,17 @@ func (r *Repository) UserByReceipt(ctx context.Context, store domain.Store, rece
 }
 
 func (r *Repository) RememberNotification(ctx context.Context, store domain.Store, notificationID string) error {
-	if err := r.queries(ctx).InsertNotification(ctx, sqlcgen.InsertNotificationParams{
+	// Unique violation inside WithinTx aborts the transaction, so a replay
+	// must not raise 23505: ON CONFLICT keeps the unit of work commitable.
+	n, err := r.queries(ctx).InsertNotification(ctx, sqlcgen.InsertNotificationParams{
 		Store:          string(store),
 		NotificationID: notificationID,
-	}); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return app.ErrNotificationSeen
-		}
+	})
+	if err != nil {
 		return fmt.Errorf("insert notification: %w", err)
+	}
+	if n == 0 {
+		return app.ErrNotificationSeen
 	}
 	return nil
 }

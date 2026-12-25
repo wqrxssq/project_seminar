@@ -39,7 +39,7 @@
 - [x] 4. Use cases: покупка ставит срок, чтение гасит истёкший Premium, продление и отзыв по уведомлению, идемпотентность `notification_id`. Unit. Проверка: `go test ./internal/billing/internal/app/...`.
 - [x] 5. Порт уведомлений: fake (секрет + JSON), live без секретов — unavailable. Postgres, gRPC, debug expire. Unit + integration. Проверка: `go test ./internal/billing/...`, `make -C backend test-integration`.
 - [x] 6. OpenAPI: `expires_at` у `Entitlement`; публичные `POST /v1/billing/notifications/app-store` и `.../google-play`. Gateway без bearer, billing проверяет секрет. `pnpm -C mobile gen:api`. Проверка: `make -C backend check`, `pnpm -C mobile check`.
-- [ ] 7. E2e: срок после покупки, продление, отзыв, истечение (debug), отказ без секрета, квартиры сверх лимита читаются, новая не создаётся, `same_side` и история после истечения — `premium_required`. `IMPLEMENTED` + новые operationId. Проверка: `make -C backend up migrate ping e2e`.
+- [x] 7. E2e: срок после покупки, продление, отзыв, истечение (debug), отказ без секрета, квартиры сверх лимита читаются, новая не создаётся, `same_side` и история после истечения — `premium_required`. `IMPLEMENTED` + новые operationId. Проверка: `make -C backend up migrate ping e2e`.
 - [ ] 8. Документация: ADR 0016, `architecture.md`, `notes.md`, `24-api-contract.mdc`, `backend/README.md`. Roadmap не отмечать.
 - [ ] 9. `make -C backend check-all`, `pnpm -C mobile check`, `pnpm -C mobile doctor:expo`. Стек остановить. verifier — у оркестратора. Push и PR после PASS.
 
@@ -61,11 +61,13 @@
 - [x] 2026-12-25 — шаг 4: покупка, истечение, продление, отзыв.
 - [x] 2026-12-25 — шаг 5: fake/live уведомления, gRPC, debug expire.
 - [x] 2026-12-25 — шаг 6: OpenAPI, gateway, generated mobile. `make -C backend check` и `pnpm -C mobile check` зелёные.
+- [x] 2026-12-25 — шаг 7: e2e lifecycle, 161 passed.
 
 ## Surprises & Discoveries
 
 - 2026-12-25 — oapi-codegen не отвергает тело без обязательного `signedPayload`. Gateway сам отвечает 400, если `signedPayload` или `message.data`/`messageId` пустые.
 - 2026-12-25 — `time.AddDate(0, 1, 0)` на 31 января даёт 3 марта. `NextExpiry` клампит день к последнему дню следующего месяца.
+- 2026-12-25 — повтор `notification_id` внутри `WithinTx` через unique violation давал 500: транзакция уже aborted, commit становился rollback. `INSERT … ON CONFLICT DO NOTHING` оставляет транзакцию живой.
 
 ## Decision Log
 
