@@ -123,6 +123,15 @@ export function ApartmentsScreen() {
         />
       ))}
       {createError ? <Text accessibilityRole="alert">{createError}</Text> : null}
+      <Link href="/landlord" asChild>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('landlord.open')}
+          style={styles.link}
+        >
+          <Text variant="link">{t('landlord.open')}</Text>
+        </Pressable>
+      </Link>
       <Link href="/stories" asChild>
         <Pressable
           accessibilityRole="link"

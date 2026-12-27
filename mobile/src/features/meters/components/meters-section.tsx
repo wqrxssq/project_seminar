@@ -38,6 +38,9 @@ export function MetersSection({ apartmentId }: MetersSectionProps) {
         queryClient.invalidateQueries({
           queryKey: queryKeys.tasks(apartmentId, monthOf(localIsoDate())),
         }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.landlordBoard(monthOf(localIsoDate())),
+        }),
       ]);
     },
   });
