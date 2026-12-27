@@ -114,8 +114,12 @@ func toDocumentDTO(row documentsgrpc.Document) (Document, error) {
 	if err != nil {
 		return Document{}, fmt.Errorf("document id: %w", err)
 	}
+	objectID, err := uuid.Parse(row.ObjectID)
+	if err != nil {
+		return Document{}, fmt.Errorf("document object id: %w", err)
+	}
 	dto := Document{
-		Id: id, Title: row.Title, Type: DocumentType(row.Type), Visibility: DocumentVisibility(row.Visibility),
+		Id: id, ObjectId: objectID, Title: row.Title, Type: DocumentType(row.Type), Visibility: DocumentVisibility(row.Visibility),
 	}
 	if row.ExpiresOn != "" {
 		expires, parseErr := time.Parse("2006-01-02", row.ExpiresOn)

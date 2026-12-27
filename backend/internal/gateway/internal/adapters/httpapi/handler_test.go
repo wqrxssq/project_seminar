@@ -817,7 +817,7 @@ func (stubDocuments) ListDocuments(_ context.Context, _, apartmentID string) ([]
 		return nil, err
 	}
 	return []documentsgrpc.Document{{
-		ID: testDocumentID, Title: "warranty", Type: "warranty", Visibility: "both_sides", Status: "available",
+		ID: testDocumentID, Title: "warranty", Type: "warranty", Visibility: "both_sides", Status: "available", ObjectID: testObjectID,
 	}}, nil
 }
 
@@ -837,7 +837,7 @@ func (stubDocuments) CreateDocument(
 	}
 	return documentsgrpc.WriteResult{
 		Document: documentsgrpc.Document{
-			ID: testDocumentID, Title: title, Type: typ, Visibility: visibility, ExpiresOn: expiresOn, Status: "awaiting_upload",
+			ID: testDocumentID, Title: title, Type: typ, Visibility: visibility, ExpiresOn: expiresOn, Status: "awaiting_upload", ObjectID: testObjectID,
 		},
 		Upload: &documentsgrpc.PresignedUpload{
 			Method: "PUT", URL: "http://127.0.0.1:9000/media/objects/" + testObjectID,
@@ -1058,6 +1058,7 @@ func TestPaymentsDocumentsAndHistory(t *testing.T) {
 	require.True(t, ok)
 	require.Len(t, docs, 1)
 	assert.Equal(t, "warranty", docs[0].(map[string]any)["title"])
+	assert.Equal(t, testObjectID, docs[0].(map[string]any)["object_id"])
 
 	created, createdBody := doKey(t, api, http.MethodPost, "/v1/apartments/"+testApartmentID+"/documents", []byte(`{"title":"lease","type":"contract","file":{"content_type":"application/pdf","byte_size":8}}`), true, "doc-1")
 	require.Equal(t, http.StatusCreated, created.Code)

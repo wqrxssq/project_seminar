@@ -148,6 +148,7 @@ describe('object upload and download', () => {
             type: 'warranty',
             visibility: 'both_sides',
             status: 'awaiting_upload',
+            object_id: objectId,
           },
           upload,
         });

@@ -710,6 +710,7 @@ type CreateMeterRequestKind string
 type Document struct {
 	ExpiresOn  *openapi_types.Date `json:"expires_on"`
 	Id         UUID                `json:"id"`
+	ObjectId   UUID                `json:"object_id"`
 	Status     *DocumentStatus     `json:"status,omitempty"`
 	Title      string              `json:"title"`
 	Type       DocumentType        `json:"type"`

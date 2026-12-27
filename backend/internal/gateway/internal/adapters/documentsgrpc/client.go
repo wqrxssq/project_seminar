@@ -37,6 +37,7 @@ type Document struct {
 	Visibility string
 	ExpiresOn  string
 	Status     string
+	ObjectID   string
 }
 
 // PresignedUpload is the PUT the phone sends to object storage.
@@ -116,7 +117,7 @@ func documentFrom(row *documentsv1.Document) Document {
 	}
 	return Document{
 		ID: row.GetId(), Title: row.GetTitle(), Type: row.GetType(), Visibility: row.GetVisibility(),
-		ExpiresOn: row.GetExpiresOn(), Status: row.GetStatus(),
+		ExpiresOn: row.GetExpiresOn(), Status: row.GetStatus(), ObjectID: row.GetObjectId(),
 	}
 }
 

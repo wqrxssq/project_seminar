@@ -2059,7 +2059,7 @@ components:
           $ref: "#/components/schemas/FileIntent"
     Document:
       type: object
-      required: [id, title, type, visibility]
+      required: [id, title, type, visibility, object_id]
       properties:
         id:
           $ref: "#/components/schemas/UUID"
@@ -2078,6 +2078,11 @@ components:
         status:
           type: string
           enum: [awaiting_upload, available]
+        object_id:
+          $ref: "#/components/schemas/UUID"
+          description: |
+            Media object the caller downloads with GET /v1/objects/{objectId}.
+            own_side stays forbidden for the other side, including by this id.
     DocumentWriteResult:
       type: object
       required: [document]
