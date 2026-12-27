@@ -15,6 +15,9 @@ service MembershipService {
   rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
   // AcceptInvite joins the caller to the invited role. Replay is a no-op.
   rpc AcceptInvite(AcceptInviteRequest) returns (AcceptInviteResponse);
+  // PreviewInvite reports the apartment and invited role for a live code.
+  // It does not write membership. An expired code is FailedPrecondition.
+  rpc PreviewInvite(PreviewInviteRequest) returns (PreviewInviteResponse);
   rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
   rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
   // CloseTenantSide revokes every tenant membership and bumps tenant generation.
@@ -94,6 +97,18 @@ message AcceptInviteResponse {
   string apartment_id = 1;
   string role = 2;
   bool owner = 3;
+}
+
+message PreviewInviteRequest {
+  string code = 1;
+  string user_id = 2;
+}
+
+message PreviewInviteResponse {
+  string apartment_id = 1;
+  string role = 2;
+  string kind = 3;
+  string expires_at = 4;
 }
 
 message TransferOwnershipRequest {

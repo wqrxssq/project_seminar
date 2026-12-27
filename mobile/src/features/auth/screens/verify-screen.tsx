@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { requestCode, signInWithCode } from '@/features/auth/api';
 import { clearPendingPhone, getPendingPhone } from '@/features/auth/pending-phone';
+import { takePendingInvite } from '@/features/invites/pending-invite';
 import { codeSchema, type CodeForm } from '@/features/auth/schemas';
 import { Button } from '@/shared/ui/button';
 import { Screen } from '@/shared/ui/screen';
@@ -38,7 +39,8 @@ export function VerifyScreen() {
     setFormError(null);
     const result = await signInMutation.mutateAsync(values.code);
     if (result === 'ok') {
-      router.replace('/');
+      const invite = takePendingInvite();
+      router.replace(invite ? `/invites/${invite}` : '/');
       return;
     }
     if (result === 'wrong') {

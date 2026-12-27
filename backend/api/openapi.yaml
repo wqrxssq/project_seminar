@@ -10,7 +10,7 @@ info:
 
     Status of this repository: operations marked x-implemented are served
     (GET /ping everywhere, stories, phone login, apartment
-    create/list/get, rooms, appliances, invites, owner transfer,
+    create/list/get, rooms, appliances, invites and invite preview, owner transfer,
     co-member removal, tenant-side closure, entitlement, Premium
     purchase, meters, readings, object download, calendar tasks,
     notification preferences, payments, documents, history, and
@@ -1185,6 +1185,9 @@ paths:
         same actions and is not owner.
 
         membership asks billing before a second person joins a side.
+
+        The response includes a shareable url. The default is a deep link
+        into the phone app. The code does not name the apartment.
       parameters:
         - $ref: "#/components/parameters/ApartmentId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -1216,6 +1219,39 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /v1/invites/{code}:
+    get:
+      tags: [membership]
+      operationId: getInvite
+      summary: Preview an invite
+      x-implemented: true
+      description: |
+        The caller is already signed in. A live code returns the apartment
+        identity, invited role, kind, and expiry so the person can decide
+        whether to accept. Preview does not grant a role and does not
+        change membership. The response does not include members, rooms,
+        appliances, or documents. An unknown code is 404. A link older
+        than 7 days is 410 invite_expired.
+      parameters:
+        - $ref: "#/components/parameters/InviteCode"
+      responses:
+        "200":
+          description: Apartment identity and the invited role. Membership is unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitePreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
         "503":
           $ref: "#/components/responses/Unavailable"
 
@@ -2093,10 +2129,33 @@ components:
           $ref: "#/components/schemas/PresignedUpload"
     Invite:
       type: object
-      required: [code, kind, expires_at]
+      required: [code, kind, expires_at, url]
       properties:
         code:
           type: string
+        kind:
+          type: string
+          enum: [counterparty, same_side]
+        expires_at:
+          type: string
+          format: date-time
+          description: Seven times twenty-four hours after creation.
+        url:
+          type: string
+          format: uri
+          description: |
+            Shareable link that opens this invite in the phone app.
+            The default is a deep link of the form kvartirnik://invites/{code}.
+    InvitePreview:
+      type: object
+      required: [apartment_id, role, kind, expires_at]
+      properties:
+        apartment_id:
+          $ref: "#/components/schemas/UUID"
+        role:
+          type: string
+          enum: [landlord, tenant, resident]
+          description: The role the caller would receive on accept.
         kind:
           type: string
           enum: [counterparty, same_side]

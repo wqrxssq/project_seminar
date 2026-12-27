@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -30,6 +32,37 @@ func (s *Server) CreateInvite(ctx context.Context, req CreateInviteRequestObject
 		Code:      got.Code,
 		Kind:      InviteKind(got.Kind),
 		ExpiresAt: got.ExpiresAt,
+		Url:       inviteShareURL(s.inviteLinkBase, got.Code),
+	}, nil
+}
+
+func (s *Server) GetInvite(ctx context.Context, req GetInviteRequestObject) (GetInviteResponseObject, error) {
+	userID := UserIDFromContext(ctx)
+	if userID == "" {
+		return GetInvite401JSONResponse{UnauthorizedJSONResponse: unauthorized("missing or invalid access token")}, nil
+	}
+	got, err := s.membership.PreviewInvite(ctx, req.Code, userID)
+	if errors.Is(err, membershipgrpc.ErrInviteExpired) {
+		return GetInvite410JSONResponse{GoneJSONResponse: gone("invite_expired", "invite expired")}, nil
+	}
+	if errors.Is(err, membershipgrpc.ErrInviteNotFound) {
+		return GetInvite404JSONResponse{NotFoundJSONResponse: notFound("not_found", "invite not found")}, nil
+	}
+	if errors.Is(err, membershipgrpc.ErrInvalidArgument) {
+		return GetInvite400JSONResponse{BadRequestJSONResponse: badRequest("invalid invite")}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	apt, err := uuid.Parse(got.ApartmentID)
+	if err != nil {
+		return nil, fmt.Errorf("apartment id: %w", err)
+	}
+	return GetInvite200JSONResponse{
+		ApartmentId: apt,
+		Role:        InvitePreviewRole(got.Role),
+		Kind:        InvitePreviewKind(got.Kind),
+		ExpiresAt:   got.ExpiresAt,
 	}, nil
 }
 
@@ -133,6 +166,13 @@ func (s *Server) CloseTenantSide(ctx context.Context, req CloseTenantSideRequest
 		return nil, err
 	}
 	return CloseTenantSide204Response{}, nil
+}
+
+func inviteShareURL(base, code string) string {
+	if base == "" {
+		base = DefaultInviteLinkBase
+	}
+	return strings.TrimRight(base, "/") + "/" + url.PathEscape(code)
 }
 
 func inviteErrorCreate(err error) (CreateInviteResponseObject, bool) {

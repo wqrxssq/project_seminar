@@ -48,6 +48,7 @@ type Config struct {
 	JWTPublicKey         string `env:"JWT_PUBLIC_KEY,required"`
 	NATSURL              string `env:"NATS_URL,required"`
 	NATSStreamReplicas   int    `env:"NATS_STREAM_REPLICAS" envDefault:"1"`
+	InviteLinkBase       string `env:"INVITE_LINK_BASE" envDefault:"kvartirnik://invites"`
 }
 
 func Run(ctx context.Context, logger *slog.Logger) error {
@@ -158,6 +159,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		documentsgrpc.New(documentsConn),
 		historygrpc.New(historyConn),
 	)
+	api.UseInviteLinkBase(cfg.InviteLinkBase)
 	return httpserver.Run(ctx, logger, httpserver.Config{
 		Service: Name,
 		Addr:    cfg.ListenAddr,

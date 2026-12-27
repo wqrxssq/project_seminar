@@ -178,6 +178,32 @@ func TestInviteAcceptAndReplayAgainstPostgres(t *testing.T) {
 	assert.Len(t, members, 2)
 }
 
+func TestPreviewInviteAgainstPostgres(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t, "membership")
+	store := postgres.NewRepository(pool)
+	tx := platformpg.NewTxManager(pool)
+	clock := fixedClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)}
+
+	require.NoError(t, app.NewClaimOwner(store, tx).Handle(t.Context(), apartmentA, userA, "landlord", 5))
+	invite, err := app.NewCreateInvite(store, tx, premiumNone{}, clock, fixedCode{code: "preview-code"}).
+		Handle(t.Context(), apartmentA, userA, "counterparty")
+	require.NoError(t, err)
+
+	got, err := app.NewPreviewInvite(store, clock).Handle(t.Context(), invite.Code, userB)
+	require.NoError(t, err)
+	assert.Equal(t, invite.ApartmentID, got.ApartmentID)
+	assert.Equal(t, domain.RoleTenant, got.InvitedRole)
+	assert.Equal(t, domain.InviteCounterparty, got.Kind)
+
+	_, err = app.NewAuthorize(store).Handle(t.Context(), apartmentA, userB)
+	require.ErrorIs(t, err, domain.ErrNotMember)
+
+	require.NoError(t, store.ExpireInvite(t.Context(), invite.Code, clock.now.Add(-time.Hour)))
+	_, err = app.NewPreviewInvite(store, clock).Handle(t.Context(), invite.Code, userB)
+	require.ErrorIs(t, err, domain.ErrInviteExpired)
+}
+
 func TestExpiredInviteLeavesPostgresMembership(t *testing.T) {
 	t.Parallel()
 	pool := pgtest.New(t, "membership")

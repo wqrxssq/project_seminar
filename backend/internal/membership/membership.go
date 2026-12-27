@@ -63,6 +63,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		app.NewListMembers(store),
 		app.NewCreateInvite(store, tx, premium, now, codes.New()),
 		app.NewAcceptInvite(store, tx, premium, now),
+		app.NewPreviewInvite(store, now),
 		app.NewTransferOwnership(store, tx),
 		app.NewRemoveMember(store, tx),
 		app.NewCloseTenantSide(store, tx),

@@ -19,16 +19,17 @@ import (
 // Server implements membershipv1.MembershipServiceServer.
 type Server struct {
 	membershipv1.UnimplementedMembershipServiceServer
-	claim     *app.ClaimOwner
-	authorize *app.Authorize
-	listUser  *app.ListUserApartments
-	listMem   *app.ListMembers
-	createInv *app.CreateInvite
-	acceptInv *app.AcceptInvite
-	transfer  *app.TransferOwnership
-	remove    *app.RemoveMember
-	closeSide *app.CloseTenantSide
-	logger    *slog.Logger
+	claim      *app.ClaimOwner
+	authorize  *app.Authorize
+	listUser   *app.ListUserApartments
+	listMem    *app.ListMembers
+	createInv  *app.CreateInvite
+	acceptInv  *app.AcceptInvite
+	previewInv *app.PreviewInvite
+	transfer   *app.TransferOwnership
+	remove     *app.RemoveMember
+	closeSide  *app.CloseTenantSide
+	logger     *slog.Logger
 }
 
 func NewServer(
@@ -38,22 +39,24 @@ func NewServer(
 	listMem *app.ListMembers,
 	createInv *app.CreateInvite,
 	acceptInv *app.AcceptInvite,
+	previewInv *app.PreviewInvite,
 	transfer *app.TransferOwnership,
 	remove *app.RemoveMember,
 	closeSide *app.CloseTenantSide,
 	logger *slog.Logger,
 ) *Server {
 	return &Server{
-		claim:     claim,
-		authorize: authorize,
-		listUser:  listUser,
-		listMem:   listMem,
-		createInv: createInv,
-		acceptInv: acceptInv,
-		transfer:  transfer,
-		remove:    remove,
-		closeSide: closeSide,
-		logger:    logger,
+		claim:      claim,
+		authorize:  authorize,
+		listUser:   listUser,
+		listMem:    listMem,
+		createInv:  createInv,
+		acceptInv:  acceptInv,
+		previewInv: previewInv,
+		transfer:   transfer,
+		remove:     remove,
+		closeSide:  closeSide,
+		logger:     logger,
 	}
 }
 
@@ -145,6 +148,19 @@ func (s *Server) AcceptInvite(ctx context.Context, req *membershipv1.AcceptInvit
 		ApartmentId: string(got.ApartmentID),
 		Role:        string(got.Role),
 		Owner:       got.Owner,
+	}, nil
+}
+
+func (s *Server) PreviewInvite(ctx context.Context, req *membershipv1.PreviewInviteRequest) (*membershipv1.PreviewInviteResponse, error) {
+	got, err := s.previewInv.Handle(ctx, req.GetCode(), req.GetUserId())
+	if err != nil {
+		return nil, s.mapErr(ctx, "PreviewInvite", err)
+	}
+	return &membershipv1.PreviewInviteResponse{
+		ApartmentId: string(got.ApartmentID),
+		Role:        string(got.InvitedRole),
+		Kind:        string(got.Kind),
+		ExpiresAt:   got.ExpiresAt.UTC().Format(time.RFC3339Nano),
 	}, nil
 }
 

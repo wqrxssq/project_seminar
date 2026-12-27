@@ -25,6 +25,7 @@ const (
 	MembershipService_ListMembers_FullMethodName        = "/membership.v1.MembershipService/ListMembers"
 	MembershipService_CreateInvite_FullMethodName       = "/membership.v1.MembershipService/CreateInvite"
 	MembershipService_AcceptInvite_FullMethodName       = "/membership.v1.MembershipService/AcceptInvite"
+	MembershipService_PreviewInvite_FullMethodName      = "/membership.v1.MembershipService/PreviewInvite"
 	MembershipService_TransferOwnership_FullMethodName  = "/membership.v1.MembershipService/TransferOwnership"
 	MembershipService_RemoveMember_FullMethodName       = "/membership.v1.MembershipService/RemoveMember"
 	MembershipService_CloseTenantSide_FullMethodName    = "/membership.v1.MembershipService/CloseTenantSide"
@@ -47,6 +48,9 @@ type MembershipServiceClient interface {
 	CreateInvite(ctx context.Context, in *CreateInviteRequest, opts ...grpc.CallOption) (*CreateInviteResponse, error)
 	// AcceptInvite joins the caller to the invited role. Replay is a no-op.
 	AcceptInvite(ctx context.Context, in *AcceptInviteRequest, opts ...grpc.CallOption) (*AcceptInviteResponse, error)
+	// PreviewInvite reports the apartment and invited role for a live code.
+	// It does not write membership. An expired code is FailedPrecondition.
+	PreviewInvite(ctx context.Context, in *PreviewInviteRequest, opts ...grpc.CallOption) (*PreviewInviteResponse, error)
 	TransferOwnership(ctx context.Context, in *TransferOwnershipRequest, opts ...grpc.CallOption) (*TransferOwnershipResponse, error)
 	RemoveMember(ctx context.Context, in *RemoveMemberRequest, opts ...grpc.CallOption) (*RemoveMemberResponse, error)
 	// CloseTenantSide revokes every tenant membership and bumps tenant generation.
@@ -122,6 +126,16 @@ func (c *membershipServiceClient) AcceptInvite(ctx context.Context, in *AcceptIn
 	return out, nil
 }
 
+func (c *membershipServiceClient) PreviewInvite(ctx context.Context, in *PreviewInviteRequest, opts ...grpc.CallOption) (*PreviewInviteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PreviewInviteResponse)
+	err := c.cc.Invoke(ctx, MembershipService_PreviewInvite_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *membershipServiceClient) TransferOwnership(ctx context.Context, in *TransferOwnershipRequest, opts ...grpc.CallOption) (*TransferOwnershipResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TransferOwnershipResponse)
@@ -169,6 +183,9 @@ type MembershipServiceServer interface {
 	CreateInvite(context.Context, *CreateInviteRequest) (*CreateInviteResponse, error)
 	// AcceptInvite joins the caller to the invited role. Replay is a no-op.
 	AcceptInvite(context.Context, *AcceptInviteRequest) (*AcceptInviteResponse, error)
+	// PreviewInvite reports the apartment and invited role for a live code.
+	// It does not write membership. An expired code is FailedPrecondition.
+	PreviewInvite(context.Context, *PreviewInviteRequest) (*PreviewInviteResponse, error)
 	TransferOwnership(context.Context, *TransferOwnershipRequest) (*TransferOwnershipResponse, error)
 	RemoveMember(context.Context, *RemoveMemberRequest) (*RemoveMemberResponse, error)
 	// CloseTenantSide revokes every tenant membership and bumps tenant generation.
@@ -201,6 +218,9 @@ func (UnimplementedMembershipServiceServer) CreateInvite(context.Context, *Creat
 }
 func (UnimplementedMembershipServiceServer) AcceptInvite(context.Context, *AcceptInviteRequest) (*AcceptInviteResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AcceptInvite not implemented")
+}
+func (UnimplementedMembershipServiceServer) PreviewInvite(context.Context, *PreviewInviteRequest) (*PreviewInviteResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PreviewInvite not implemented")
 }
 func (UnimplementedMembershipServiceServer) TransferOwnership(context.Context, *TransferOwnershipRequest) (*TransferOwnershipResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TransferOwnership not implemented")
@@ -340,6 +360,24 @@ func _MembershipService_AcceptInvite_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MembershipService_PreviewInvite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewInviteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MembershipServiceServer).PreviewInvite(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MembershipService_PreviewInvite_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MembershipServiceServer).PreviewInvite(ctx, req.(*PreviewInviteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MembershipService_TransferOwnership_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(TransferOwnershipRequest)
 	if err := dec(in); err != nil {
@@ -424,6 +462,10 @@ var MembershipService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AcceptInvite",
 			Handler:    _MembershipService_AcceptInvite_Handler,
+		},
+		{
+			MethodName: "PreviewInvite",
+			Handler:    _MembershipService_PreviewInvite_Handler,
 		},
 		{
 			MethodName: "TransferOwnership",
