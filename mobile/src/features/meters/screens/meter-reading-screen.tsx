@@ -29,6 +29,11 @@ import {
   submitMonthReading,
 } from '@/features/meters/api';
 import { meterKindKey, meterTitle } from '@/features/meters/meter-label';
+import {
+  readingPhotoRefusal,
+  readingPhotoRefusalFromUnknown,
+  type ReadingPhotoRefusal,
+} from '@/features/meters/reading-photo';
 import { readingValueOf, type ReadingFormValues } from '@/features/meters/schemas';
 import { getFilePicker } from '@/services/file-picker';
 import { downloadObject, ObjectTransferError } from '@/services/object-upload';
@@ -41,6 +46,32 @@ import { Text } from '@/shared/ui/text';
 
 function currentMonthReading(readings: Reading[], month: string): Reading | undefined {
   return readings.find((reading) => reading.month === month);
+}
+
+function refusalMessageKey(
+  refusal: ReadingPhotoRefusal,
+): 'meters.errors.photoPdf' | 'meters.errors.fileTooLarge' | 'meters.errors.photoType' {
+  if (refusal === 'pdf') {
+    return 'meters.errors.photoPdf';
+  }
+  if (refusal === 'too_large') {
+    return 'meters.errors.fileTooLarge';
+  }
+  return 'meters.errors.photoType';
+}
+
+function pickErrorMessageKey(
+  error: unknown,
+): 'meters.errors.fileTooLarge' | 'meters.errors.fileType' | 'meters.errors.pickPhoto' {
+  if (error instanceof FilePickError) {
+    if (error.code === 'too_large') {
+      return 'meters.errors.fileTooLarge';
+    }
+    if (error.code === 'unsupported_type') {
+      return 'meters.errors.fileType';
+    }
+  }
+  return 'meters.errors.pickPhoto';
 }
 
 export function MeterReadingScreen() {
@@ -107,6 +138,12 @@ export function MeterReadingScreen() {
         throw new MetersRequestError(404);
       }
       const readOn = values.readOn;
+      if (pickedPhoto) {
+        const refusal = readingPhotoRefusal(pickedPhoto);
+        if (refusal) {
+          throw new MetersRequestError(400, refusal === 'pdf' ? 'photo_pdf' : refusal);
+        }
+      }
       return submitMonthReading(
         apartmentId,
         meterId,
@@ -236,6 +273,7 @@ export function MeterReadingScreen() {
             ))}
           {maySubmit ? (
             <>
+              <Text>{t('meters.photoHint')}</Text>
               <Button
                 label={t('meters.attachPhoto')}
                 variant="secondary"
@@ -244,23 +282,24 @@ export function MeterReadingScreen() {
                   void (async () => {
                     setActionError(null);
                     try {
-                      const picked = await getFilePicker().pickPhoto();
+                      // Document picker lists JPEG/PNG/PDF so US-10 can attach a PDF and refuse it on submit.
+                      const picked = await getFilePicker().pickDocument();
                       if (picked) {
                         setPickedPhoto(picked);
                       }
                     } catch (error) {
-                      if (error instanceof FilePickError) {
-                        setActionError(t('meters.errors.pickPhoto'));
-                        return;
-                      }
-                      setActionError(t('meters.errors.pickPhoto'));
+                      setActionError(t(pickErrorMessageKey(error)));
                     }
                   })();
                 }}
               />
               {pickedPhoto ? (
                 <>
-                  <Text>{t('meters.photoSelected')}</Text>
+                  <Text>
+                    {pickedPhoto.contentType === 'application/pdf'
+                      ? t('meters.fileSelected')
+                      : t('meters.photoSelected')}
+                  </Text>
                   <Button
                     label={t('meters.clearPhoto')}
                     variant="secondary"
@@ -281,10 +320,24 @@ export function MeterReadingScreen() {
                   } catch (error) {
                     if (error instanceof MetersRequestError && error.code === 'cannot_submit') {
                       setActionError(t('meters.errors.cannotSubmit'));
-                    } else if (pickedPhoto) {
-                      setActionError(t('meters.errors.savePhoto'));
+                    } else if (error instanceof MetersRequestError && error.code === 'photo_pdf') {
+                      setActionError(t('meters.errors.photoPdf'));
+                    } else if (error instanceof MetersRequestError && error.code === 'too_large') {
+                      setActionError(t('meters.errors.fileTooLarge'));
+                    } else if (
+                      error instanceof MetersRequestError &&
+                      error.code === 'unsupported_type'
+                    ) {
+                      setActionError(t('meters.errors.photoType'));
                     } else {
-                      setActionError(t('meters.errors.saveReading'));
+                      const rejected = readingPhotoRefusalFromUnknown(error);
+                      if (rejected) {
+                        setActionError(t(refusalMessageKey(rejected)));
+                      } else if (pickedPhoto) {
+                        setActionError(t('meters.errors.savePhoto'));
+                      } else {
+                        setActionError(t('meters.errors.saveReading'));
+                      }
                     }
                     throw error;
                   }
