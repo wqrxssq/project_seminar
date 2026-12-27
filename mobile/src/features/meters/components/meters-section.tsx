@@ -8,6 +8,7 @@ import { queryKeys } from '@/api/client';
 import type { CreateMeterRequestKind, Meter } from '@/api/generated/models';
 import { AddMeterForm } from '@/features/meters/components/add-meter-form';
 import { MetersRequestError, addMeter, fetchMeters } from '@/features/meters/api';
+import { localIsoDate, monthOf } from '@/features/meters/calendar';
 import { meterKindKey, meterTitle } from '@/features/meters/meter-label';
 import { minTouchTarget } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/button';
@@ -32,7 +33,12 @@ export function MetersSection({ apartmentId }: MetersSectionProps) {
     mutationFn: ({ kind, name }: { kind: CreateMeterRequestKind; name?: string }) =>
       addMeter(apartmentId, kind, name),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.meters(apartmentId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.meters(apartmentId) }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.tasks(apartmentId, monthOf(localIsoDate())),
+        }),
+      ]);
     },
   });
 

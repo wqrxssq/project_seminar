@@ -45,6 +45,7 @@
     "emptyRooms": "Комнат пока нет.",
     "emptyAppliances": "Техники пока нет.",
     "backToList": "К списку квартир",
+    "openCalendar": "Календарь",
     "retry": "Повторить",
     "cancel": "Отмена",
     "open": "Открыть квартиру: {{role}}",
@@ -147,6 +148,37 @@
       "fileType": "Можно сохранить только JPG, PNG или PDF.",
       "photoType": "Фото показания принимает только JPG или PNG.",
       "cannotSubmit": "Сейчас показание сдаёт другая сторона."
+    }
+  },
+  "calendar": {
+    "title": "Календарь",
+    "loading": "Загрузка",
+    "empty": "Задач за этот месяц пока нет.",
+    "retry": "Повторить",
+    "backToPassport": "К паспорту",
+    "monthLabel": "Месяц: {{month}}",
+    "statusOpen": "открыта",
+    "statusClosed": "закрыта",
+    "readingTask": "Показания: {{name}}",
+    "paymentTask": "Платёж",
+    "paymentHint": "Задача закрывается после подтверждения арендодателя или взноса единственной стороны.",
+    "unknownMeter": "Счётчик",
+    "maintenanceFallback": "Обслуживание",
+    "taskSummary": "{{title}}, {{status}}, срок {{date}}",
+    "openMeter": "Открыть счётчик: {{name}}",
+    "addMaintenanceTitle": "Обслуживание",
+    "maintenanceTitle": "Название обслуживания",
+    "maintenanceDue": "Дата срока",
+    "maintenanceDuePlaceholder": "ГГГГ-ММ-ДД",
+    "addMaintenance": "Добавить задачу обслуживания",
+    "completeMaintenance": "Отметить выполненным: {{title}}",
+    "errors": {
+      "load": "Не получилось загрузить календарь. Попробуйте ещё раз.",
+      "notFound": "Такой квартиры нет.",
+      "invalidTitle": "Название должно быть от 1 до 200 символов.",
+      "invalidDate": "Введите дату в формате ГГГГ-ММ-ДД.",
+      "save": "Не получилось сохранить задачу обслуживания. Попробуйте ещё раз.",
+      "complete": "Не получилось закрыть задачу обслуживания. Попробуйте ещё раз."
     }
   },
   "stories": {

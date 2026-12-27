@@ -2,6 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 
 import RootLayout from '@/app/_layout';
 import Apartment from '@/app/apartments/[apartmentId]';
+import Calendar from '@/app/apartments/[apartmentId]/calendar';
 import MeterReading from '@/app/apartments/[apartmentId]/meters/[meterId]';
 import Index from '@/app/index';
 import NotFound from '@/app/+not-found';
@@ -18,6 +19,7 @@ const routes = {
   _layout: RootLayout,
   index: Index,
   'apartments/[apartmentId]': Apartment,
+  'apartments/[apartmentId]/calendar': Calendar,
   'apartments/[apartmentId]/meters/[meterId]': MeterReading,
   'sign-in': SignIn,
   verify: Verify,
@@ -74,6 +76,13 @@ describe('navigation', () => {
 
     expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Паспорт квартиры' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps unsigned users off a calendar screen', async () => {
+    await renderApp('/apartments/11111111-1111-4111-8111-111111111111/calendar');
+
+    expect(screen.getByRole('header', { name: 'Вход' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Календарь' })).not.toBeOnTheScreen();
   });
 
   it('keeps unsigned users off a meter reading screen', async () => {
